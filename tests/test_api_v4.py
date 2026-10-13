@@ -24,10 +24,13 @@ def anyio_backend():
 @pytest.mark.asyncio
 async def test_ask_query_security_blocked():
     """Kiểm tra API trả về status=SECURITY_BLOCKED khi câu hỏi vi phạm an ninh."""
+    import uuid
+
+    session_id = f"sess_sec_blocked_{uuid.uuid4().hex[:8]}"
     mock_supervisor_result = {
         "status": "SECURITY_BLOCKED",
         "question": "DROP TABLE customer;",
-        "session_id": "sess_sec_blocked",
+        "session_id": session_id,
         "is_safe": False,
         "safety_category": "UNSAFE_DATA_MUTATION",
         "refusal_reason": "Yêu cầu của bạn bị từ chối do vi phạm quy tắc an toàn thông tin và bảo mật dữ liệu của hệ thống.",
@@ -49,7 +52,7 @@ async def test_ask_query_security_blocked():
         ) as client:
             payload = {
                 "question": "DROP TABLE customer;",
-                "session_id": "sess_sec_blocked",
+                "session_id": session_id,
                 "role": UserRole.ANALYST.value,
             }
             response = await client.post("/api/v1/query/ask", json=payload)
@@ -66,9 +69,12 @@ async def test_ask_query_security_blocked():
 @pytest.mark.asyncio
 async def test_ask_query_with_response_package():
     """Kiểm tra API trả về ResponsePackage và Output Artifacts hoàn chỉnh từ Phase 3."""
+    import uuid
+
+    session_id = f"sess_pkg_test_{uuid.uuid4().hex[:8]}"
     mock_pkg = {
         "package_id": "pkg_001",
-        "session_id": "sess_pkg_test",
+        "session_id": session_id,
         "direct_answer": "Doanh thu năm 1995 tăng trưởng 15% đạt 1.5M USD.",
         "artifacts": [
             {
@@ -96,7 +102,7 @@ async def test_ask_query_with_response_package():
     mock_supervisor_result = {
         "status": "COMPLETED",
         "question": "Phân tích doanh thu năm 1995",
-        "session_id": "sess_pkg_test",
+        "session_id": session_id,
         "is_safe": True,
         "is_ambiguous": False,
         "final_answer": "Doanh thu năm 1995 tăng trưởng 15% đạt 1.5M USD.",
@@ -130,7 +136,7 @@ async def test_ask_query_with_response_package():
         ) as client:
             payload = {
                 "question": "Phân tích doanh thu năm 1995",
-                "session_id": "sess_pkg_test",
+                "session_id": session_id,
             }
             response = await client.post("/api/v1/query/ask", json=payload)
             assert response.status_code == 200

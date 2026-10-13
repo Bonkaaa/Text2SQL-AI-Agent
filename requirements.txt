@@ -26,6 +26,17 @@ rapidfuzz>=3.0.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 httpx>=0.27.0
+python-multipart>=0.0.9
+
+# Application Database & Auth
+sqlalchemy>=2.0.0
+greenlet>=3.0.0
+aiosqlite>=0.20.0
+pyjwt>=2.8.0
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.0
+email-validator>=2.0.0
+langgraph-checkpoint-sqlite>=2.0.0
 
 # Testing & Quality
 pytest>=8.0.0

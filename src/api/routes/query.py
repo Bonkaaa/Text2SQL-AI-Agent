@@ -60,6 +60,98 @@ def verify_session_ownership(
     return active_token
 
 
+async def record_query_turn(
+    session_id: str,
+    user_id: str,
+    question: str,
+    query_response: QueryResponse,
+) -> None:
+    """Tự động lưu cặp tin nhắn (User Question + Assistant Answer) vào database."""
+    try:
+        from sqlalchemy import select
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from src.database.models import Conversation, Message, User, utc_now
+        from src.database.session import get_session_factory
+
+        session_factory = get_session_factory()
+        async with session_factory() as session:
+            # 1. Đảm bảo User tồn tại (nếu là user id động từ test)
+            u_stmt = select(User).where(User.id == user_id)
+            u_res = await session.execute(u_stmt)
+            if not u_res.scalars().first():
+                session.add(
+                    User(
+                        id=user_id,
+                        email=f"{user_id}@enterprise.ai",
+                        hashed_password="placeholder_hash",
+                        full_name=user_id,
+                        role="Analyst",
+                    )
+                )
+                await session.flush()
+
+            # 2. Đảm bảo Conversation tồn tại & kiểm tra quyền sở hữu chống hijacking
+            conv_stmt = select(Conversation).where(Conversation.id == session_id)
+            c_res = await session.execute(conv_stmt)
+            conv = c_res.scalars().first()
+            if conv:
+                if conv.user_id != user_id:
+                    logger.warning(
+                        "Chặn ghi đè phiên hội thoại '%s' do thuộc user '%s', không phải '%s'",
+                        session_id,
+                        conv.user_id,
+                        user_id,
+                    )
+                    return
+                conv.updated_at = utc_now()
+            else:
+                title = question[:60] + ("..." if len(question) > 60 else "")
+                conv = Conversation(
+                    id=session_id,
+                    user_id=user_id,
+                    title=title,
+                )
+                session.add(conv)
+                await session.flush()
+
+            # 3. Thêm tin nhắn của User
+            user_msg = Message(
+                conversation_id=session_id,
+                sender="user",
+                content=question,
+                status="COMPLETED",
+            )
+            session.add(user_msg)
+
+            # 4. Thêm tin nhắn của Assistant
+            asst_content = (
+                query_response.final_answer
+                or (
+                    query_response.response_package.get("summary")
+                    if query_response.response_package
+                    else None
+                )
+                or query_response.status
+            )
+            asst_msg = Message(
+                conversation_id=session_id,
+                sender="assistant",
+                content=asst_content or "Kết quả phân tích đã được hiển thị.",
+                status=query_response.status,
+                metadata_json=query_response.model_dump(mode="json"),
+            )
+            session.add(asst_msg)
+
+            await session.commit()
+    except (SQLAlchemyError, RuntimeError, OSError, ValueError, KeyError) as exc:
+        logger.warning(
+            "Không thể lưu vết hội thoại vào DB cho session '%s': %s",
+            session_id,
+            exc,
+        )
+
+
 @router.post(
     "/ask",
     response_model=QueryResponse,
@@ -151,6 +243,14 @@ async def ask_query(
         tracer.log_artifact(
             "query_response.json", query_response.model_dump(mode="json")
         )
+
+    # Tự động lưu vết cuộc trò chuyện và tin nhắn vào Application Database
+    await record_query_turn(
+        session_id=active_session_id,
+        user_id=active_user.user_id,
+        question=request.question,
+        query_response=query_response,
+    )
 
     return query_response
 

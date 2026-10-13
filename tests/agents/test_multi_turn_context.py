@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 
 from src.agents.supervisor import (
@@ -41,7 +42,7 @@ def test_checkpointer_singleton_instance():
     cp1 = get_default_checkpointer()
     cp2 = get_default_checkpointer()
     assert cp1 is cp2
-    assert isinstance(cp1, MemorySaver)
+    assert isinstance(cp1, BaseCheckpointSaver)
 
 
 def test_reset_default_checkpointer():

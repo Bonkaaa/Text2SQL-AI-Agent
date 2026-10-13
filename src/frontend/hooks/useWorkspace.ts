@@ -1,8 +1,17 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { QueryResponse, UserRole } from "@/types/api";
-import { askQuery, approveQuery } from "@/lib/api-client";
+import {
+  askQuery,
+  approveQuery,
+  fetchConversations,
+  createConversation as apiCreateConversation,
+  fetchConversationDetail,
+  updateConversationTitle as apiUpdateConversationTitle,
+  deleteConversation as apiDeleteConversation,
+  ConversationItem,
+} from "@/lib/api-client";
 
 export interface WorkspaceMessage {
   id: string;
@@ -26,10 +35,127 @@ export function useWorkspace() {
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Quản lý danh sách cuộc trò chuyện và trạng thái Chat Drawer
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(true);
+
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
   const sessionTokenRef = useRef(sessionToken);
   sessionTokenRef.current = sessionToken;
+
+  const refreshConversations = useCallback(async () => {
+    try {
+      const promise = fetchConversations();
+      if (promise && typeof promise.then === "function") {
+        const items = await promise;
+        if (Array.isArray(items)) {
+          setConversations(items);
+        }
+      }
+    } catch {
+      // Fail-safe nếu backend chưa sẵn sàng hoặc offline
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshConversations();
+  }, [refreshConversations]);
+
+  const loadConversation = useCallback(async (conversationId: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const detail = await fetchConversationDetail(conversationId);
+      setActiveConversationId(conversationId);
+      setSessionId(conversationId);
+
+      // Hydrate danh sách tin nhắn
+      const hydratedMessages: WorkspaceMessage[] = (detail.messages || []).map((msg) => {
+        const timeStr = msg.created_at
+          ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : "";
+        return {
+          id: msg.id,
+          role: msg.sender as "user" | "assistant",
+          content: msg.content,
+          timestamp: timeStr,
+          status: msg.status as any,
+          queryResponse: msg.metadata_json as QueryResponse | undefined,
+        };
+      });
+      setMessages(hydratedMessages);
+
+      // Hydrate currentResponse từ tin nhắn gần nhất của Assistant
+      const lastAsst = [...hydratedMessages].reverse().find((m) => m.role === "assistant" && m.queryResponse);
+      if (lastAsst?.queryResponse) {
+        setCurrentResponse(lastAsst.queryResponse);
+        const hasChart =
+          lastAsst.queryResponse.recharts_config ||
+          lastAsst.queryResponse.response_package?.artifacts?.some((a) => a.type === "chart");
+        const hasTable =
+          (lastAsst.queryResponse.data && lastAsst.queryResponse.data.length > 0) ||
+          lastAsst.queryResponse.response_package?.artifacts?.some((a) => a.type === "table");
+        if (hasChart) {
+          setActiveTab("chart");
+        } else if (hasTable) {
+          setActiveTab("table");
+        } else {
+          setActiveTab("answer");
+        }
+      } else {
+        setCurrentResponse(null);
+      }
+    } catch (err: any) {
+      setError(err.message || "Không thể tải cuộc trò chuyện.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const createConversation = useCallback(async (title?: string) => {
+    try {
+      const newConv = await apiCreateConversation(title || "Cuộc trò chuyện mới");
+      await refreshConversations();
+      setActiveConversationId(newConv.id);
+      setSessionId(newConv.id);
+      setMessages([]);
+      setCurrentResponse(null);
+      setError(null);
+      setActiveTab("chart");
+    } catch (err: any) {
+      setError(err.message || "Lỗi khi tạo cuộc trò chuyện mới.");
+    }
+  }, [refreshConversations]);
+
+  const renameConversation = useCallback(async (id: string, newTitle: string) => {
+    try {
+      await apiUpdateConversationTitle(id, newTitle);
+      await refreshConversations();
+    } catch (err: any) {
+      setError(err.message || "Lỗi khi đổi tên cuộc trò chuyện.");
+    }
+  }, [refreshConversations]);
+
+  const deleteConversation = useCallback(async (id: string) => {
+    try {
+      await apiDeleteConversation(id);
+      await refreshConversations();
+      if (activeConversationId === id) {
+        setActiveConversationId(null);
+        setMessages([]);
+        setCurrentResponse(null);
+        setSessionId(`sess_${Math.random().toString(36).substring(2, 10)}`);
+      }
+    } catch (err: any) {
+      setError(err.message || "Lỗi khi xóa cuộc trò chuyện.");
+    }
+  }, [activeConversationId, refreshConversations]);
+
+  const toggleDrawer = useCallback(() => {
+    setIsDrawerOpen((prev) => !prev);
+  }, []);
 
   const submitQuery = useCallback(async (question: string, role: UserRole = "Analyst") => {
     if (!question.trim()) return;
@@ -112,6 +238,10 @@ export function useWorkspace() {
             : msg
         )
       );
+
+      setActiveConversationId(sessionIdRef.current);
+      // Cập nhật lại danh sách Drawer trong nền sau khi có tin nhắn mới
+      refreshConversations();
     } catch (err: any) {
       const errorMsg = err.message || "Lỗi kết nối máy chủ phân tích.";
       setError(errorMsg);
@@ -130,7 +260,7 @@ export function useWorkspace() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [refreshConversations]);
 
   const approveHitl = useCallback(
     async (approved: boolean, reason?: string, adminToken?: string) => {
@@ -211,6 +341,7 @@ export function useWorkspace() {
     setActiveTab("chart");
     const newId = `sess_${Math.random().toString(36).substring(2, 10)}`;
     setSessionId(newId);
+    setActiveConversationId(null);
     setSessionToken(null);
   }, []);
 
@@ -223,6 +354,16 @@ export function useWorkspace() {
     currentResponse,
     sessionId,
     error,
+    conversations,
+    activeConversationId,
+    isDrawerOpen,
+    setIsDrawerOpen,
+    toggleDrawer,
+    refreshConversations,
+    loadConversation,
+    createConversation,
+    renameConversation,
+    deleteConversation,
     submitQuery,
     approveHitl,
     selectClarificationOption,

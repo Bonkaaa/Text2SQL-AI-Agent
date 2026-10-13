@@ -71,6 +71,7 @@ export function ResultCanvas({
       id: "sql",
       label: t("workspace.tabSql", "SQL"),
       icon: <Code2 className="w-3.5 h-3.5" />,
+      badge: response?.artifacts && response.artifacts.length > 1 ? response.artifacts.length : undefined,
     },
     {
       id: "trace",
@@ -212,7 +213,13 @@ export function ResultCanvas({
 
         {activeTab === "chart" && <ChartView response={response} />}
 
-        {activeTab === "sql" && <SQLViewer sql={response.sql || ""} />}
+        {activeTab === "sql" && (
+          <SQLViewer
+            sql={response.sql || ""}
+            artifacts={response.artifacts}
+            tasks={response.tasks}
+          />
+        )}
 
         {activeTab === "trace" && <TraceView response={response} />}
       </div>
