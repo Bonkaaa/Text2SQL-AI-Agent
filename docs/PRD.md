@@ -145,7 +145,7 @@
 1. **KHÔNG hỗ trợ thao tác ghi / sửa dữ liệu (Zero Write/Drop)**: Hệ thống 100% là Read-Only Analytics.
 2. **KHÔNG thực thi truy vấn song song hoặc gộp câu lệnh (No Parallelism & No Query Fusion)**: Các truy vấn trong một kế hoạch bắt buộc chạy tuần tự để đảm bảo độ tin cậy và kiểm soát chi phí.
 3. **KHÔNG tự động sinh Dashboard vô hạn**: Hệ thống tập trung giải quyết bài toán phân tích ad-hoc theo phiên hội thoại, không thay thế các công cụ BI doanh nghiệp như Tableau/PowerBI.
-4. **KHÔNG xử lý tài liệu phi cấu trúc**: Giới hạn phạm vi dữ liệu trong 24 bảng chuẩn của TPC-DS Benchmark.
+4. **KHÔNG xử lý tài liệu phi cấu trúc**: Giới hạn phạm vi dữ liệu trong 8 bảng chuẩn của TPC-H Benchmark.
 
 ---
 
