@@ -1,4 +1,32 @@
 services:
+  # ==============================================================================
+  # 1. PostgreSQL Service (Optional Production DB Profile)
+  # Run with: docker compose --profile with-postgres up -d
+  # ==============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: text2sql-postgres
+    restart: unless-stopped
+    profiles:
+      - with-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=text2sql
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d text2sql"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # ==============================================================================
+  # 2. Backend API Gateway & Agent Engine (FastAPI + LangGraph)
+  # ==============================================================================
   backend:
     build:
       context: .
@@ -15,10 +43,14 @@ services:
       - DEBUG=false
       - API_HOST=0.0.0.0
       - API_PORT=8000
-      - DUCKDB_PATH=/app/data/tpcds.duckdb
+      - ADMIN_API_KEY=${ADMIN_API_KEY:-admin_super_secret_key_prod_2026}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-querypilot_jwt_secret_key_production_2026_min_32_characters}
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/app.db
+      - CHECKPOINTS_DB_PATH=/app/data/checkpoints.sqlite
+      - DUCKDB_PATH=/app/data/tpch.duckdb
       - TRACE_OUTPUT_DIR=/app/outputs
     volumes:
-      - duckdb_data:/app/data
+      - app_data:/app/data
       - trace_outputs:/app/outputs
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -27,6 +59,9 @@ services:
       retries: 3
       start_period: 15s
 
+  # ==============================================================================
+  # 3. Frontend Web Interface (Next.js 14 + Recharts)
+  # ==============================================================================
   frontend:
     build:
       context: ./src/frontend
@@ -42,7 +77,9 @@ services:
         condition: service_healthy
 
 volumes:
-  duckdb_data:
+  app_data:
+    driver: local
+  pgdata:
     driver: local
   trace_outputs:
     driver: local

@@ -158,7 +158,7 @@
 - **Result Row Limit**: Tối đa 1000 dòng trả về cho người dùng.
 
 ### 6.2. Môi trường Kho dữ liệu (Warehouse Strategy)
-- **Local Dev / Testing**: **DuckDB** file cục bộ (`data/tpcds.duckdb`) khởi tạo tự động qua extension `CALL dsdgen(sf=0.01..1)`.
+- **Local Dev / Testing**: **DuckDB** file cục bộ (`data/tpch.duckdb`) khởi tạo tự động qua extension `CALL dbgen(sf=0.01..1)`.
 - **Production Demo**: **Google BigQuery Sandbox** hoặc **Supabase Managed PostgreSQL**, kết nối thông qua abstraction `WarehouseClient`.
 
 ---
@@ -177,14 +177,14 @@
 ├── Xây dựng Evidence Analyzer (Math, Trends, Hypotheses verification).
 └── Xây dựng Response Synthesizer (Composable Spec + Data Hydration).
 
-[ Phase 3: Subgraph Assembly & TPC-DS Migration ]
+[ Phase 3: Subgraph Assembly & TPC-H Alignment ]
 ├── Lắp ráp LangGraph Analytics Subgraph với Sequential Execution Loop.
 ├── Tích hợp Control Pipeline Subgraph (AST, RBAC, Cost, HITL, Diagnostic).
-├── Nạp dữ liệu DuckDB TPC-DS 24 bảng (tpcds_seeder.py).
-└── Xây dựng đồ thị khóa ngoại BFS và chỉ mục danh mục TPC-DS.
+├── Nạp dữ liệu DuckDB TPC-H 8 bảng (tpch_seeder.py).
+└── Xây dựng đồ thị khóa ngoại BFS và chỉ mục danh mục TPC-H.
 
 [ Phase 4: Frontend Modernization & Evaluation ]
-├── Hoàn thiện Next.js Workstation UI (Launchpad, Inspector, TPC-DS Drawer, Recharts).
-├── Chạy đánh giá bộ Benchmark 50 câu hỏi tiếng Việt TPC-DS (VSR, EX, Self-correction).
-└── Viết Đồ án tốt nghiệp hoàn chỉnh (5 chương).
+├── Hoàn thiện Next.js Workstation UI (Launchpad, Inspector, TPC-H Catalog, Recharts).
+├── Chạy đánh giá bộ Benchmark 50 câu hỏi tiếng Việt TPC-H (VSR, EX, Self-correction).
+└── Viết Đồ án tốt nghiệp hoàn chỉnh (6 chương).
 ```
