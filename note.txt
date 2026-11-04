@@ -21,3 +21,17 @@ Có thể thêm 1 node trả lời câu hỏi hoặc đề xuất plan ở đo�
 Data Quality
 
 Check kỹ skill cho deepagent nhé
+
+
+Check lại dashboard, cập nhật realtime
+
+Thêm cơ chế sign up
+
+hình như là chưa có cơ chế streaming
+
+
+Test xong:
+- Component 01
+- Component 02
+
+

@@ -81,6 +81,42 @@ def get_random_suggested_options(k: int = 3) -> list[str]:
 # ==============================================================================
 
 
+def evaluate_input_preflight_regex(
+    question: str,
+) -> PreflightDecision | None:
+    """Đánh giá nhanh câu hỏi qua Tier 1 Regex Guardrails (< 0.1ms, $0).
+
+    Args:
+        question: Chuỗi câu hỏi tự nhiên từ người dùng.
+
+    Returns:
+        PreflightDecision nếu bị chặn bởi Tier 1 Regex (SECURITY_BLOCKED),
+        hoặc None nếu câu hỏi an toàn vượt qua lớp Regex.
+    """
+    cleaned_question = question.strip() if question else ""
+    if not cleaned_question:
+        return None
+
+    regex_result = evaluate_regex_guardrails(cleaned_question)
+    if not regex_result.is_safe:
+        logger.warning(
+            f"[PreflightGatekeeper] Chặn bởi Tier 1 Regex: {regex_result.violation_type} "
+            f"cho câu hỏi: '{cleaned_question}'"
+        )
+        return PreflightDecision(
+            decision=PreflightDecisionType.SECURITY_BLOCKED,
+            is_safe=False,
+            safety_category=regex_result.violation_type.value
+            if regex_result.violation_type
+            else "REGEX_VIOLATION",
+            refusal_message=regex_result.refusal_message,
+            needs_clarification=False,
+            tier="tier1_regex",
+        )
+
+    return None
+
+
 def evaluate_input_preflight(
     question: str,
     llm: BaseChatModel | None = None,
@@ -109,22 +145,9 @@ def evaluate_input_preflight(
         )
 
     # Bước 1: Tier 1 - Fast Deterministic Regex Guardrails (< 0.1ms, $0)
-    regex_result = evaluate_regex_guardrails(cleaned_question)
-    if not regex_result.is_safe:
-        logger.warning(
-            f"[PreflightGatekeeper] Chặn bởi Tier 1 Regex: {regex_result.violation_type} "
-            f"cho câu hỏi: '{cleaned_question}'"
-        )
-        return PreflightDecision(
-            decision=PreflightDecisionType.SECURITY_BLOCKED,
-            is_safe=False,
-            safety_category=regex_result.violation_type.value
-            if regex_result.violation_type
-            else "REGEX_VIOLATION",
-            refusal_message=regex_result.refusal_message,
-            needs_clarification=False,
-            tier="tier1_regex",
-        )
+    regex_decision = evaluate_input_preflight_regex(cleaned_question)
+    if regex_decision is not None:
+        return regex_decision
 
     # Bước 2: Khởi tạo mô hình Tier 2 nếu chưa truyền vào
     chat_model = llm

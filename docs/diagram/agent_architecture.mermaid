@@ -1,0 +1,253 @@
+%% =============================================================================
+%% HỆ THỐNG AI AGENT TEXT-TO-SQL V4.0 (HYBRID AGENTIC ANALYTICS ENGINE)
+%% Lược đồ chuẩn: TPC-H Benchmark 8 bảng (Orders, Lineitem, Customer, Supplier...)
+%% =============================================================================
+
+flowchart TD
+    %% =========================================================================
+    %% TẦNG 0: TIẾP NHẬN YÊU CẦU & NGỮ CẢNH PHÂN QUYỀN
+    %% =========================================================================
+    User(["👤 Người dùng / Client Workstation UI"])
+    API["🌐 FastAPI Gateway<br/>POST /api/v1/query/ask<br/>(user_context: Analyst / Admin, session_id)"]
+
+    User -->|"Gửi câu hỏi tự nhiên tiếng Việt"| API
+
+    %% =========================================================================
+    %% TẦNG 1: PRE-FLIGHT GATEKEEPER (PHÒNG VỆ 2 TẦNG ĐA LỚP)
+    %% =========================================================================
+    subgraph Stage1_Preflight ["🛡️ Stage 1: Pre-Flight Gatekeeper (Defense-in-Depth)"]
+        direction TB
+        Tier1Regex{"Tier 1: Regex Guard<br/>Thời gian &lt; 0.1ms | Chi phí: $0"}
+
+        BlockRegex["🛑 SECURITY_BLOCKED<br/>Hardcoded Refusal tức thì<br/>(Chặn DDL/DML, Injection, Shell)"]
+
+        Tier2LLM{"Tier 2: Unified LLM Guard<br/>Structured Output: InputPreflightEvaluation"}
+
+        BlockLLM["🛑 SECURITY_BLOCKED<br/>Structured Refusal<br/>(Nội dung độc hại / Ngoài miền TPC-H)"]
+
+        ClarifyFastPath["❓ CLARIFICATION_REQUIRED<br/>Fast-Path Clarification<br/>(Gợi ý lựa chọn A, B, C)"]
+
+        GatekeeperPass["➡️ ALLOWED: Chuyển giao sang Supervisor"]
+
+        Tier1Regex -->|"Vi phạm mutating syntax / Prompt injection"| BlockRegex
+        Tier1Regex -->|"An toàn"| Tier2LLM
+
+        Tier2LLM -->|"is_safe = False"| BlockLLM
+        Tier2LLM -->|"needs_clarification = True"| ClarifyFastPath
+        Tier2LLM -->|"An toàn & Rõ ràng"| GatekeeperPass
+    end
+
+    API --> Tier1Regex
+
+    BlockRegex --> ReturnFastRefusal["Trả về lỗi an ninh tức thì"]
+    BlockLLM --> ReturnFastRefusal
+    ClarifyFastPath --> ReturnClarify["Trả về giao diện yêu cầu làm rõ"]
+
+    ReturnFastRefusal --> FinalResp
+    ReturnClarify --> FinalResp
+
+    %% =========================================================================
+    %% TẦNG 2: MASTER DEEP AGENT SUPERVISOR (PURE ORCHESTRATOR)
+    %% =========================================================================
+    subgraph Stage2_Supervisor ["🧠 Stage 2: Master Deep Agent Supervisor (Pure Orchestrator)"]
+        direction TB
+        DeepSupervisor["create_deep_agent (DeepAgents Framework)<br/>Model: Tier 1 Reasoning LLM"]
+
+        subgraph Supervisor_Infrastructure ["Hạ tầng Điều phối & Bộ nhớ"]
+            TodoMW["TodoListMiddleware<br/>(Công cụ write_todos)"]
+            StateFS["Virtual Filesystem<br/>(StateBackend cô lập theo session)"]
+            SQLiteCheck["AsyncSqliteSaver<br/>(Persistent checkpoints.db)"]
+            SkillsAndMem["Domain Skills & Memory<br/>- skills/tpch-analytics<br/>- skills/analytics-orchestrator<br/>- AGENTS.md (Operating Memory)"]
+        end
+
+        IntentRouter{"Intent Router<br/>(Phân luồng ý định)"}
+
+        DeepSupervisor --- Supervisor_Infrastructure
+        DeepSupervisor --> IntentRouter
+
+        %% Nhánh 1: Consultation
+        subgraph SubAgent_Consult ["💬 SubAgent: consultation-agent (Isolated Mode)"]
+            ConsultAgent["Consultant LLM (Tier 2)<br/>Không sinh SQL | Không query DB"]
+            ConsultCheck{"Xã giao hay Tra cứu Lược đồ?"}
+            MetaTools["Metadata Tools:<br/>- search_tables_and_columns<br/>- get_column_samples_and_values<br/>- search_business_definition"]
+            ConsultAnswer["Giải thích thuật ngữ / Danh mục TPC-H"]
+
+            ConsultAgent --> ConsultCheck
+            ConsultCheck -->|"Xã giao / Chào hỏi"| ConsultAnswer
+            ConsultCheck -->|"Hỏi cấu trúc / dbt metrics"| MetaTools
+            MetaTools --> ConsultAnswer
+        end
+
+        %% Nhánh 2: Analytics
+        AnalyticsEntry["🚀 Ủy quyền sang task: analytics-subagent<br/>(CompiledSubAgent bọc LangGraph Subgraph)"]
+
+        IntentRouter -->|"CONVERSATION / METADATA"| ConsultAgent
+        IntentRouter -->|"ANALYTICS"| AnalyticsEntry
+    end
+
+    GatekeeperPass --> DeepSupervisor
+
+    %% =========================================================================
+    %% TẦNG 3: ANALYTICS LANGGRAPH SUBGRAPH (VÒNG LẶP PHÂN TÍCH ĐA NHIỆM)
+    %% =========================================================================
+    subgraph Stage3_Analytics ["📊 Stage 3: Analytics LangGraph Subgraph (Engine v4.0)"]
+        direction TB
+
+        PlannerNode["1. planner_node<br/>Sinh AnalysisPlan (Goal + 1-2 Giả thuyết + Tasks &le; 3)"]
+
+        ExecutorNode["2. executor_node<br/>Thực thi tuần tự các AnalysisTask (PLANNED)"]
+
+        subgraph Task_Execution_Loop ["Chu trình Thực thi 1 Task & Tự sửa lỗi (Self-Correction &le; 3)"]
+            ActiveDiscovery["Active Metadata Discovery<br/>- Lược đồ 8 bảng TPC-H (Schema Pruning)<br/>- Tra cứu giá trị Literal (Categorical Registry)<br/>- Dò đường nối BFS (FK Snowflake Join Path)"]
+            TaskSQLGen["Task Query Generator<br/>(Viết DuckDB SQL tập trung cho task i)"]
+            InvokeControl[["Gửi câu lệnh SQL vào Control Pipeline"]]
+            CheckControlResult{"Kết quả kiểm duyệt & Thực thi?"}
+            RetryBudget{"retry_count &lt; 3?"}
+            PrepareRetry["Nạp error_context & actionable_feedback<br/>từ Diagnostic Agent"]
+            TaskSuccessArtifact["QueryArtifact (SUCCESS)<br/>(data, columns, execution_time_ms)"]
+            TaskFailedArtifact["QueryArtifact (FAILED)<br/>(Ghi nhận mã lỗi & lineage)"]
+
+            ActiveDiscovery --> TaskSQLGen
+            TaskSQLGen --> InvokeControl
+            InvokeControl --> CheckControlResult
+
+            CheckControlResult -->|"Thành công"| TaskSuccessArtifact
+            CheckControlResult -->|"Thất bại"| RetryBudget
+            RetryBudget -->|"Còn lượt"| PrepareRetry
+            PrepareRetry --> TaskSQLGen
+            RetryBudget -->|"Hết lượt"| TaskFailedArtifact
+        end
+
+        EvidenceNode["3. evidence_node (Evidence Analyzer)<br/>Tích lũy kết quả vào EvidenceStore<br/>Kiểm chứng giả thuyết ban đầu"]
+
+        ShouldContinue{"should_continue?<br/>Đã đủ dữ liệu chưa?"}
+
+        AddDrilldown["Bổ sung task mới vào AnalysisPlan<br/>(Chưa chạm trần max_tasks)"]
+
+        PresentationNode["4. presentation_node (Response Synthesizer)<br/>Cơ chế 2 bước không dùng Regex"]
+
+        subgraph Presentation_Engine ["Cơ chế One-Shot Spec Selection & Deterministic Data Hydration"]
+            SpecSelection["Nhịp 1: LLM Spec Selection (Tier 2)<br/>Nhận schema + 5 dòng mẫu &rarr; Quyết định Specs<br/>(KPI Cards, Recharts, Data Tables, Callouts)"]
+            DataHydration["Nhịp 2: Deterministic Data Hydration (Python)<br/>Bơm chính xác 100% dữ liệu từ EvidenceStore vào Specs<br/>(Thời gian &lt; 2ms, chi phí $0, không bịa số)"]
+            ResponsePackage["Đóng gói Typed ResponsePackage hoàn chỉnh"]
+
+            SpecSelection --> DataHydration
+            DataHydration --> ResponsePackage
+        end
+
+        PlannerNode --> ExecutorNode
+        ExecutorNode --> ActiveDiscovery
+        TaskSuccessArtifact --> EvidenceNode
+        TaskFailedArtifact --> EvidenceNode
+
+        EvidenceNode --> ShouldContinue
+        ShouldContinue -->|"Chưa đủ & Còn ngân sách"| AddDrilldown
+        AddDrilldown --> ExecutorNode
+        ShouldContinue -->|"Đã đủ HOẶC Hết ngân sách"| PresentationNode
+        PresentationNode --> SpecSelection
+    end
+
+    AnalyticsEntry --> PlannerNode
+
+    %% =========================================================================
+    %% TẦNG 4: DETERMINISTIC CONTROL PIPELINE (KIỂM DUYỆT TẤT ĐỊNH)
+    %% =========================================================================
+    subgraph Stage4_Control ["🔒 Stage 4: Deterministic Control Pipeline Subgraph"]
+        direction TB
+
+        ASTCheck{"1. ast_check<br/>(sqlglot AST Parser)"}
+        RBACCheck{"2. rbac_check<br/>(UserRole & PII Masking)"}
+        CostGuard{"3. cost_guard<br/>(DuckDB Dry-Run / Quota)"}
+        HITLGate{"4. hitl_gate<br/>LangGraph interrupt()"}
+        ExecuteNode["5. execute<br/>Warehouse Executor<br/>(Timeout 30s + Tự chèn LIMIT 1000)"]
+        AuditSuccess["6. audit (Ghi log thành công)"]
+
+        ErrNode["7. err_node<br/>Chuẩn hóa cấu trúc Error Dictionary"]
+        DiagNode["8. diagnostic<br/>Error Diagnostic Agent (LLM Tier 2)<br/>Tạo actionable feedback"]
+        AuditFail["9. audit (Ghi log lỗi)"]
+
+        ASTCheck -->|"Không phải SELECT / Chứa mutating keywords"| ErrNode
+        ASTCheck -->|"Hợp lệ: Root là SELECT"| RBACCheck
+
+        RBACCheck -->|"Vi phạm cột cấm / Masking PII"| ErrNode
+        RBACCheck -->|"Hợp lệ"| CostGuard
+
+        CostGuard -->|"Vượt ngưỡng chi phí tối đa"| ErrNode
+        CostGuard -->|"Quét lớn / Rủi ro cao"| HITLGate
+        CostGuard -->|"An toàn"| ExecuteNode
+
+        HITLGate -->|"Phê duyệt từ Admin"| ExecuteNode
+        HITLGate -->|"Từ chối"| ErrNode
+
+        ExecuteNode -->|"Thực thi thành công"| AuditSuccess
+        ExecuteNode -->|"Runtime DB Error / Timeout"| ErrNode
+
+        ErrNode --> DiagNode
+        DiagNode --> AuditFail
+    end
+
+    InvokeControl --> ASTCheck
+    AuditSuccess --> CheckControlResult
+    AuditFail --> CheckControlResult
+
+    %% =========================================================================
+    %% TẦNG 5: KHO DỮ LIỆU THỰC THI (DATA WAREHOUSE)
+    %% =========================================================================
+    subgraph Stage5_Storage ["🗄️ Stage 5: Enterprise Data Warehouse & Persistent Store"]
+        DuckDBEngine[("DuckDB In-Process Engine<br/>data/tpch.duckdb<br/>(8 bảng TPC-H SF=0.1..1)")]
+        CategoricalIndex[("ChromaDB & Inverted Map<br/>(Categorical Registry & Literal Values)")]
+        AuditStore[("SQLite / PostgreSQL<br/>audit_logs & session_store")]
+    end
+
+    ExecuteNode -->|"Chạy truy vấn SQL chuẩn"| DuckDBEngine
+    DuckDBEngine -->|"Trả về rows + column schema"| AuditSuccess
+    ActiveDiscovery <-->|"Tra cứu Literal hợp lệ"| CategoricalIndex
+    AuditSuccess -->|"Lưu Audit Log"| AuditStore
+    AuditFail -->|"Lưu Audit Log"| AuditStore
+
+    %% =========================================================================
+    %% TẦNG 6: HITL RESUME WORKFLOW
+    %% =========================================================================
+    AdminUser["👨‍💼 Quản trị viên (Admin)"]
+    HITLGate -.->|"Lưu Pending Approval & Báo PENDING_APPROVAL"| AdminUser
+    AdminUser -.->|"POST /api/v1/query/approve (approved=True)"| HITLGate
+
+    %% =========================================================================
+    %% TẦNG 7: TỔNG HỢP VÀ PHẢN HỒI CUỐI CÙNG (RESPONSE INTEGRITY)
+    %% =========================================================================
+    subgraph Stage6_Output ["📦 Stage 6: Response Integrity & Delivery Contract"]
+        IntegrityCheck{"Zero-Hallucination Guard:<br/>Toàn bộ query thất bại?"}
+        FallbackMsg["Deterministic Fallback<br/>(Báo cáo minh bạch lỗi, không bịa số liệu)"]
+        SuccessMsg["Đóng gói Final Response<br/>(Markdown Insight + Recharts Specs + Table)"]
+
+        IntegrityCheck -->|"Đúng (All failed)"| FallbackMsg
+        IntegrityCheck -->|"Sai (Có dữ liệu thành công)"| SuccessMsg
+    end
+
+    ResponsePackage --> IntegrityCheck
+    ConsultAnswer --> SuccessMsg
+
+    FallbackMsg --> FinalResp
+    SuccessMsg --> FinalResp
+
+    FinalResp(["📋 Output: QueryResponse Pydantic Model<br/>(status, direct_answer, recharts_config, data, columns, artifacts)"])
+    FinalResp --> User
+
+    %% =========================================================================
+    %% ĐỊNH DẠNG MÀU SẮC & GIAO DIỆN (STYLING)
+    %% =========================================================================
+    classDef preflightStyle fill:#fee2e2,stroke:#ef4444,stroke-width:1.5px,color:#991b1b;
+    classDef supervisorStyle fill:#dbeafe,stroke:#3b82f6,stroke-width:1.5px,color:#1e40af;
+    classDef analyticsStyle fill:#fef3c7,stroke:#f59e0b,stroke-width:1.5px,color:#92400e;
+    classDef controlStyle fill:#ccfbf1,stroke:#14b8a6,stroke-width:1.5px,color:#115e59;
+    classDef storageStyle fill:#f1f5f9,stroke:#64748b,stroke-width:1.5px,color:#334155;
+    classDef successStyle fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#065f46;
+    classDef errorStyle fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#991b1b;
+
+    class Tier1Regex,Tier2LLM,BlockRegex,BlockLLM,ClarifyFastPath preflightStyle;
+    class DeepSupervisor,TodoMW,StateFS,SQLiteCheck,SkillsAndMem,IntentRouter,ConsultAgent,MetaTools supervisorStyle;
+    class PlannerNode,ExecutorNode,ActiveDiscovery,TaskSQLGen,EvidenceNode,ShouldContinue,AddDrilldown,PresentationNode,SpecSelection,DataHydration analyticsStyle;
+    class ASTCheck,RBACCheck,CostGuard,HITLGate,ExecuteNode,AuditSuccess,ErrNode,DiagNode,AuditFail controlStyle;
+    class DuckDBEngine,CategoricalIndex,AuditStore storageStyle;
+    class TaskSuccessArtifact,ResponsePackage,SuccessMsg,FinalResp successStyle;
+    class BlockRegex,BlockLLM,TaskFailedArtifact,FallbackMsg errorStyle;

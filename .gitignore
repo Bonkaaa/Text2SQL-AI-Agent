@@ -25,3 +25,6 @@ outputs/*
 project-ex-pdf/
 skills-lock.json
 conversation.md
+thesis/
+thesis_docs/
+*.zip
