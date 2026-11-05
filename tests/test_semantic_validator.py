@@ -167,3 +167,18 @@ def test_semantic_validation_literal_in_case_when_ignored():
     )
     # Không được bắt nhầm 'Auto' trong THEN expression
     assert res.is_valid is True
+
+
+def test_semantic_validation_categorical_wrapped_in_upper_or_lower():
+    """Kiểm tra nhận diện đúng cột danh mục khi bị bọc trong hàm UPPER() hoặc LOWER()."""
+    sql = "SELECT c_custkey FROM customer WHERE UPPER(c_mktsegment) = 'AUTO'"
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[],
+        columns=["c_custkey"],
+        row_count=0,
+        question="Khách hàng ngành AUTO",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
+    assert "AUTOMOBILE" in res.actionable_feedback

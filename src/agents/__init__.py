@@ -1,5 +1,8 @@
 """Gói quản lý các Agents và Subagents trong hệ thống AI Agent Text-to-SQL."""
 
+import warnings
+
+from src.agents.analytics.response_synthesizer import ResponseSynthesizer
 from src.agents.clarification import (
     DEFAULT_CLARIFICATION_OPTIONS_POOL,
     check_clarification_needed,
@@ -31,14 +34,18 @@ from src.agents.supervisor import (
     get_supervisor_subagents,
     run_supervisor,
 )
-from src.agents.synthesizer import (
-    get_synthesizer_subagent,
-    response_synthesizer_subagent,
-    synthesize_response,
-)
+
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", DeprecationWarning)
+    from src.agents.synthesizer import (
+        get_synthesizer_subagent,
+        response_synthesizer_subagent,
+        synthesize_response,
+    )
 
 __all__ = [
     "DEFAULT_CLARIFICATION_OPTIONS_POOL",
+    "ResponseSynthesizer",
     "agenerate_sql",
     "arun_supervisor",
     "check_clarification_needed",

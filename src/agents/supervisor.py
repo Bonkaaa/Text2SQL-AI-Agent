@@ -942,6 +942,7 @@ async def arun_supervisor(
             db_path = Path(settings.checkpoints_db_path).resolve()
             db_path.parent.mkdir(parents=True, exist_ok=True)
             async with AsyncSqliteSaver.from_conn_string(str(db_path)) as async_saver:
+                await async_saver.setup()
                 active_agent = create_text2sql_supervisor(checkpointer=async_saver)
                 output_state = await active_agent.ainvoke(
                     input_state,

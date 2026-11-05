@@ -164,31 +164,36 @@ def validate_execution_semantics(
                 )
 
         # 2B. Kiểm tra giá trị danh mục (Categorical) sai chính tả hoặc dùng alias trên đúng predicate
+        def _extract_col_name(expr: exp.Expression) -> str | None:
+            if isinstance(expr, exp.Column):
+                return expr.name
+            inner = expr.find(exp.Column)
+            return inner.name if inner else None
+
         predicates: list[tuple[str, str]] = []  # (column_name, literal_value)
         if parsed_ast:
-            # 1. So sánh bằng: col = 'lit' hoặc 'lit' = col
+            # 1. So sánh bằng: col = 'lit' hoặc 'lit' = col (hỗ trợ cả UPPER(col) = 'lit')
             for eq in parsed_ast.find_all(exp.EQ):
                 col_name, lit_val = None, None
-                if isinstance(eq.left, exp.Column) and isinstance(
-                    eq.right, exp.Literal
-                ):
-                    col_name, lit_val = eq.left.name, eq.right.this
-                elif isinstance(eq.right, exp.Column) and isinstance(
-                    eq.left, exp.Literal
-                ):
-                    col_name, lit_val = eq.right.name, eq.left.this
+                if isinstance(eq.right, exp.Literal):
+                    col_name = _extract_col_name(eq.left)
+                    lit_val = eq.right.this
+                elif isinstance(eq.left, exp.Literal):
+                    col_name = _extract_col_name(eq.right)
+                    lit_val = eq.left.this
                 if col_name and lit_val and isinstance(lit_val, str):
                     predicates.append((col_name.lower(), lit_val))
 
-            # 2. So sánh tập hợp: col IN ('lit1', 'lit2')
+            # 2. So sánh tập hợp: col IN ('lit1', 'lit2') (hỗ trợ cả UPPER(col) IN (...))
             for in_expr in parsed_ast.find_all(exp.In):
-                if isinstance(in_expr.this, exp.Column):
-                    col_name = in_expr.this.name.lower()
+                col_name = _extract_col_name(in_expr.this)
+                if col_name:
+                    c_lower = col_name.lower()
                     for exp_arg in in_expr.expressions:
                         if isinstance(exp_arg, exp.Literal) and isinstance(
                             exp_arg.this, str
                         ):
-                            predicates.append((col_name, exp_arg.this))
+                            predicates.append((c_lower, exp_arg.this))
         else:
             # Fallback regex nếu AST parse không thành công: chỉ quét các mệnh đề WHERE col = 'val'
             for m in re.finditer(r"(\w+)\s*=\s*'([^']+)'", clean_sql, re.IGNORECASE):
