@@ -8,7 +8,7 @@ Kiểm tra:
 - Wrapper thực thi đồng bộ.
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -67,7 +67,8 @@ async def test_execute_task_success(sample_user_context):
 
     with (
         patch(
-            "src.agents.analytics.task_executor.generate_sql",
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
             return_value=mock_sql_result,
         ),
         patch(
@@ -144,7 +145,8 @@ async def test_execute_task_self_correction_retry(sample_user_context):
 
     with (
         patch(
-            "src.agents.analytics.task_executor.generate_sql",
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
             side_effect=[sql_fail, sql_success],
         ),
         patch(
@@ -183,7 +185,11 @@ async def test_execute_task_failure_after_max_retries(sample_user_context):
 
     # Giả sử max_retries = 1 (chạy tổng cộng 2 lượt: 1 ban đầu + 1 retry)
     with (
-        patch("src.agents.analytics.task_executor.generate_sql", return_value=sql_fail),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
+            return_value=sql_fail,
+        ),
         patch(
             "src.agents.analytics.task_executor.run_control_pipeline",
             return_value=fail_output,
@@ -219,7 +225,7 @@ async def test_execute_task_with_prior_evidences(sample_user_context):
         row_count=1,
     )
 
-    mock_generate = MagicMock(
+    mock_generate = AsyncMock(
         return_value=SQLGenerationResult(
             sql="SELECT s_name FROM supplier",
             dialect="duckdb",
@@ -235,7 +241,7 @@ async def test_execute_task_with_prior_evidences(sample_user_context):
     }
 
     with (
-        patch("src.agents.analytics.task_executor.generate_sql", mock_generate),
+        patch("src.agents.analytics.task_executor.agenerate_sql", mock_generate),
         patch(
             "src.agents.analytics.task_executor.run_control_pipeline",
             return_value=success_output,
@@ -317,7 +323,8 @@ async def test_execute_task_wires_schema_retriever(sample_user_context):
             return_value=mock_schema,
         ) as mock_retrieve,
         patch(
-            "src.agents.analytics.task_executor.generate_sql",
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
             return_value=mock_sql,
         ) as mock_gen,
         patch(
@@ -329,3 +336,54 @@ async def test_execute_task_wires_schema_retriever(sample_user_context):
 
         mock_retrieve.assert_called_once_with(task.description)
         assert mock_gen.call_args[1]["schema_context"] == "### Schema Context Orders"
+
+
+@pytest.mark.asyncio
+async def test_execute_task_semantic_error_exhausted_retries(sample_user_context):
+    """Kiểm tra khi vi phạm Semantic Validation và hết số lần retry thì task FAILED với SEMANTIC_ERROR."""
+    task = AnalysisTask(
+        task_id="task_sem_err",
+        description="Lấy khách hàng ngành AUTO",
+        status="PLANNED",
+    )
+
+    # SQL hợp lệ về cú pháp nhưng vi phạm ngữ nghĩa (c_mktsegment = 'AUTO' trả về 0 rows)
+    mock_sql = SQLGenerationResult(
+        sql="SELECT * FROM customer WHERE c_mktsegment = 'AUTO'",
+        dialect="duckdb",
+        explanation="Query sai danh mục",
+    )
+    mock_pipe: ControlPipelineOutput = {
+        "is_valid": True,
+        "ast_valid": True,
+        "rbac_valid": True,
+        "cost_valid": True,
+        "hitl_required": False,
+        "data": [],
+        "columns": ["c_custkey", "c_mktsegment"],
+        "row_count": 0,
+        "execution_time_ms": 5.0,
+    }
+
+    with (
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
+            return_value=mock_sql,
+        ),
+        patch(
+            "src.agents.analytics.task_executor.run_control_pipeline",
+            return_value=mock_pipe,
+        ),
+    ):
+        artifact = await aexecute_analysis_task(
+            task=task,
+            user_context=sample_user_context,
+            max_retries=1,
+        )
+
+        assert artifact is not None
+        assert artifact.status == "SEMANTIC_ERROR"
+        assert task.status == "FAILED"
+        assert artifact.error_message is not None
+        assert "AUTOMOBILE" in artifact.error_message

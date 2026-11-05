@@ -96,6 +96,12 @@ def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
         "yeu to nao",
         "ảnh hưởng như thế nào",
         "sụt giảm do đâu",
+        "why",
+        "what caused",
+        "explain",
+        "investigate",
+        "how did",
+        "root cause",
     ]
     if any(p in q_lower for p in investigative_patterns):
         return "MULTI_STEP"
@@ -111,27 +117,39 @@ def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
         "kết hợp với",
         "ket hop voi",
         "song song",
+        "as well as",
+        "additionally",
+        "then",
+        "compare and",
     ]
     if any(p in q_lower for p in multi_step_patterns):
         return "MULTI_STEP"
 
-    # Dấu hiệu câu hỏi có 2 vế hỏi độc lập cách nhau bằng "và"
-    if " và " in q_lower:
-        after_and = q_lower.split(" và ", 1)[1]
-        if any(
-            w in after_and
-            for w in [
-                "ai",
-                "gì",
-                "nào",
-                "mấy",
-                "bao nhiêu",
-                "đâu",
-                "nhà cung cấp",
-                "sản phẩm",
-            ]
-        ):
-            return "MULTI_STEP"
+    # Dấu hiệu câu hỏi có 2 vế hỏi độc lập cách nhau bằng liên từ nối ("và" / "and")
+    for conj in [" và ", " and "]:
+        if conj in q_lower:
+            after_conj = q_lower.split(conj, 1)[1]
+            if any(
+                w in after_conj
+                for w in [
+                    "ai",
+                    "gì",
+                    "nào",
+                    "mấy",
+                    "bao nhiêu",
+                    "đâu",
+                    "nhà cung cấp",
+                    "sản phẩm",
+                    "which",
+                    "what",
+                    "who",
+                    "how many",
+                    "supplier",
+                    "customer",
+                    "product",
+                ]
+            ):
+                return "MULTI_STEP"
 
     return "DIRECT"
 

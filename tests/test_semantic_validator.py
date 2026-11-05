@@ -54,6 +54,38 @@ def test_semantic_validation_unexpected_empty_out_of_range_date():
     assert "1998" in res.actionable_feedback
 
 
+def test_semantic_validation_ignores_non_date_numbers():
+    """Non-date 4-digit numbers like LIMIT 2000 or c_custkey = 2001 should not be flagged as out-of-bounds dates."""
+    sql = "SELECT c_custkey FROM customer WHERE c_custkey = 2001 LIMIT 2000"
+    data = []
+    columns = ["c_custkey"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=0,
+        question="Khách hàng mã 2001",
+    )
+    # Không được coi là SEMANTIC_OUT_OF_BOUNDS_DATE vì 2000 là LIMIT và 2001 là key ID
+    assert res.is_valid is True
+
+
+def test_semantic_validation_unexpected_empty_literal_date():
+    """Out-of-bounds year in date literal like '2024-05-01' should be flagged."""
+    sql = "SELECT * FROM orders WHERE o_orderdate >= '2024-05-01'"
+    data = []
+    columns = ["o_orderkey", "o_orderdate"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=0,
+        question="Đơn hàng sau tháng 5/2024",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_OUT_OF_BOUNDS_DATE"
+
+
 def test_semantic_validation_unexpected_empty_invalid_categorical():
     """Empty result due to mistyped categorical value ('AUTO' vs 'AUTOMOBILE') should be flagged."""
     sql = "SELECT * FROM customer WHERE c_mktsegment = 'AUTO'"

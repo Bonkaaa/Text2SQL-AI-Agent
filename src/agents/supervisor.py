@@ -866,9 +866,13 @@ async def arun_supervisor(
     }
 
     try:
-        if agent is not None and not isinstance(
-            getattr(agent, "checkpointer", None), SqliteSaver
-        ):
+        if agent is not None:
+            if isinstance(getattr(agent, "checkpointer", None), SqliteSaver):
+                raise ValueError(
+                    "Agent được truyền vào arun_supervisor đang sử dụng SqliteSaver đồng bộ. "
+                    "Vui lòng biên dịch agent với AsyncSqliteSaver hoặc MemorySaver, "
+                    "hoặc không truyền tham số agent để arun_supervisor tự động quản lý async checkpointer."
+                )
             output_state = await agent.ainvoke(
                 input_state,
                 config=config,

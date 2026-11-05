@@ -87,9 +87,39 @@ def validate_execution_semantics(
     # =========================================================================
     if row_count == 0:
         # 2A. Kiểm tra năm vượt ngoài biên dữ liệu TPC-H (1992 - 1998)
-        year_matches = re.findall(r"\b(19\d\d|20\d\d)\b", clean_sql)
-        for y_str in year_matches:
-            year_val = int(y_str)
+        # Chỉ trích xuất số năm trong ngữ cảnh ngày tháng hợp lệ, tránh bắt nhầm LIMIT 2000 hay ID số
+        years_found: set[int] = set()
+
+        # Định dạng chuỗi ngày YYYY-MM-DD
+        for y_str in re.findall(r"['\"](19\d\d|20\d\d)-\d{2}-\d{2}", clean_sql):
+            years_found.add(int(y_str))
+
+        # Hàm extract(year from ...) hoặc year(...)
+        for y_str in re.findall(
+            r"(?:extract\s*\(\s*year\s+from\s+[^)]+\)|year\s*\([^)]+\))\s*(?:=|<|>|<=|>=|!=|\bin\b)\s*['\"]?(19\d\d|20\d\d)\b",
+            clean_sql,
+            re.IGNORECASE,
+        ):
+            years_found.add(int(y_str))
+
+        # Cột ngày tháng (o_orderdate, l_shipdate, l_commitdate, l_receiptdate hoặc tên kết thúc _date)
+        for y_str in re.findall(
+            r"(?:\w*date\b)\s*(?:=|<|>|<=|>=|!=|\bbetween\b|\bin\b)\s*['\"]?(?:date\s*)?['\"]?(19\d\d|20\d\d)\b",
+            clean_sql,
+            re.IGNORECASE,
+        ):
+            years_found.add(int(y_str))
+
+        # Cú pháp BETWEEN 'YYYY' AND 'YYYY' trong bối cảnh ngày
+        for y_pair in re.findall(
+            r"\bbetween\s+['\"](19\d\d|20\d\d)[^'\"]*['\"]\s+and\s+['\"](19\d\d|20\d\d)[^'\"]*['\"]",
+            clean_sql,
+            re.IGNORECASE,
+        ):
+            for single_y in y_pair:
+                years_found.add(int(single_y))
+
+        for year_val in sorted(years_found):
             if year_val < TPCH_MIN_YEAR or year_val > TPCH_MAX_YEAR:
                 return SemanticValidationResult(
                     is_valid=False,

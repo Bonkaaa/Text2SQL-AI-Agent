@@ -21,6 +21,7 @@ from src.api.dependencies import (
     get_shared_checkpointer,
     require_admin_role,
 )
+from src.api.routes.dashboard import DashboardStatsResponse, get_dashboard_stats
 from src.config import get_settings
 from src.models.api_schemas import (
     ApprovalRequest,
@@ -576,16 +577,15 @@ async def get_query_history(
 
 @router.get(
     "/metrics",
+    response_model=DashboardStatsResponse,
     summary="Lấy số liệu metrics vận hành hệ thống",
 )
 async def get_query_metrics(
     user_context: Annotated[UserContext, Depends(get_current_user_context)],
-) -> dict[str, Any]:
+) -> DashboardStatsResponse:
     """Cung cấp số liệu thống kê vận hành hệ thống (tương thích /dashboard/stats)."""
-    from src.api.routes.dashboard import get_dashboard_stats
     from src.database.session import get_session_factory
 
     factory = get_session_factory()
     async with factory() as session:
-        stats = await get_dashboard_stats(user_context=user_context, db=session)
-        return stats.model_dump()
+        return await get_dashboard_stats(user_context=user_context, db=session)

@@ -119,6 +119,7 @@ async def test_analytics_graph_single_query_flow(mock_user_context):
         graph = build_analytics_graph()
         initial_state: AnalyticsState = {
             "question": "Tổng doanh thu là bao nhiêu?",
+            "analysis_mode": "MULTI_STEP",
             "user_context": mock_user_context,
             "session_id": mock_user_context.session_id,
             "plan": None,
@@ -254,6 +255,7 @@ async def test_analytics_graph_budget_ceiling_termination(mock_user_context):
         graph = build_analytics_graph()
         initial_state: AnalyticsState = {
             "question": "Câu hỏi test trần",
+            "analysis_mode": "MULTI_STEP",
             "user_context": mock_user_context,
             "session_id": mock_user_context.session_id,
             "plan": None,

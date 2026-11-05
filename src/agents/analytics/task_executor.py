@@ -18,7 +18,7 @@ from src.agents.control_pipeline import (
     run_control_pipeline,
 )
 from src.agents.schema_retriever import retrieve_schema_context
-from src.agents.sql_generator import agenerate_sql, generate_sql
+from src.agents.sql_generator import agenerate_sql
 from src.models.artifacts import AnalysisTask, QueryArtifact
 from src.models.rbac import UserContext
 from src.models.state import ControlPipelineOutput, SQLGenerationResult
@@ -159,24 +159,12 @@ async def aexecute_analysis_task(
             task.description,
         )
 
-        # 2. Sinh câu lệnh SQL bất đồng bộ (ưu tiên agenerate_sql native, tương thích mock generate_sql)
-        if hasattr(generate_sql, "assert_called") or hasattr(
-            generate_sql, "mock_calls"
-        ):
-            res = generate_sql(
-                question=question,
-                schema_context=schema_context,
-                error_context=error_context,
-            )
-            sql_result: SQLGenerationResult = (
-                await res if asyncio.iscoroutine(res) else res
-            )
-        else:
-            sql_result: SQLGenerationResult = await agenerate_sql(
-                question=question,
-                schema_context=schema_context,
-                error_context=error_context,
-            )
+        # 2. Sinh câu lệnh SQL bất đồng bộ qua agenerate_sql native
+        sql_result: SQLGenerationResult = await agenerate_sql(
+            question=question,
+            schema_context=schema_context,
+            error_context=error_context,
+        )
         last_sql = sql_result.sql
 
         # 3. Chạy qua Control Pipeline bất đồng bộ sử dụng graph singleton
@@ -200,22 +188,48 @@ async def aexecute_analysis_task(
                 row_count=pipeline_output.get("row_count", 0),
                 question=task.description,
             )
-            if not semantic_val.is_valid and attempt < effective_max_retries:
-                logger.warning(
-                    "Task %s vi phạm Semantic Validation (%s): %s. Kích hoạt tự sửa lỗi.",
-                    task.task_id,
-                    semantic_val.error_type,
-                    semantic_val.actionable_feedback,
-                )
-                error_context = {
-                    "failed_sql": last_sql,
-                    "error_type": semantic_val.error_type,
-                    "error_message": semantic_val.actionable_feedback,
-                    "actionable_feedback": semantic_val.actionable_feedback,
-                    "tables_used": pipeline_output.get("tables_used", []),
-                    "columns_used": pipeline_output.get("columns_used", []),
-                }
-                continue
+            if not semantic_val.is_valid:
+                if attempt < effective_max_retries:
+                    logger.warning(
+                        "Task %s vi phạm Semantic Validation (%s): %s. Kích hoạt tự sửa lỗi.",
+                        task.task_id,
+                        semantic_val.error_type,
+                        semantic_val.actionable_feedback,
+                    )
+                    error_context = {
+                        "failed_sql": last_sql,
+                        "error_type": semantic_val.error_type,
+                        "error_message": semantic_val.actionable_feedback,
+                        "actionable_feedback": semantic_val.actionable_feedback,
+                        "tables_used": pipeline_output.get("tables_used", []),
+                        "columns_used": pipeline_output.get("columns_used", []),
+                    }
+                    continue
+                else:
+                    logger.error(
+                        "Task %s đã hết số lần tự sửa (%d) sau lỗi ngữ nghĩa (%s): %s",
+                        task.task_id,
+                        effective_max_retries,
+                        semantic_val.error_type,
+                        semantic_val.actionable_feedback,
+                    )
+                    task.status = "FAILED"
+                    artifact = QueryArtifact(
+                        task_id=task.task_id,
+                        sql=last_sql,
+                        dialect=sql_result.dialect,
+                        explanation=sql_result.explanation,
+                        tables_used=pipeline_output.get("tables_used", []),
+                        columns_used=pipeline_output.get("columns_used", []),
+                        status="SEMANTIC_ERROR",
+                        data=pipeline_output.get("data", []) or [],
+                        columns=pipeline_output.get("columns", []) or [],
+                        row_count=pipeline_output.get("row_count", 0),
+                        execution_time_ms=pipeline_output.get("execution_time_ms", 0.0),
+                        error_message=semantic_val.actionable_feedback,
+                    )
+                    task.query_artifact = artifact
+                    return artifact
 
             logger.info(
                 "Task %s thực thi THÀNH CÔNG tại attempt %d", task.task_id, attempt

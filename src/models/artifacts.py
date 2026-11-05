@@ -55,6 +55,7 @@ class QueryArtifact(BaseModel):
         "BLOCKED_COST",
         "BLOCKED_HITL",
         "DB_ERROR",
+        "SEMANTIC_ERROR",
         "TIMEOUT",
     ] = Field(
         default="SUCCESS",
