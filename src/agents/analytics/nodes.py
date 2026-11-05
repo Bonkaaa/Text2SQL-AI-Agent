@@ -64,14 +64,19 @@ async def executor_node(state: AnalyticsState) -> dict[str, Any]:
         "Executor Node: Tìm thấy %d nhiệm vụ đang chờ thực thi.", len(pending_tasks)
     )
 
+    analysis_mode = state.get("analysis_mode", "DIRECT")
     for task in pending_tasks:
         logger.info(
-            "Bắt đầu thực thi nhiệm vụ: %s (%s)", task.task_id, task.description
+            "Bắt đầu thực thi nhiệm vụ: %s (%s) [Mode: %s]",
+            task.task_id,
+            task.description,
+            analysis_mode,
         )
         artifact = await aexecute_analysis_task(
             task=task,
             user_context=user_context,
             prior_artifacts=current_artifacts,
+            mode=analysis_mode,
         )
         current_artifacts.append(artifact)
         task.query_artifact = artifact

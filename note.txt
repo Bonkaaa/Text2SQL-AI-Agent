@@ -31,7 +31,16 @@ hình như là chưa có cơ chế streaming
 
 
 Test xong:
-- Component 01
-- Component 02
+- Component 01: Pre-flight Gatekeeper (Regex Guard & LLM Clarify) -> 5/5 PASSED
+- Component 02: Schema & Categorical Retriever (BFS & Literal Match) -> 4/4 PASSED
+- Component 03: Task SQL Generator (DuckDB Dialect & Retry Feedback) -> 3/3 PASSED
+- Component 04: Deterministic Control Pipeline (AST, RBAC, Cost, Warehouse) -> 6/6 PASSED
+- Component 05: Consultation SubAgent (Catalog Q&A, 0 SQL) -> 4/4 PASSED
+- Component 06: Analytics Subgraph (Multi-Query Loop & Data Hydration) -> 4/4 PASSED
+- Component 07: Master Deep Agent Supervisor (Pure Orchestrator) -> 3/3 PASSED
+- Component 08: Live FastAPI Endpoints & HITL Flow -> 5/5 PASSED
 
+
+Nên đi nghiên cứu 1 case cụ thể, truy xuất log và phân tích kỹ xem 1 example liệu nó đã hoạt động như ý muốn chưa
+Check xem gọi tool đã chính xác chưa, gọi đủ tool cần theiets chưa và có cần mở limit toolcall thêm nữa không nhé ? 
 

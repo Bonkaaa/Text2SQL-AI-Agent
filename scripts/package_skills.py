@@ -43,7 +43,9 @@ def pack_skills(output_path: Path = ZIP_PATH) -> None:
 def unpack_skills(input_path: Path = ZIP_PATH) -> None:
     if not input_path.exists():
         print(f"[!] Không tìm thấy file '{input_path.name}' tại {ROOT_DIR}!")
-        print(f"[!] Vui lòng copy file '{input_path.name}' vào thư mục gốc của repo rồi chạy lại.")
+        print(
+            f"[!] Vui lòng copy file '{input_path.name}' vào thư mục gốc của repo rồi chạy lại."
+        )
         return
 
     print(f"[*] Đang giải nén '{input_path.name}' vào {ROOT_DIR}...")

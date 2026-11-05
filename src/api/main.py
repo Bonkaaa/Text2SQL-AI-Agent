@@ -11,13 +11,19 @@ Cung cấp:
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import duckdb
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
+from src.agents.supervisor import (
+    get_supervisor_agent_singleton,
+    set_shared_async_checkpointer,
+)
 from src.api.routes import (
     audit_router,
     auth_router,
@@ -67,9 +73,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     except Exception as exc:  # noqa: BLE001
         logger.warning("Cảnh báo khi khởi tạo Application Database: %s", exc)
 
-    yield
+    # Khởi tạo Checkpointer AsyncSqliteSaver và Supervisor Graph singleton cho vòng đời ứng dụng
+    db_path = Path(settings.checkpoints_db_path).resolve()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    async with AsyncSqliteSaver.from_conn_string(str(db_path)) as async_saver:
+        await async_saver.setup()
+        set_shared_async_checkpointer(async_saver)
+        get_supervisor_agent_singleton()
+        logger.info(
+            "Khởi tạo Supervisor Agent Graph và AsyncSqliteSaver thành công trong lifespan."
+        )
 
-    logger.info("Đang tắt FastAPI Gateway.")
+        yield
+
+        set_shared_async_checkpointer(None)
+        logger.info("Dọn dẹp AsyncSqliteSaver và Supervisor Graph khi shutdown.")
 
 
 # ==============================================================================

@@ -374,9 +374,76 @@ async def agenerate_sql(
     return _extract_sql_result_from_output(output, dialect=dialect)
 
 
+async def agenerate_sql_direct(
+    question: str,
+    schema_context: str = "",
+    dialect: str = "duckdb",
+    error_context: dict[str, Any] | None = None,
+    llm: BaseChatModel | None = None,
+) -> SQLGenerationResult:
+    """Sinh câu lệnh SQL đơn nhịp (Fast-Path) trực tiếp qua with_structured_output.
+
+    Bỏ qua hoàn toàn overhead khởi tạo DeepAgent runtime và metadata tools,
+    phục vụ các truy vấn DIRECT với độ trễ thấp (<1.5s).
+
+    Args:
+        question: Câu hỏi tự nhiên của người dùng.
+        schema_context: Ngữ cảnh lược đồ Markdown do Schema Retriever cung cấp.
+        dialect: Dialect mục tiêu ('duckdb' hoặc 'bigquery').
+        error_context: Lịch sử lỗi từ chu kỳ trước nếu có.
+        llm: Instance Chat Model (nếu None sẽ tự khởi tạo Tier 1).
+
+    Returns:
+        SQLGenerationResult: Kết quả sinh câu lệnh SQL có cấu trúc.
+    """
+    active_llm = llm or get_chat_model(tier="tier1")
+    if active_llm is None:
+        raise RuntimeError(
+            "Không thể khởi tạo mô hình Chat Model Tier 1 cho Direct SQL Generator. "
+            "Vui lòng kiểm tra cấu hình API Key trong .env."
+        )
+
+    prompt_messages = _build_prompt_messages(
+        question=question,
+        schema_context=schema_context,
+        dialect=dialect,
+        error_context=error_context,
+    )
+
+    if hasattr(active_llm, "with_structured_output"):
+        structured_llm = active_llm.with_structured_output(SQLGenerationResult)
+        response = await structured_llm.ainvoke(prompt_messages)
+        if isinstance(response, SQLGenerationResult):
+            result = response
+        elif isinstance(response, dict):
+            result = SQLGenerationResult(**response)
+        else:
+            result = SQLGenerationResult(
+                sql=clean_sql_query(str(response)), dialect=dialect
+            )
+    else:
+        response = await active_llm.ainvoke(prompt_messages)
+        content = getattr(response, "content", str(response))
+        try:
+            data = json.loads(content)
+            result = (
+                SQLGenerationResult(**data)
+                if isinstance(data, dict)
+                else SQLGenerationResult(sql=clean_sql_query(content), dialect=dialect)
+            )
+        except Exception:  # noqa: BLE001
+            result = SQLGenerationResult(sql=clean_sql_query(content), dialect=dialect)
+
+    result.sql = clean_sql_query(result.sql)
+    if not result.dialect:
+        result.dialect = dialect
+    return result
+
+
 __all__ = [
     "DEFAULT_SQL_GENERATOR_SKILLS",
     "agenerate_sql",
+    "agenerate_sql_direct",
     "clean_sql_query",
     "create_sql_generator_agent",
     "generate_sql",

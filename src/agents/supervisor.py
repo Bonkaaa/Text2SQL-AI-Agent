@@ -49,6 +49,46 @@ from langgraph.graph.state import CompiledStateGraph
 
 # Singleton Persistent Checkpointer lưu trữ trạng thái phiên làm việc bền vững trên đĩa
 _shared_supervisor_checkpointer: BaseCheckpointSaver | None = None
+_shared_async_checkpointer: BaseCheckpointSaver | None = None
+_shared_supervisor_agent: CompiledStateGraph | None = None
+
+
+def set_shared_async_checkpointer(checkpointer: BaseCheckpointSaver | None) -> None:
+    """Thiết lập Checkpointer async chung (từ FastAPI Lifespan hoặc test)."""
+    global _shared_async_checkpointer, _shared_supervisor_agent
+    _shared_async_checkpointer = checkpointer
+    _shared_supervisor_agent = None
+
+
+def get_shared_async_checkpointer() -> BaseCheckpointSaver | None:
+    """Lấy checkpointer async chung hiện tại nếu có."""
+    return _shared_async_checkpointer
+
+
+def get_supervisor_agent_singleton(
+    checkpointer: BaseCheckpointSaver | None = None,
+) -> CompiledStateGraph:
+    """Lấy hoặc khởi tạo singleton Supervisor Agent Graph đã biên dịch.
+
+    Đảm bảo đồ thị chỉ được biên dịch 1 lần duy nhất trong toàn bộ vòng đời ứng dụng.
+    """
+    global _shared_supervisor_agent
+    active_cp = checkpointer or _shared_async_checkpointer
+    if _shared_supervisor_agent is None:
+        _shared_supervisor_agent = create_text2sql_supervisor(checkpointer=active_cp)
+    elif (
+        checkpointer is not None
+        and getattr(_shared_supervisor_agent, "checkpointer", None) != checkpointer
+    ):
+        _shared_supervisor_agent = create_text2sql_supervisor(checkpointer=checkpointer)
+    return _shared_supervisor_agent
+
+
+def reset_supervisor_agent_singleton() -> None:
+    """Reset singleton phục vụ cho unit testing."""
+    global _shared_supervisor_agent, _shared_async_checkpointer
+    _shared_supervisor_agent = None
+    _shared_async_checkpointer = None
 
 
 def get_default_checkpointer() -> BaseCheckpointSaver:
@@ -878,8 +918,20 @@ async def arun_supervisor(
                 config=config,
                 context=active_user_context,
             )
-        elif checkpointer is not None and not isinstance(checkpointer, SqliteSaver):
-            active_agent = create_text2sql_supervisor(checkpointer=checkpointer)
+        elif checkpointer is not None:
+            if isinstance(checkpointer, SqliteSaver):
+                raise ValueError(
+                    "Checkpointer được truyền vào arun_supervisor là SqliteSaver đồng bộ. "
+                    "Vui lòng sử dụng AsyncSqliteSaver hoặc MemorySaver."
+                )
+            active_agent = get_supervisor_agent_singleton(checkpointer=checkpointer)
+            output_state = await active_agent.ainvoke(
+                input_state,
+                config=config,
+                context=active_user_context,
+            )
+        elif _shared_async_checkpointer is not None:
+            active_agent = get_supervisor_agent_singleton()
             output_state = await active_agent.ainvoke(
                 input_state,
                 config=config,
@@ -1023,8 +1075,12 @@ __all__ = [
     "extract_message_text",
     "format_failed_query_fallback_response",
     "get_default_checkpointer",
+    "get_shared_async_checkpointer",
+    "get_supervisor_agent_singleton",
     "get_supervisor_subagents",
     "reset_default_checkpointer",
+    "reset_supervisor_agent_singleton",
     "run_supervisor",
+    "set_shared_async_checkpointer",
     "verify_pipeline_execution_integrity",
 ]

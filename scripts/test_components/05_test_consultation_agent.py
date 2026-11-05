@@ -19,13 +19,13 @@ from langchain_core.messages import HumanMessage
 from scripts.test_components.common import (
     check_prerequisites,
     create_base_parser,
+    extract_text_content,
     print_banner,
     print_fail,
     print_pass,
     print_section,
     run_interactive_loop,
 )
-from src.agents.consultation import get_consultation_subagent
 from src.agents.prompts import CONSULTATION_SYSTEM_PROMPT
 from src.agents.tools import (
     DIRECT_CHAT_TOOLS,
@@ -56,7 +56,7 @@ def test_custom_question(question: str, verbose: bool = False) -> None:
     elapsed_ms = (time.perf_counter() - t0) * 1000
 
     messages = res.get("messages", [])
-    last_msg = messages[-1].content if messages else ""
+    last_msg = extract_text_content(messages[-1].content) if messages else ""
 
     print(f"\n[Consultant Response] ({elapsed_ms:.1f}ms):")
     print("-" * 50)
@@ -67,7 +67,7 @@ def test_custom_question(question: str, verbose: bool = False) -> None:
         print(f"Tổng số lượt trao đổi: {len(messages)}")
         for i, m in enumerate(messages):
             sender = getattr(m, "type", m.__class__.__name__)
-            print(f"  [{i}] {sender}: {str(m.content)[:100]}...")
+            print(f"  [{i}] {sender}: {extract_text_content(m.content)[:100]}...")
 
 
 def run_automated_suite(verbose: bool = False) -> int:
@@ -95,9 +95,9 @@ def run_automated_suite(verbose: bool = False) -> int:
     t0 = time.perf_counter()
     try:
         res2 = search_business_definition("doanh thu thuần")
-        assert res2.get("status") == "SUCCESS"
-        assert len(res2.get("results", [])) > 0
-        formula = res2["results"][0].get("formula", "")
+        assert res2.get("found") is True
+        formula = res2.get("formula", "")
+        assert len(formula) > 0
         print_pass(
             "TC5.2",
             f"Metadata Tool: search_business_definition -> Công thức chuẩn: {formula}",
@@ -114,7 +114,7 @@ def run_automated_suite(verbose: bool = False) -> int:
         res3 = agent.invoke(
             {"messages": [HumanMessage(content="Xin chào bạn, bạn là ai?")]}
         )
-        ans = res3["messages"][-1].content
+        ans = extract_text_content(res3["messages"][-1].content)
         assert len(ans) > 10
         print_pass(
             "TC5.3",
@@ -138,7 +138,7 @@ def run_automated_suite(verbose: bool = False) -> int:
                 ]
             }
         )
-        ans4 = res4["messages"][-1].content
+        ans4 = extract_text_content(res4["messages"][-1].content)
         assert (
             "lineitem" in ans4.lower()
             or "chi tiết" in ans4.lower()
@@ -146,7 +146,7 @@ def run_automated_suite(verbose: bool = False) -> int:
         )
         print_pass(
             "TC5.4",
-            f"Consultant Schema Q&A -> Tra cứu metadata và giải thích tiếng Việt chuẩn",
+            "Consultant Schema Q&A -> Tra cứu metadata và giải thích tiếng Việt chuẩn",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:

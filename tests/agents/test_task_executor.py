@@ -375,6 +375,9 @@ async def test_execute_task_semantic_error_exhausted_retries(sample_user_context
             "src.agents.analytics.task_executor.run_control_pipeline",
             return_value=mock_pipe,
         ),
+        patch(
+            "src.agents.analytics.task_executor.log_audit_event",
+        ) as mock_audit,
     ):
         artifact = await aexecute_analysis_task(
             task=task,
@@ -387,3 +390,12 @@ async def test_execute_task_semantic_error_exhausted_retries(sample_user_context
         assert task.status == "FAILED"
         assert artifact.error_message is not None
         assert "AUTOMOBILE" in artifact.error_message
+
+        # Kiểm tra audit trail được ghi nhận với status SEMANTIC_ERROR
+        mock_audit.assert_called_once()
+        audit_event = mock_audit.call_args[0][0]
+        assert audit_event.status == "SEMANTIC_ERROR"
+        assert audit_event.session_id == sample_user_context.session_id
+        assert audit_event.user_id == sample_user_context.user_id
+        assert audit_event.question == task.description
+        assert "AUTOMOBILE" in audit_event.error_message

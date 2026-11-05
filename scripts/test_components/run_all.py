@@ -113,11 +113,9 @@ def interactive_menu(verbose: bool = False) -> None:
                 run_all_suites(verbose=verbose)
             elif choice in [str(i) for i in range(1, 9)]:
                 comp_num = int(choice)
-                sub_choice = (
-                    input(
-                        "Nhập [T] để chạy Test Suite tự động, hoặc nhập câu hỏi/câu lệnh riêng: "
-                    ).strip()
-                )
+                sub_choice = input(
+                    "Nhập [T] để chạy Test Suite tự động, hoặc nhập câu hỏi/câu lệnh riêng: "
+                ).strip()
                 if sub_choice.upper() == "T" or not sub_choice:
                     run_component(comp_num, verbose=verbose)
                 else:

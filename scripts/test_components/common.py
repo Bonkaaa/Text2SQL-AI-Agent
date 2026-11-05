@@ -7,9 +7,9 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 # Ensure repository root is on sys.path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -51,19 +51,43 @@ def print_warn(tc_id: str, desc: str) -> None:
     print(f"  {YELLOW}[WARN]{RESET} {BOLD}{tc_id}{RESET}: {desc}")
 
 
+def extract_text_content(content: Any) -> str:
+    """Trích xuất chuỗi văn bản sạch từ message.content (hỗ trợ cả str và list parts của LangChain/Gemini)."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict) and "text" in part:
+                parts.append(str(part["text"]))
+        return "\n".join(parts)
+    return str(content)
+
+
 def check_prerequisites(require_db: bool = True) -> bool:
     """Kiểm tra điều kiện môi trường (.env, API keys, database) trước khi test."""
     from src.config import get_settings
 
     settings = get_settings()
-    has_gemini = bool(settings.google_api_key or os.getenv("GEMINI_API_KEY"))
+    has_gemini = bool(
+        settings.gemini_api_key
+        or os.getenv("GEMINI_API_KEY")
+        or os.getenv("GOOGLE_API_KEY")
+    )
     has_openai = bool(settings.openai_api_key or os.getenv("OPENAI_API_KEY"))
+    has_deepseek = bool(settings.deepseek_api_key or os.getenv("DEEPSEEK_API_KEY"))
+    has_mistral = bool(settings.mistral_api_key or os.getenv("MISTRAL_API_KEY"))
 
-    if not (has_gemini or has_openai):
-        print_warn("ENV", "Chưa cấu hình GEMINI_API_KEY hoặc OPENAI_API_KEY trong .env!")
+    if not (has_gemini or has_openai or has_deepseek or has_mistral):
+        print_warn(
+            "ENV",
+            "Chưa cấu hình API Key (GEMINI_API_KEY, OPENAI_API_KEY, ...) trong .env!",
+        )
 
     if require_db:
-        db_path = Path(settings.duckdb_database_path).resolve()
+        db_path = Path(settings.duckdb_path).resolve()
         if not db_path.exists():
             print_warn(
                 "DB",

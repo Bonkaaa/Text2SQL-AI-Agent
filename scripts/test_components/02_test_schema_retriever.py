@@ -34,13 +34,15 @@ def test_custom_question(question: str, verbose: bool = False) -> None:
     ctx = retrieve_schema_context(question)
     elapsed_ms = (time.perf_counter() - t0) * 1000
 
-    print(f"  -> Các bảng trích xuất ({len(ctx.selected_tables)}): {ctx.selected_tables}")
     print(
-        f"  -> Điều kiện JOIN ({len(ctx.join_conditions)}): {ctx.join_conditions}"
+        f"  -> Các bảng trích xuất ({len(ctx.selected_tables)}): {ctx.selected_tables}"
     )
+    print(f"  -> Điều kiện JOIN ({len(ctx.join_conditions)}): {ctx.join_conditions}")
     print(f"  -> Categorical Filters: {ctx.categorical_filters}")
     print(f"  -> Công thức Metrics : {ctx.metric_formulas}")
-    print(f"  -> Thời gian xử lý   : {elapsed_ms:.2f}ms (Thuật toán tất định, 0 LLM token)")
+    print(
+        f"  -> Thời gian xử lý   : {elapsed_ms:.2f}ms (Thuật toán tất định, 0 LLM token)"
+    )
 
     if verbose:
         print("\n[Preview Markdown Context gửi cho LLM]:")
@@ -53,9 +55,7 @@ def test_custom_question(question: str, verbose: bool = False) -> None:
 
 
 def run_automated_suite(verbose: bool = False) -> int:
-    print_banner(
-        "COMPONENT 2: SCHEMA & CATEGORICAL RETRIEVER (DETERMINISTIC ENGINE)"
-    )
+    print_banner("COMPONENT 2: SCHEMA & CATEGORICAL RETRIEVER (DETERMINISTIC ENGINE)")
     failed = 0
 
     # TC2.1: Table keyword search & Pruning
@@ -132,9 +132,7 @@ def run_automated_suite(verbose: bool = False) -> int:
         )
     except Exception as e:
         failed += 1
-        print_fail(
-            "TC2.4", "Metric Formulas", e, (time.perf_counter() - t0) * 1000
-        )
+        print_fail("TC2.4", "Metric Formulas", e, (time.perf_counter() - t0) * 1000)
 
     print(f"\nKết quả Component 2: {4 - failed}/4 ca kiểm thử ĐẠT.")
     return failed

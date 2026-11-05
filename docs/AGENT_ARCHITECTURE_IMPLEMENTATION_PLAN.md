@@ -1,5 +1,8 @@
 # Phased Implementation Plan: Adaptive Text2SQL Investigation
 
+> [!WARNING]
+> **SUPERSEDED / THAY THẾ**: Kế hoạch sơ khởi này đã được thay thế chính thức và toàn diện bởi [docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md](file:///d:/Text2SQL-AI-Agent/docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md). Vui lòng tham khảo tài liệu v4.1 mới nhất để nắm bắt đầy đủ kiến trúc Pragmatic Minimalist hoàn chỉnh của hệ thống.
+
 ## Summary
 
 Refine the current Supervisor → Analytics LangGraph → deterministic Control Pipeline incrementally. Simple questions run one query. Investigative questions can gather evidence through up to three query tasks, checking after each whether another is needed. The response stays JSON, includes numeric findings, and reports incomplete evidence with a typed `PARTIAL` status.

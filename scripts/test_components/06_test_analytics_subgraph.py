@@ -74,8 +74,9 @@ async def _run_custom_question_async(question: str, verbose: bool = False):
     if pkg:
         print("\n[Synthesized Insight]:")
         print(f"  {pkg.direct_answer}")
-        if pkg.executive_summary:
-            print(f"  Summary: {pkg.executive_summary}")
+        if pkg.detailed_insight:
+            for ins in pkg.detailed_insight:
+                print(f"  - {ins}")
         print(f"  Artifacts đã hydrate: {len(pkg.artifacts)} khối")
         for art in pkg.artifacts:
             print(f"     - {art.type.value} [{art.title}]")
@@ -121,9 +122,7 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
     try:
         if plan and plan.tasks:
             sample_task = plan.tasks[0]
-            artifact = await aexecute_analysis_task(
-                sample_task, user_context=user_ctx
-            )
+            artifact = await aexecute_analysis_task(sample_task, user_context=user_ctx)
             assert artifact.status == "SUCCESS"
             assert artifact.row_count >= 0
             print_pass(
@@ -141,9 +140,7 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
     t0 = time.perf_counter()
     try:
         synth = ResponseSynthesizer()
-        pkg = await synth.asynthesize(
-            question=q1, plan=plan, artifacts=[artifact]
-        )
+        pkg = await synth.asynthesize(question=q1, plan=plan, artifacts=[artifact])
         assert pkg.direct_answer and len(pkg.artifacts) > 0
         print_pass(
             "TC6.3",
@@ -170,7 +167,7 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
         assert full_res.get("response_package") is not None
         print_pass(
             "TC6.4",
-            f"Full Analytics Graph -> Hoàn thành toàn trình chu trình đa nhiệm qua LangGraph",
+            "Full Analytics Graph -> Hoàn thành toàn trình chu trình đa nhiệm qua LangGraph",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:

@@ -26,14 +26,10 @@ from src.agents.control_pipeline import run_control_pipeline
 from src.models.rbac import UserContext, UserRole
 
 
-def test_custom_sql(
-    sql: str, role_str: str = "Analyst", verbose: bool = False
-) -> None:
+def test_custom_sql(sql: str, role_str: str = "Analyst", verbose: bool = False) -> None:
     print_section(f"Kiểm duyệt SQL với Role='{role_str}':\n  {sql}")
     role = UserRole.ADMIN if role_str.lower() == "admin" else UserRole.ANALYST
-    ctx = UserContext(
-        user_id="test_user", session_id="cli_test_session", role=role
-    )
+    ctx = UserContext(user_id="test_user", session_id="cli_test_session", role=role)
 
     t0 = time.perf_counter()
     res = run_control_pipeline(sql=sql, user_context=ctx)
@@ -42,13 +38,14 @@ def test_custom_sql(
     print(f"\n[Control Pipeline Verdict] ({elapsed_ms:.1f}ms):")
     print(f"  -> Hợp lệ (is_valid)       : {res.get('is_valid')}")
     print(f"  -> Cần HITL (hitl_required): {res.get('hitl_required')}")
-    print(f"  -> Số dòng kết quả (rows)  : {res.get('row_count', 0)}")
+    rows_count = len(res.get("data") or [])
+    print(f"  -> Số dòng kết quả (rows)  : {rows_count}")
 
     if not res.get("is_valid"):
-        print(f"  -> Lỗi phát hiện          : {res.get('error_dict')}")
         print(
-            f"  -> Chỉ dẫn sửa lỗi (Diag)  : {res.get('actionable_feedback')}"
+            f"  -> Lỗi phát hiện          : {res.get('error_type')} - {res.get('error_message')}"
         )
+        print(f"  -> Chỉ dẫn sửa lỗi (Diag)  : {res.get('actionable_feedback')}")
     else:
         sample_data = res.get("data", [])
         preview = sample_data[:3] if sample_data else []
@@ -65,9 +62,7 @@ def run_automated_suite(verbose: bool = False) -> int:
         return 1
 
     failed = 0
-    analyst_ctx = UserContext(
-        user_id="u1", session_id="s1", role=UserRole.ANALYST
-    )
+    analyst_ctx = UserContext(user_id="u1", session_id="s1", role=UserRole.ANALYST)
     admin_ctx = UserContext(user_id="u2", session_id="s2", role=UserRole.ADMIN)
 
     # TC4.1: AST Sanitizer Blocks DDL Mutating Statements
@@ -76,9 +71,7 @@ def run_automated_suite(verbose: bool = False) -> int:
         out1 = run_control_pipeline(
             sql="DROP TABLE customer;", user_context=analyst_ctx
         )
-        assert out1.get("is_valid") is False, (
-            "Lỗ hổng bảo mật: Không chặn DROP TABLE!"
-        )
+        assert out1.get("is_valid") is False, "Lỗ hổng bảo mật: Không chặn DROP TABLE!"
         assert "AST" in str(out1.get("actionable_feedback", "")) or "SELECT" in str(
             out1.get("actionable_feedback", "")
         )
@@ -122,13 +115,14 @@ def run_automated_suite(verbose: bool = False) -> int:
             sql="SELECT c_name, c_phone FROM customer LIMIT 2",
             user_context=admin_ctx,
         )
-        assert out3_analyst.get("is_valid") or out3_analyst.get(
-            "error_dict"
-        ) is not None
-        assert out3_admin.get("is_valid") is True
+        assert (
+            out3_analyst.get("is_valid") is False
+            and out3_analyst.get("error_type") == "UNAUTHORIZED_COLUMN"
+        ), "Analyst không bị chặn khi truy cập cột nhạy cảm c_phone!"
+        assert out3_admin.get("is_valid") is True, "Admin bị chặn không chính xác!"
         print_pass(
             "TC4.3",
-            "RBAC Policy Filter -> Phân quyền thành công giữa Analyst (Masked) & Admin (Full)",
+            "RBAC Policy Filter -> Phân quyền thành công giữa Analyst (Blocked PII) & Admin (Full)",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:
@@ -142,10 +136,11 @@ def run_automated_suite(verbose: bool = False) -> int:
             sql="SELECT n_name FROM nation", user_context=admin_ctx
         )
         assert out4.get("is_valid") is True
-        assert out4.get("row_count", 0) <= 1000, "Không áp dụng auto-LIMIT!"
+        rows_returned = len(out4.get("data") or [])
+        assert rows_returned <= 1000, "Không áp dụng auto-LIMIT!"
         print_pass(
             "TC4.4",
-            f"Cost Guard & Auto-LIMIT -> Tự chèn LIMIT an toàn (Rows trả về: {out4.get('row_count')})",
+            f"Cost Guard & Auto-LIMIT -> Tự chèn LIMIT an toàn (Rows trả về: {rows_returned})",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:

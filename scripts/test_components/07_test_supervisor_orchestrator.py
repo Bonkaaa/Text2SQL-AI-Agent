@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import sys
 import time
+import uuid
 from pathlib import Path
 
 # Ensure repo root is available
@@ -17,6 +18,7 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.test_components.common import (
     check_prerequisites,
     create_base_parser,
+    extract_text_content,
     print_banner,
     print_fail,
     print_pass,
@@ -47,7 +49,9 @@ async def _run_custom_question_async(question: str, verbose: bool = False):
     print(f"  -> Có dữ liệu SQL         : {bool(out.get('sql'))}")
 
     final_text = out.get("final_answer") or (
-        out.get("messages", [])[-1].content if out.get("messages") else ""
+        extract_text_content(out.get("messages", [])[-1].content)
+        if out.get("messages")
+        else ""
     )
     print(f"\n[Phản hồi từ Supervisor]:\n{final_text}")
 
@@ -65,11 +69,6 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
         return 1
 
     failed = 0
-    user_ctx = UserContext(
-        user_id="suite_user",
-        session_id="supervisor_suite_sess",
-        role=UserRole.ADMIN,
-    )
 
     # TC7.1: Infrastructure & Pure Orchestrator Factory
     t0 = time.perf_counter()
@@ -87,22 +86,33 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
 
     # TC7.2: Route to Consultation Agent (Metadata Q&A)
     t0 = time.perf_counter()
+    sess_tc7_2 = f"sess_tc7_2_{uuid.uuid4().hex[:6]}"
+    user_ctx_2 = UserContext(
+        user_id="suite_user",
+        session_id=sess_tc7_2,
+        role=UserRole.ADMIN,
+    )
     try:
         q_consult = "Bảng customer trong hệ thống lưu các trường nào?"
         res2 = await arun_supervisor(
             question=q_consult,
-            user_context=user_ctx,
-            session_id="sess_tc7_2",
+            user_context=user_ctx_2,
+            session_id=sess_tc7_2,
             agent=agent,
         )
-        assert res2.get("status") in ("SUCCESS", "COMPLETED", None)
-        ans2 = res2.get("final_answer") or (
-            res2["messages"][-1].content if res2.get("messages") else ""
+        assert res2.get("status") in ("SUCCESS", "COMPLETED"), (
+            f"Expected SUCCESS/COMPLETED, got {res2.get('status')}: {res2.get('error')}"
         )
-        assert len(ans2) > 0
+        ans2 = res2.get("final_answer") or (
+            extract_text_content(res2["messages"][-1].content)
+            if res2.get("messages")
+            else ""
+        )
+        assert len(ans2) > 10, "Phản hồi từ consultation agent quá ngắn hoặc rỗng"
+        assert not res2.get("sql"), "Consultation agent không được sinh câu lệnh SQL"
         print_pass(
             "TC7.2",
-            f"Routing -> consultation-agent -> Phản hồi giải thích lược đồ mà không sinh SQL",
+            "Routing -> consultation-agent -> Phản hồi giải thích lược đồ mà không sinh SQL",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:
@@ -111,21 +121,37 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
 
     # TC7.3: Route to Analytics Subagent (Full Analytics Flow)
     t0 = time.perf_counter()
+    sess_tc7_3 = f"sess_tc7_3_{uuid.uuid4().hex[:6]}"
+    user_ctx_3 = UserContext(
+        user_id="suite_user",
+        session_id=sess_tc7_3,
+        role=UserRole.ADMIN,
+    )
     try:
         q_analytic = "Có bao nhiêu khách hàng trong cơ sở dữ liệu?"
         res3 = await arun_supervisor(
             question=q_analytic,
-            user_context=user_ctx,
-            session_id="sess_tc7_3",
+            user_context=user_ctx_3,
+            session_id=sess_tc7_3,
             agent=agent,
         )
-        ans3 = res3.get("final_answer") or (
-            res3["messages"][-1].content if res3.get("messages") else ""
+        assert res3.get("status") in ("SUCCESS", "COMPLETED"), (
+            f"Expected SUCCESS/COMPLETED, got {res3.get('status')}: {res3.get('error')}"
         )
-        assert len(ans3) > 0
+        ans3 = res3.get("final_answer") or (
+            extract_text_content(res3["messages"][-1].content)
+            if res3.get("messages")
+            else ""
+        )
+        assert len(ans3) > 10, "Phản hồi từ analytics subagent quá ngắn hoặc rỗng"
+        assert (
+            res3.get("response_package") is not None
+            or res3.get("sql") is not None
+            or res3.get("data") is not None
+        ), "Analytics flow phải trả về artifact dữ liệu hoặc response_package"
         print_pass(
             "TC7.3",
-            f"Routing -> analytics-subagent -> Thực thi thành công bài toán tính toán số liệu",
+            "Routing -> analytics-subagent -> Thực thi thành công bài toán tính toán số liệu",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:

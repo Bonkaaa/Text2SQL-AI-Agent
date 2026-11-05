@@ -36,8 +36,40 @@ def test_semantic_validation_null_aggregates_rejected():
     assert "NULL" in res.actionable_feedback
 
 
-def test_semantic_validation_unexpected_empty_out_of_range_date():
-    """Empty result due to year outside 1992-1998 should be flagged with helpful feedback."""
+def test_semantic_validation_ast_aggregate_with_neutral_alias():
+    """AST detection: neutral alias like 'metric' or 'latest_date' on MIN/MAX/AVG should be recognized as aggregate."""
+    sql = "SELECT c_mktsegment, AVG(c_acctbal) as metric, MAX(c_acctbal) as max_val FROM customer GROUP BY 1"
+    data = [{"c_mktsegment": "AUTOMOBILE", "metric": None, "max_val": None}]
+    columns = ["c_mktsegment", "metric", "max_val"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Chỉ số khách hàng ngành ô tô",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+
+
+def test_semantic_validation_non_aggregate_price_column_not_flagged():
+    """Non-aggregate columns with names like 'p_retailprice' or 's_acctbal' should NOT be flagged as aggregate NULLs."""
+    sql = "SELECT p_partkey, p_retailprice FROM part WHERE p_size = 10 LIMIT 5"
+    data = [{"p_partkey": 1, "p_retailprice": None}]
+    columns = ["p_partkey", "p_retailprice"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Lấy giá của phụ tùng",
+    )
+    # Cột không phải hàm tổng hợp, không được bắt lỗi SEMANTIC_NULL_AGGREGATE
+    assert res.is_valid is True
+
+
+def test_semantic_validation_legitimate_out_of_bounds_year_passes_as_no_data():
+    """User intentionally asks for 2024 -> SQL filtering 2024 with 0 rows is legitimate empty data, NOT an error."""
     sql = "SELECT * FROM orders WHERE extract(year from o_orderdate) = 2024"
     data = []
     columns = ["o_orderkey", "o_orderdate"]
@@ -46,8 +78,26 @@ def test_semantic_validation_unexpected_empty_out_of_range_date():
         data=data,
         columns=columns,
         row_count=0,
-        question="Đơn hàng năm 2024",
+        question="Tổng số đơn hàng trong năm 2024 là bao nhiêu?",
     )
+    # Câu hỏi người dùng yêu cầu năm 2024, truy vấn trả về 0 dòng là đúng thực tế kho dữ liệu
+    assert res.is_valid is True
+    assert res.error_type is None
+
+
+def test_semantic_validation_hallucinated_out_of_bounds_year_fails():
+    """Model hallucinates year 2024 when user question did NOT request 2024 -> Flag as SEMANTIC_OUT_OF_BOUNDS_DATE."""
+    sql = "SELECT * FROM orders WHERE extract(year from o_orderdate) = 2024"
+    data = []
+    columns = ["o_orderkey", "o_orderdate"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=0,
+        question="Tổng số đơn hàng gần đây trong hệ thống",
+    )
+    # Câu hỏi không hỏi năm 2024, model tự hallucinate năm 2024 -> Cần báo lỗi để tự sửa
     assert res.is_valid is False
     assert res.error_type == "SEMANTIC_OUT_OF_BOUNDS_DATE"
     assert "1992" in res.actionable_feedback
@@ -66,28 +116,11 @@ def test_semantic_validation_ignores_non_date_numbers():
         row_count=0,
         question="Khách hàng mã 2001",
     )
-    # Không được coi là SEMANTIC_OUT_OF_BOUNDS_DATE vì 2000 là LIMIT và 2001 là key ID
     assert res.is_valid is True
 
 
-def test_semantic_validation_unexpected_empty_literal_date():
-    """Out-of-bounds year in date literal like '2024-05-01' should be flagged."""
-    sql = "SELECT * FROM orders WHERE o_orderdate >= '2024-05-01'"
-    data = []
-    columns = ["o_orderkey", "o_orderdate"]
-    res = validate_execution_semantics(
-        sql=sql,
-        data=data,
-        columns=columns,
-        row_count=0,
-        question="Đơn hàng sau tháng 5/2024",
-    )
-    assert res.is_valid is False
-    assert res.error_type == "SEMANTIC_OUT_OF_BOUNDS_DATE"
-
-
 def test_semantic_validation_unexpected_empty_invalid_categorical():
-    """Empty result due to mistyped categorical value ('AUTO' vs 'AUTOMOBILE') should be flagged."""
+    """Empty result due to mistyped categorical alias ('AUTO' vs 'AUTOMOBILE') should be flagged on predicate column."""
     sql = "SELECT * FROM customer WHERE c_mktsegment = 'AUTO'"
     data = []
     columns = ["c_custkey", "c_mktsegment"]
@@ -101,3 +134,36 @@ def test_semantic_validation_unexpected_empty_invalid_categorical():
     assert res.is_valid is False
     assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
     assert "AUTOMOBILE" in res.actionable_feedback
+
+
+def test_semantic_validation_categorical_typo_with_difflib():
+    """Typo like 'AUTOMOBLIE' on c_mktsegment should be detected and suggested 'AUTOMOBILE'."""
+    sql = "SELECT * FROM customer WHERE c_mktsegment = 'AUTOMOBLIE'"
+    data = []
+    columns = ["c_custkey", "c_mktsegment"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=0,
+        question="Khách hàng nhóm AUTOMOBLIE",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
+    assert "AUTOMOBILE" in res.actionable_feedback
+
+
+def test_semantic_validation_literal_in_case_when_ignored():
+    """Literal 'Auto' inside CASE WHEN or SELECT expression should NOT be flagged as categorical error."""
+    sql = "SELECT CASE WHEN o_orderstatus = 'F' THEN 'Auto' ELSE 'Manual' END, o_orderkey FROM orders WHERE o_orderstatus = 'F'"
+    data = []
+    columns = ["order_type", "o_orderkey"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=0,
+        question="Đơn hàng loại F",
+    )
+    # Không được bắt nhầm 'Auto' trong THEN expression
+    assert res.is_valid is True

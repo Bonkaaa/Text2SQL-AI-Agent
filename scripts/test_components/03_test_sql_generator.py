@@ -24,6 +24,7 @@ from scripts.test_components.common import (
 )
 from src.agents.schema_retriever import retrieve_schema_context
 from src.agents.sql_generator import generate_sql
+from src.utils.ast_sanitizer import sanitize_and_validate_sql
 
 
 def test_custom_question(
@@ -50,7 +51,11 @@ def test_custom_question(
     print(res.sql)
     print("-" * 50)
     print(f"Giải thích: {res.explanation}")
-    print(f"Bảng sử dụng: {res.tables_used}")
+    ast_check = sanitize_and_validate_sql(res.sql) if res.sql else None
+    actual_tables = ast_check.tables_used if ast_check else schema_res.selected_tables
+    print(f"Bảng sử dụng (AST): {actual_tables}")
+    if res.assumptions:
+        print(f"Giả định: {res.assumptions}")
 
     if verbose:
         print(f"Raw Result: {res.model_dump()}")
@@ -71,9 +76,8 @@ def run_automated_suite(verbose: bool = False) -> int:
         res1 = generate_sql(q1, schema_context=schema1.context_markdown)
         sql_lower = res1.sql.lower()
         assert "date_dim" not in sql_lower, "Vi phạm: Chứa bảng cấm 'date_dim'!"
-        assert (
-            "1995" in sql_lower
-            and ("o_orderdate" in sql_lower or "extract" in sql_lower)
+        assert "1995" in sql_lower and (
+            "o_orderdate" in sql_lower or "extract" in sql_lower
         ), "Chưa lọc đúng cột ngày o_orderdate năm 1995!"
         print_pass(
             "TC3.1",
@@ -96,12 +100,12 @@ def run_automated_suite(verbose: bool = False) -> int:
         schema2 = retrieve_schema_context(q2)
         res2 = generate_sql(q2, schema_context=schema2.context_markdown)
         sql_lower2 = res2.sql.lower()
-        assert (
-            "l_extendedprice" in sql_lower2 and "l_discount" in sql_lower2
-        ), "Thiếu công thức doanh thu thuần: l_extendedprice * (1 - l_discount)"
+        assert "l_extendedprice" in sql_lower2 and "l_discount" in sql_lower2, (
+            "Thiếu công thức doanh thu thuần: l_extendedprice * (1 - l_discount)"
+        )
         print_pass(
             "TC3.2",
-            f"Net Revenue Formula -> Áp dụng đúng công thức chiết khấu dbt metrics",
+            "Net Revenue Formula -> Áp dụng đúng công thức chiết khấu dbt metrics",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:
@@ -126,12 +130,11 @@ def run_automated_suite(verbose: bool = False) -> int:
             q3, schema_context=schema3.context_markdown, error_context=fake_err
         )
         assert (
-            "l_extendedprice" in res3.sql.lower()
-            or "c_custkey" in res3.sql.lower()
+            "l_extendedprice" in res3.sql.lower() or "c_custkey" in res3.sql.lower()
         ), "Chưa sửa lỗi theo error_context feedback!"
         print_pass(
             "TC3.3",
-            f"Error-Feedback Self-Correction -> Sửa thành công lỗi cột 'revenue' không tồn tại",
+            "Error-Feedback Self-Correction -> Sửa thành công lỗi cột 'revenue' không tồn tại",
             (time.perf_counter() - t0) * 1000,
         )
     except Exception as e:
@@ -161,9 +164,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.question:
-        test_custom_question(
-            args.question, error_msg=args.error, verbose=args.verbose
-        )
+        test_custom_question(args.question, error_msg=args.error, verbose=args.verbose)
     elif args.interactive:
         run_interactive_loop(
             "Task SQL Generator",

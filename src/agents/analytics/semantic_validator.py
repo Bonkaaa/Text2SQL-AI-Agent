@@ -1,20 +1,32 @@
-"""Deterministic Semantic Result Validator (Layer 3 - Phase 3).
+"""Deterministic Semantic Result Validator (Layer 3 - Phase 3 & Post-Review Overhaul).
 
 Kiểm tra tính đúng đắn ngữ nghĩa của kết quả truy vấn SQL sau khi thực thi trên DuckDB:
-1. Kiểm tra NULL trên các cột hàm tổng hợp (SUM, AVG, MIN, MAX).
-2. Phát hiện các lỗi silent execution failure khi row_count == 0:
-   - Điều kiện thời gian nằm ngoài khoảng dữ liệu TPC-H (1992 - 1998).
-   - Giá trị danh mục bị sai chính tả hoặc dùng từ viết tắt (ví dụ: 'AUTO' thay vì 'AUTOMOBILE').
-3. Hoạt động 100% bằng quy tắc Python thuần, không tốn LLM call và latency < 1ms khi kết quả hợp lệ.
+1. Kiểm tra NULL trên các cột hàm tổng hợp (SUM, AVG, MIN, MAX) dựa trên AST sqlglot,
+   không đoán mò qua alias chuỗi.
+2. Phân tích nguyên nhân khi row_count == 0:
+   - Điều kiện thời gian nằm ngoài khoảng dữ liệu TPC-H (1992 - 1998):
+     * Nếu người dùng chủ ý hỏi năm đó (năm xuất hiện trong câu hỏi): coi là kết quả rỗng hợp lệ (no_data).
+     * Nếu model tự sinh năm ngoài biên không do người dùng yêu cầu: báo lỗi ngữ nghĩa để tự sửa.
+   - Giá trị danh mục bị sai chính tả (typo như 'AUTOMOBLIE') hoặc dùng alias (như 'AUTO'):
+     * Chỉ kiểm tra trên đúng cột thuộc CATEGORICAL_REGISTRY trong mệnh đề so sánh (WHERE / HAVING).
+     * Bỏ qua các string literal nằm trong SELECT, CASE WHEN hoặc cột không liên quan.
+3. Hoạt động 100% bằng quy tắc Python thuần và AST sqlglot, không tốn LLM call và latency < 1ms.
 """
 
 from __future__ import annotations
 
+import difflib
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Final
 
+import sqlglot
+from sqlglot import exp
+
 from src.utils.categorical_search import CATEGORICAL_REGISTRY
+
+logger = logging.getLogger(__name__)
 
 # Phạm vi thời gian chuẩn của TPC-H benchmark (Orders & Lineitem)
 TPCH_MIN_YEAR: Final[int] = 1992
@@ -37,7 +49,7 @@ def validate_execution_semantics(
     row_count: int,
     question: str = "",
 ) -> SemanticValidationResult:
-    """Xác minh ngữ nghĩa kết quả thực thi SQL bằng các quy tắc tất định.
+    """Xác minh ngữ nghĩa kết quả thực thi SQL bằng các quy tắc tất định kết hợp AST.
 
     Args:
         sql: Câu lệnh SQL đã thực thi.
@@ -50,25 +62,36 @@ def validate_execution_semantics(
         SemanticValidationResult với is_valid=True nếu hợp lệ, False kèm feedback nếu có lỗi ngữ nghĩa.
     """
     clean_sql = sql.strip() if sql else ""
+    if not clean_sql:
+        return SemanticValidationResult(is_valid=True)
+
+    # Phân tích AST của câu lệnh SQL bằng sqlglot dialect duckdb
+    parsed_ast: exp.Expression | None = None
+    try:
+        parsed_ast = sqlglot.parse_one(clean_sql, read="duckdb")
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("Không thể parse AST trong semantic_validator: %s", exc)
 
     # =========================================================================
-    # Quy tắc 1: Kiểm tra NULL trên các cột tổng hợp khi có dữ liệu
+    # Quy tắc 1: Kiểm tra NULL trên các cột hàm tổng hợp (SUM, AVG, MIN, MAX)
     # =========================================================================
     if data and row_count > 0:
-        agg_keywords = (
-            "sum",
-            "avg",
-            "total",
-            "revenue",
-            "bal",
-            "cost",
-            "price",
-            "amount",
-        )
+        agg_col_names: set[str] = set()
+        if parsed_ast and isinstance(parsed_ast, exp.Select):
+            for s in parsed_ast.selects:
+                if s.find(exp.AggFunc):
+                    agg_col_names.add(s.alias_or_name.lower())
+        else:
+            # Fallback nếu AST parse không được
+            agg_fallback_kw = ("sum", "avg", "total", "revenue", "min", "max", "count")
+            agg_col_names = {
+                c.lower()
+                for c in (columns or list(data[0].keys()))
+                if any(kw in c.lower() for kw in agg_fallback_kw)
+            }
+
         cols_to_check = [
-            c
-            for c in (columns or list(data[0].keys()))
-            if any(kw in c.lower() for kw in agg_keywords)
+            c for c in (columns or list(data[0].keys())) if c.lower() in agg_col_names
         ]
         for col in cols_to_check:
             # Nếu tất cả các dòng đều có giá trị col là None
@@ -87,7 +110,6 @@ def validate_execution_semantics(
     # =========================================================================
     if row_count == 0:
         # 2A. Kiểm tra năm vượt ngoài biên dữ liệu TPC-H (1992 - 1998)
-        # Chỉ trích xuất số năm trong ngữ cảnh ngày tháng hợp lệ, tránh bắt nhầm LIMIT 2000 hay ID số
         years_found: set[int] = set()
 
         # Định dạng chuỗi ngày YYYY-MM-DD
@@ -102,7 +124,7 @@ def validate_execution_semantics(
         ):
             years_found.add(int(y_str))
 
-        # Cột ngày tháng (o_orderdate, l_shipdate, l_commitdate, l_receiptdate hoặc tên kết thúc _date)
+        # Cột ngày tháng (o_orderdate, l_shipdate, l_commitdate, l_receiptdate hoặc kết thúc _date)
         for y_str in re.findall(
             r"(?:\w*date\b)\s*(?:=|<|>|<=|>=|!=|\bbetween\b|\bin\b)\s*['\"]?(?:date\s*)?['\"]?(19\d\d|20\d\d)\b",
             clean_sql,
@@ -121,6 +143,16 @@ def validate_execution_semantics(
 
         for year_val in sorted(years_found):
             if year_val < TPCH_MIN_YEAR or year_val > TPCH_MAX_YEAR:
+                # Nếu người dùng chủ ý hỏi năm đó (năm xuất hiện trong câu hỏi gốc):
+                # Đây là câu hỏi hợp lệ không có dữ liệu -> không báo lỗi ngữ nghĩa!
+                if question and str(year_val) in question:
+                    logger.info(
+                        "Năm '%d' nằm ngoài phạm vi TPC-H nhưng người dùng chủ ý yêu cầu trong câu hỏi. Coi là hợp lệ (no_data).",
+                        year_val,
+                    )
+                    continue
+
+                # Ngược lại, nếu câu hỏi không nhắc đến năm này, model đã tự ý hallucinate năm ngoài biên
                 return SemanticValidationResult(
                     is_valid=False,
                     error_type="SEMANTIC_OUT_OF_BOUNDS_DATE",
@@ -131,29 +163,88 @@ def validate_execution_semantics(
                     ),
                 )
 
-        # 2B. Kiểm tra giá trị chuỗi lọc WHERE có phải là alias/từ viết tắt sai danh mục chuẩn không
-        str_literals = re.findall(r"'([^']+)'", clean_sql)
-        for lit in str_literals:
+        # 2B. Kiểm tra giá trị danh mục (Categorical) sai chính tả hoặc dùng alias trên đúng predicate
+        predicates: list[tuple[str, str]] = []  # (column_name, literal_value)
+        if parsed_ast:
+            # 1. So sánh bằng: col = 'lit' hoặc 'lit' = col
+            for eq in parsed_ast.find_all(exp.EQ):
+                col_name, lit_val = None, None
+                if isinstance(eq.left, exp.Column) and isinstance(
+                    eq.right, exp.Literal
+                ):
+                    col_name, lit_val = eq.left.name, eq.right.this
+                elif isinstance(eq.right, exp.Column) and isinstance(
+                    eq.left, exp.Literal
+                ):
+                    col_name, lit_val = eq.right.name, eq.left.this
+                if col_name and lit_val and isinstance(lit_val, str):
+                    predicates.append((col_name.lower(), lit_val))
+
+            # 2. So sánh tập hợp: col IN ('lit1', 'lit2')
+            for in_expr in parsed_ast.find_all(exp.In):
+                if isinstance(in_expr.this, exp.Column):
+                    col_name = in_expr.this.name.lower()
+                    for exp_arg in in_expr.expressions:
+                        if isinstance(exp_arg, exp.Literal) and isinstance(
+                            exp_arg.this, str
+                        ):
+                            predicates.append((col_name, exp_arg.this))
+        else:
+            # Fallback regex nếu AST parse không thành công: chỉ quét các mệnh đề WHERE col = 'val'
+            for m in re.finditer(r"(\w+)\s*=\s*'([^']+)'", clean_sql, re.IGNORECASE):
+                predicates.append((m.group(1).lower(), m.group(2)))
+
+        # Nhóm registry theo column name để tra cứu O(1)
+        registry_by_col: dict[str, list[Any]] = {}
+        for entry in CATEGORICAL_REGISTRY:
+            c_key = entry.column.lower()
+            registry_by_col.setdefault(c_key, []).append(entry)
+
+        for col_name, lit in predicates:
+            entries = registry_by_col.get(col_name)
+            if not entries:
+                continue
+
             upper_lit = lit.strip().upper()
-            for entry in CATEGORICAL_REGISTRY:
+            all_canonicals = [e.value.upper() for e in entries]
+
+            # Nếu đã trùng khớp hoàn toàn với một giá trị chuẩn thì hợp lệ
+            if upper_lit in all_canonicals:
+                continue
+
+            # Kiểm tra 1: Literal trùng với alias hoặc prefix của một entry
+            matched_entry = None
+            for entry in entries:
                 canonical = entry.value.upper()
-                if upper_lit == canonical:
-                    continue
-                # So khớp nếu literal trùng với alias hoặc là prefix/viết tắt của canonical
                 aliases_upper = [a.upper() for a in entry.aliases]
                 if upper_lit in aliases_upper or (
                     len(upper_lit) >= 3 and canonical.startswith(upper_lit)
                 ):
-                    return SemanticValidationResult(
-                        is_valid=False,
-                        error_type="SEMANTIC_INVALID_CATEGORICAL",
-                        actionable_feedback=(
-                            f"Điều kiện lọc '{lit}' trên bảng '{entry.table}.{entry.column}' trả về 0 dòng "
-                            f"do sai giá trị phân loại chuẩn. "
-                            f"Trong TPC-H, giá trị chính xác là '{entry.value}' (thay vì '{lit}'). "
-                            f"Hãy sửa lại: {entry.column} = '{entry.value}'."
-                        ),
-                    )
+                    matched_entry = entry
+                    break
+
+            # Kiểm tra 2: Lỗi chính tả (typo như 'AUTOMOBLIE') dùng difflib
+            if not matched_entry:
+                close_matches = difflib.get_close_matches(
+                    upper_lit, all_canonicals, n=1, cutoff=0.7
+                )
+                if close_matches:
+                    for entry in entries:
+                        if entry.value.upper() == close_matches[0]:
+                            matched_entry = entry
+                            break
+
+            if matched_entry:
+                return SemanticValidationResult(
+                    is_valid=False,
+                    error_type="SEMANTIC_INVALID_CATEGORICAL",
+                    actionable_feedback=(
+                        f"Điều kiện lọc '{lit}' trên bảng '{matched_entry.table}.{matched_entry.column}' trả về 0 dòng "
+                        f"do sai giá trị phân loại chuẩn. "
+                        f"Trong TPC-H, giá trị chính xác là '{matched_entry.value}' (thay vì '{lit}'). "
+                        f"Hãy sửa lại: {matched_entry.column} = '{matched_entry.value}'."
+                    ),
+                )
 
     # Kết quả hợp lệ
     return SemanticValidationResult(is_valid=True)

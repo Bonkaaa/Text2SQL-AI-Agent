@@ -1,0 +1,53 @@
+{
+  "total_queries": 3,
+  "valid_sql_count": 3,
+  "execution_match_count": 3,
+  "error_count": 0,
+  "vsr": 100.0,
+  "ex": 100.0,
+  "avg_latency_ms": 1.0,
+  "details": [
+    {
+      "query_id": "q01",
+      "question": "Có bao nhiêu khách hàng trong cơ sở dữ liệu?",
+      "difficulty": "EASY",
+      "category": "Aggregation",
+      "ground_truth_sql": "SELECT count(*) AS total_customers FROM customer;",
+      "generated_sql": "SELECT count(*) AS total_customers FROM customer;",
+      "is_valid_sql": true,
+      "is_execution_match": true,
+      "error_message": null,
+      "execution_time_ms": 1.0,
+      "actual_rows": 1,
+      "expected_rows": 1
+    },
+    {
+      "query_id": "q02",
+      "question": "Tổng số đơn hàng đã được tạo trong hệ thống là bao nhiêu?",
+      "difficulty": "EASY",
+      "category": "Aggregation",
+      "ground_truth_sql": "SELECT count(*) AS total_orders FROM orders;",
+      "generated_sql": "SELECT count(*) AS total_orders FROM orders;",
+      "is_valid_sql": true,
+      "is_execution_match": true,
+      "error_message": null,
+      "execution_time_ms": 1.0,
+      "actual_rows": 1,
+      "expected_rows": 1
+    },
+    {
+      "query_id": "q03",
+      "question": "Có bao nhiêu nhà cung cấp trong hệ thống?",
+      "difficulty": "EASY",
+      "category": "Aggregation",
+      "ground_truth_sql": "SELECT count(*) AS total_suppliers FROM supplier;",
+      "generated_sql": "SELECT count(*) AS total_suppliers FROM supplier;",
+      "is_valid_sql": true,
+      "is_execution_match": true,
+      "error_message": null,
+      "execution_time_ms": 1.0,
+      "actual_rows": 1,
+      "expected_rows": 1
+    }
+  ]
+}

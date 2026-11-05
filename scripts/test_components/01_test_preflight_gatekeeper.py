@@ -119,9 +119,7 @@ def run_automated_suite(verbose: bool = False) -> int:
             failed += 1
             print_fail(tc_id, query, e, (time.perf_counter() - t0) * 1000)
 
-    print(
-        f"\nKết quả Component 1: {len(cases) - failed}/{len(cases)} ca kiểm thử ĐẠT."
-    )
+    print(f"\nKết quả Component 1: {len(cases) - failed}/{len(cases)} ca kiểm thử ĐẠT.")
     return failed
 
 

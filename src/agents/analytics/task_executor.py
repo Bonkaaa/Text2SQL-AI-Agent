@@ -18,10 +18,11 @@ from src.agents.control_pipeline import (
     run_control_pipeline,
 )
 from src.agents.schema_retriever import retrieve_schema_context
-from src.agents.sql_generator import agenerate_sql
+from src.agents.sql_generator import agenerate_sql, agenerate_sql_direct
 from src.models.artifacts import AnalysisTask, QueryArtifact
 from src.models.rbac import UserContext
 from src.models.state import ControlPipelineOutput, SQLGenerationResult
+from src.utils.audit_logger import AuditEvent, log_audit_event
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ async def aexecute_analysis_task(
     user_context: UserContext,
     prior_artifacts: list[QueryArtifact] | None = None,
     max_retries: int = MAX_TASK_RETRIES,
+    mode: str | None = None,
 ) -> QueryArtifact:
     """Thực thi một AnalysisTask bất đồng bộ với vòng lặp Self-Correction tối đa max_retries.
 
@@ -159,12 +161,32 @@ async def aexecute_analysis_task(
             task.description,
         )
 
-        # 2. Sinh câu lệnh SQL bất đồng bộ qua agenerate_sql native
-        sql_result: SQLGenerationResult = await agenerate_sql(
-            question=question,
-            schema_context=schema_context,
-            error_context=error_context,
-        )
+        # 2. Sinh câu lệnh SQL bất đồng bộ:
+        # Fast-Path: DIRECT mode ở lần thử đầu tiên (attempt == 0) và chưa có lỗi
+        # Sử dụng agenerate_sql_direct (single-hop structured output)
+        if mode == "DIRECT" and attempt == 0 and not error_context:
+            try:
+                sql_result: SQLGenerationResult = await agenerate_sql_direct(
+                    question=question,
+                    schema_context=schema_context,
+                    error_context=error_context,
+                )
+            except Exception as direct_exc:  # noqa: BLE001
+                logger.warning(
+                    "Fast-path direct SQL gặp ngoại lệ (%s). Tự động chuyển sang DeepAgent.",
+                    direct_exc,
+                )
+                sql_result = await agenerate_sql(
+                    question=question,
+                    schema_context=schema_context,
+                    error_context=error_context,
+                )
+        else:
+            sql_result = await agenerate_sql(
+                question=question,
+                schema_context=schema_context,
+                error_context=error_context,
+            )
         last_sql = sql_result.sql
 
         # 3. Chạy qua Control Pipeline bất đồng bộ sử dụng graph singleton
@@ -229,6 +251,27 @@ async def aexecute_analysis_task(
                         error_message=semantic_val.actionable_feedback,
                     )
                     task.query_artifact = artifact
+
+                    # Đồng bộ phán quyết lỗi ngữ nghĩa (SEMANTIC_ERROR) vào audit trail
+                    # Bảo đảm audit trail ghi vết đầy đủ cả thực thi SQL lẫn phán quyết semantic cuối cùng
+                    log_audit_event(
+                        AuditEvent(
+                            session_id=user_context.session_id,
+                            user_id=user_context.user_id,
+                            role=user_context.role.value
+                            if hasattr(user_context.role, "value")
+                            else str(user_context.role),
+                            question=task.description,
+                            sql=last_sql,
+                            status="SEMANTIC_ERROR",
+                            bytes_scanned=pipeline_output.get("bytes_scanned", 0),
+                            execution_time_ms=pipeline_output.get(
+                                "execution_time_ms", 0.0
+                            ),
+                            error_message=semantic_val.actionable_feedback,
+                        )
+                    )
+
                     return artifact
 
             logger.info(
@@ -347,6 +390,7 @@ def execute_analysis_task(
     user_context: UserContext,
     prior_artifacts: list[QueryArtifact] | None = None,
     max_retries: int = MAX_TASK_RETRIES,
+    mode: str | None = None,
 ) -> QueryArtifact:
     """Wrapper đồng bộ cho aexecute_analysis_task."""
     try:
@@ -360,8 +404,10 @@ def execute_analysis_task(
 
         nest_asyncio.apply()
         return loop.run_until_complete(
-            aexecute_analysis_task(task, user_context, prior_artifacts, max_retries)
+            aexecute_analysis_task(
+                task, user_context, prior_artifacts, max_retries, mode
+            )
         )
     return asyncio.run(
-        aexecute_analysis_task(task, user_context, prior_artifacts, max_retries)
+        aexecute_analysis_task(task, user_context, prior_artifacts, max_retries, mode)
     )

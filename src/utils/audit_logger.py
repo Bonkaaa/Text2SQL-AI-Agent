@@ -17,6 +17,7 @@ AuditStatus = Literal[
     "BLOCKED_HITL",
     "DB_ERROR",
     "TIMEOUT",
+    "SEMANTIC_ERROR",
 ]
 
 
