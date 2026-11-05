@@ -12,7 +12,9 @@ from src.agents.control_pipeline.builder import (
     control_pipeline_subagent,
     create_control_pipeline_runnable,
     extract_sql_from_text,
+    get_control_pipeline_graph_singleton,
     get_control_pipeline_subagent,
+    reset_control_pipeline_graph_singleton,
     run_control_pipeline,
 )
 from src.agents.control_pipeline.diagnostic import (
@@ -70,6 +72,7 @@ __all__ = [
     "error_diagnostic_node",
     "execute_node",
     "extract_sql_from_text",
+    "get_control_pipeline_graph_singleton",
     "get_control_pipeline_subagent",
     "get_diagnostic_llm",
     "get_pending_approval",
@@ -77,6 +80,7 @@ __all__ = [
     "rbac_check_node",
     "register_or_verify_session",
     "remove_pending_approval",
+    "reset_control_pipeline_graph_singleton",
     "resolve_pending_approval",
     "route_after_ast",
     "route_after_cost",

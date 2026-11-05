@@ -226,6 +226,9 @@ class ControlPipelineOutput(TypedDict):
     diagnostic_result: DiagnosticResult | None
     data: list[dict[str, Any]] | None
     columns: list[str] | None
+    row_count: int
+    tables_used: list[str]
+    columns_used: list[str]
     bytes_scanned: int
     execution_time_ms: float
     hitl_required: bool | None
@@ -319,9 +322,10 @@ class AgentState(TypedDict, total=False):
 
 
 class AnalyticsState(TypedDict, total=False):
-    """Trạng thái luân chuyển bên trong Analytics Subgraph (Kiến trúc v4.0)."""
+    """Trạng thái luân chuyển bên trong Analytics Subgraph (Kiến trúc v4.1)."""
 
     question: str
+    analysis_mode: Literal["DIRECT", "MULTI_STEP"] | None
     user_context: UserContext
     session_id: str
     plan: AnalysisPlan | None

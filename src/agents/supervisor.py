@@ -866,7 +866,9 @@ async def arun_supervisor(
     }
 
     try:
-        if agent is not None:
+        if agent is not None and not isinstance(
+            getattr(agent, "checkpointer", None), SqliteSaver
+        ):
             output_state = await agent.ainvoke(
                 input_state,
                 config=config,

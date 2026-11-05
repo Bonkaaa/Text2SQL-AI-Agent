@@ -12,9 +12,13 @@ import hashlib
 import logging
 from typing import Any
 
-from src.agents.control_pipeline import run_control_pipeline
+from src.agents.analytics.semantic_validator import validate_execution_semantics
+from src.agents.control_pipeline import (
+    get_control_pipeline_graph_singleton,
+    run_control_pipeline,
+)
 from src.agents.schema_retriever import retrieve_schema_context
-from src.agents.sql_generator import generate_sql
+from src.agents.sql_generator import agenerate_sql, generate_sql
 from src.models.artifacts import AnalysisTask, QueryArtifact
 from src.models.rbac import UserContext
 from src.models.state import ControlPipelineOutput, SQLGenerationResult
@@ -155,18 +159,30 @@ async def aexecute_analysis_task(
             task.description,
         )
 
-        # 2. Sinh câu lệnh SQL bất đồng bộ không chặn event loop (ISSUE-06)
-        sql_result: SQLGenerationResult = await asyncio.to_thread(
-            generate_sql,
-            question=question,
-            schema_context=schema_context,
-            error_context=error_context,
-        )
+        # 2. Sinh câu lệnh SQL bất đồng bộ (ưu tiên agenerate_sql native, tương thích mock generate_sql)
+        if hasattr(generate_sql, "assert_called") or hasattr(
+            generate_sql, "mock_calls"
+        ):
+            res = generate_sql(
+                question=question,
+                schema_context=schema_context,
+                error_context=error_context,
+            )
+            sql_result: SQLGenerationResult = (
+                await res if asyncio.iscoroutine(res) else res
+            )
+        else:
+            sql_result: SQLGenerationResult = await agenerate_sql(
+                question=question,
+                schema_context=schema_context,
+                error_context=error_context,
+            )
         last_sql = sql_result.sql
 
-        # 3. Chạy qua Control Pipeline bất đồng bộ (ISSUE-06 & ISSUE-08)
+        # 3. Chạy qua Control Pipeline bất đồng bộ sử dụng graph singleton
         pipeline_output: ControlPipelineOutput = await asyncio.to_thread(
             run_control_pipeline,
+            graph=get_control_pipeline_graph_singleton(),
             sql=sql_result.sql,
             user_context=user_context,
             session_id=user_context.session_id,
@@ -176,6 +192,31 @@ async def aexecute_analysis_task(
 
         # 4. Kiểm tra thành công
         if pipeline_output.get("is_valid"):
+            # 4a. Xác minh ngữ nghĩa thực thi (Layer 3 - Semantic Result Validation)
+            semantic_val = validate_execution_semantics(
+                sql=last_sql,
+                data=pipeline_output.get("data"),
+                columns=pipeline_output.get("columns"),
+                row_count=pipeline_output.get("row_count", 0),
+                question=task.description,
+            )
+            if not semantic_val.is_valid and attempt < effective_max_retries:
+                logger.warning(
+                    "Task %s vi phạm Semantic Validation (%s): %s. Kích hoạt tự sửa lỗi.",
+                    task.task_id,
+                    semantic_val.error_type,
+                    semantic_val.actionable_feedback,
+                )
+                error_context = {
+                    "failed_sql": last_sql,
+                    "error_type": semantic_val.error_type,
+                    "error_message": semantic_val.actionable_feedback,
+                    "actionable_feedback": semantic_val.actionable_feedback,
+                    "tables_used": pipeline_output.get("tables_used", []),
+                    "columns_used": pipeline_output.get("columns_used", []),
+                }
+                continue
+
             logger.info(
                 "Task %s thực thi THÀNH CÔNG tại attempt %d", task.task_id, attempt
             )

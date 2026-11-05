@@ -154,6 +154,23 @@ def create_sql_generator_agent(
     )
 
 
+_shared_sql_generator_agent: CompiledStateGraph | None = None
+
+
+def get_sql_generator_agent_singleton() -> CompiledStateGraph:
+    """Lấy instance CompiledStateGraph SQL Generator DeepAgent dùng chung (Singleton)."""
+    global _shared_sql_generator_agent
+    if _shared_sql_generator_agent is None:
+        _shared_sql_generator_agent = create_sql_generator_agent()
+    return _shared_sql_generator_agent
+
+
+def reset_sql_generator_agent_singleton() -> None:
+    """Reset instance singleton phục vụ testing."""
+    global _shared_sql_generator_agent
+    _shared_sql_generator_agent = None
+
+
 # ==============================================================================
 # 4. HELPERS XỬ LÝ PROMPT VÀ TRÍCH XUẤT OUTPUT
 # ==============================================================================
@@ -283,11 +300,16 @@ def generate_sql(
         error_context=error_context,
     )
 
-    active_agent = agent or create_sql_generator_agent(
-        model=active_llm,
-        tools=tools,
-        skills=skills,
-    )
+    if agent is not None:
+        active_agent = agent
+    elif tools is None and skills is None and llm is None:
+        active_agent = get_sql_generator_agent_singleton()
+    else:
+        active_agent = create_sql_generator_agent(
+            model=active_llm,
+            tools=tools,
+            skills=skills,
+        )
 
     output = active_agent.invoke({"messages": list(prompt_messages)})
     return _extract_sql_result_from_output(output, dialect=dialect)
@@ -337,11 +359,16 @@ async def agenerate_sql(
         error_context=error_context,
     )
 
-    active_agent = agent or create_sql_generator_agent(
-        model=active_llm,
-        tools=tools,
-        skills=skills,
-    )
+    if agent is not None:
+        active_agent = agent
+    elif tools is None and skills is None and llm is None:
+        active_agent = get_sql_generator_agent_singleton()
+    else:
+        active_agent = create_sql_generator_agent(
+            model=active_llm,
+            tools=tools,
+            skills=skills,
+        )
 
     output = await active_agent.ainvoke({"messages": list(prompt_messages)})
     return _extract_sql_result_from_output(output, dialect=dialect)
@@ -353,6 +380,8 @@ __all__ = [
     "clean_sql_query",
     "create_sql_generator_agent",
     "generate_sql",
+    "get_sql_generator_agent_singleton",
     "get_sql_generator_subagent",
+    "reset_sql_generator_agent_singleton",
     "sql_generator_subagent",
 ]

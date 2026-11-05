@@ -407,6 +407,9 @@ def render_schema_context(selected_tables: list[str] | None = None) -> str:
     lines: list[str] = [
         "### NGỮ CẢNH LƯỢC ĐỒ CƠ SỞ DỮ LIỆU TPC-H (8 BẢNG):",
         "> QUY TẮC CỘT NGÀY TỰ NHIÊN: Lọc thời gian trực tiếp trên trường DATE (o_orderdate, l_shipdate, l_commitdate, l_receiptdate). Không cần join bảng thời gian trung gian.",
+        "> PHẠM VI DỮ LIỆU TPC-H (DATA PROFILING & BOUNDARIES):",
+        "> - Ngày đặt hàng (o_orderdate): 1992-01-01 đến 1998-08-02. Dữ liệu chỉ nằm trong khoảng năm 1992 - 1998.",
+        "> - Ngày vận chuyển (l_shipdate): 1992-01-02 đến 1998-12-01.",
         "> QUY TẮC DOANH THU THUẦN: Doanh thu thuần = SUM(l_extendedprice * (1 - l_discount)).",
         "",
     ]

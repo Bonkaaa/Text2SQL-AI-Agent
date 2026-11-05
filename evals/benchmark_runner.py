@@ -125,6 +125,7 @@ async def evaluate_single_query(
     item: dict[str, Any],
     con: duckdb.DuckDBPyConnection,
     mock: bool = False,
+    role: UserRole = UserRole.ADMIN,
 ) -> QueryEvalResult:
     """Đánh giá 1 câu hỏi benchmark duy nhất."""
     query_id = item["id"]
@@ -159,7 +160,7 @@ async def evaluate_single_query(
             user_ctx = UserContext(
                 user_id="benchmark_runner",
                 session_id=f"bench_{query_id}",
-                role=UserRole.ADMIN,
+                role=role,
             )
             sup_res = await arun_supervisor(
                 question=question,
@@ -209,6 +210,7 @@ async def run_benchmark(
     output_path: str | None = None,
     db_path: str = DEFAULT_DB_PATH,
     mock: bool = False,
+    role: UserRole = UserRole.ADMIN,
 ) -> BenchmarkSummary:
     """Chạy toàn bộ quy trình benchmark trên tập dataset."""
     path = Path(dataset_path)
@@ -234,7 +236,7 @@ async def run_benchmark(
         q_text = item["question"]
         print(f"[{i}/{total}] Đang đánh giá {q_id}: {q_text[:50]}...", end=" ")
 
-        eval_res = await evaluate_single_query(item, con, mock=mock)
+        eval_res = await evaluate_single_query(item, con, mock=mock, role=role)
         summary.details.append(asdict(eval_res))
         total_latency += eval_res.execution_time_ms
 
@@ -323,9 +325,17 @@ def main() -> None:
         action="store_true",
         help="Chạy ở chế độ Mock kiểm thử logic đối soát Ground-Truth (không gọi LLM)",
     )
+    parser.add_argument(
+        "--role",
+        type=str,
+        choices=["ADMIN", "ANALYST"],
+        default="ADMIN",
+        help="Vai trò người dùng thực thi benchmark: ADMIN hoặc ANALYST (mặc định: ADMIN)",
+    )
 
     args = parser.parse_args()
 
+    role_enum = UserRole.ADMIN if args.role.upper() == "ADMIN" else UserRole.ANALYST
     asyncio.run(
         run_benchmark(
             dataset_path=args.dataset,
@@ -333,6 +343,7 @@ def main() -> None:
             output_path=args.output,
             db_path=args.db_path,
             mock=args.mock,
+            role=role_enum,
         )
     )
 

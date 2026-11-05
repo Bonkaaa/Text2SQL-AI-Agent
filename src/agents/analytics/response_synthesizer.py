@@ -282,9 +282,9 @@ class ResponseSynthesizer:
                 total_execution_time_ms=0.0,
             )
 
-        successful_artifacts = [
-            a for a in artifacts if a.status == "SUCCESS" and a.data
-        ]
+        successful_artifacts = [a for a in artifacts if a.status == "SUCCESS"]
+        artifacts_with_data = [a for a in successful_artifacts if a.data]
+
         if not successful_artifacts:
             error_details = [
                 f"- Task {a.task_id}: {a.error_message}"
@@ -305,6 +305,24 @@ class ResponseSynthesizer:
                     CalloutArtifact(
                         variant="error",
                         message=error_summary,
+                    )
+                ],
+                executed_queries=[
+                    {"task_id": a.task_id, "sql": a.sql} for a in artifacts
+                ],
+                total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
+            )
+
+        if not artifacts_with_data:
+            return ResponsePackage(
+                session_id=session_id,
+                direct_answer=f"Truy vấn cho câu hỏi '{question}' đã thực thi thành công nhưng không tìm thấy dữ liệu phù hợp trong cơ sở dữ liệu TPC-H.",
+                detailed_insight=[],
+                layout="focus",
+                artifacts=[
+                    CalloutArtifact(
+                        variant="no_data",
+                        message="Không tìm thấy bản ghi nào khớp với điều kiện truy vấn.",
                     )
                 ],
                 executed_queries=[
@@ -364,6 +382,24 @@ class ResponseSynthesizer:
             artifacts=hydrated_items,
             executed_queries=[{"task_id": a.task_id, "sql": a.sql} for a in artifacts],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
+        )
+
+    async def asynthesize(
+        self,
+        question: str,
+        artifacts: list[QueryArtifact],
+        analysis_goal: str | None = None,
+        session_id: str = "default",
+        plan: Any = None,
+        **kwargs: Any,
+    ) -> ResponsePackage:
+        """Alias bất đồng bộ tương thích với LangChain naming convention."""
+        goal = analysis_goal or (plan.goal if plan and hasattr(plan, "goal") else None)
+        return await self.synthesize(
+            question=question,
+            artifacts=artifacts,
+            analysis_goal=goal,
+            session_id=session_id,
         )
 
 

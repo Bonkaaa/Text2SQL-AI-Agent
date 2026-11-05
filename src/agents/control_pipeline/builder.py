@@ -83,6 +83,23 @@ def build_control_pipeline_graph(
     return builder.compile(checkpointer=checkpointer)
 
 
+_shared_control_pipeline_graph: CompiledStateGraph | None = None
+
+
+def get_control_pipeline_graph_singleton() -> CompiledStateGraph:
+    """Lấy instance CompiledStateGraph Control Pipeline dùng chung (Singleton)."""
+    global _shared_control_pipeline_graph
+    if _shared_control_pipeline_graph is None:
+        _shared_control_pipeline_graph = build_control_pipeline_graph()
+    return _shared_control_pipeline_graph
+
+
+def reset_control_pipeline_graph_singleton() -> None:
+    """Reset instance singleton phục vụ testing."""
+    global _shared_control_pipeline_graph
+    _shared_control_pipeline_graph = None
+
+
 def run_control_pipeline(
     graph: CompiledStateGraph | ControlPipelineInput | None = None,
     input_data: ControlPipelineInput | None = None,
@@ -131,7 +148,7 @@ def run_control_pipeline(
     active_graph = (
         graph
         if isinstance(graph, CompiledStateGraph)
-        else build_control_pipeline_graph()
+        else get_control_pipeline_graph_singleton()
     )
 
     sess_id = resolved_input.get("session_id", "default_session")
@@ -168,6 +185,9 @@ def run_control_pipeline(
             "diagnostic_result": None,
             "data": None,
             "columns": None,
+            "row_count": 0,
+            "tables_used": final_state.get("tables_used", []),
+            "columns_used": final_state.get("columns_used", []),
             "bytes_scanned": final_state.get("estimated_bytes", 0),
             "execution_time_ms": 0.0,
             "hitl_required": True,
@@ -184,6 +204,9 @@ def run_control_pipeline(
         "diagnostic_result": None,
         "data": None,
         "columns": None,
+        "row_count": 0,
+        "tables_used": [],
+        "columns_used": [],
         "bytes_scanned": 0,
         "execution_time_ms": 0.0,
     }

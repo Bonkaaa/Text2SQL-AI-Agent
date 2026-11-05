@@ -67,6 +67,116 @@ def should_continue(state: AnalyticsState) -> Literal["executor", "presentation"
     return "presentation"
 
 
+def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
+    """Phân loại chế độ phân tích cho câu hỏi người dùng:
+    - MULTI_STEP: Câu hỏi điều tra nguyên nhân ("vì sao", "tại sao", "nguyên nhân"),
+      hoặc câu hỏi có 2 vế/liên từ phân tích ("đồng thời", "và yếu tố nào", "và nhà cung cấp nào").
+    - DIRECT: Câu hỏi đơn mục tiêu lấy top-k, tính tổng, đếm, lọc dữ liệu (Fast-Path).
+    """
+    if not question:
+        return "DIRECT"
+
+    q_lower = question.lower()
+
+    # Dấu hiệu câu hỏi điều tra nguyên nhân (Investigative)
+    investigative_patterns = [
+        "tại sao",
+        "tai sao",
+        "vì sao",
+        "vi sao",
+        "nguyên nhân",
+        "nguyen nhan",
+        "lý do",
+        "ly do",
+        "giải thích",
+        "giai thich",
+        "drill-down",
+        "drilldown",
+        "yếu tố nào",
+        "yeu to nao",
+        "ảnh hưởng như thế nào",
+        "sụt giảm do đâu",
+    ]
+    if any(p in q_lower for p in investigative_patterns):
+        return "MULTI_STEP"
+
+    # Dấu hiệu câu hỏi đa bước với liên từ nối nhiệm vụ
+    multi_step_patterns = [
+        "đồng thời",
+        "dong thoi",
+        "sau đó",
+        "sau do",
+        "kèm theo",
+        "kem theo",
+        "kết hợp với",
+        "ket hop voi",
+        "song song",
+    ]
+    if any(p in q_lower for p in multi_step_patterns):
+        return "MULTI_STEP"
+
+    # Dấu hiệu câu hỏi có 2 vế hỏi độc lập cách nhau bằng "và"
+    if " và " in q_lower:
+        after_and = q_lower.split(" và ", 1)[1]
+        if any(
+            w in after_and
+            for w in [
+                "ai",
+                "gì",
+                "nào",
+                "mấy",
+                "bao nhiêu",
+                "đâu",
+                "nhà cung cấp",
+                "sản phẩm",
+            ]
+        ):
+            return "MULTI_STEP"
+
+    return "DIRECT"
+
+
+def router_node(state: AnalyticsState) -> dict[str, Any]:
+    """Router Node (Fast-Path Entry): Phân loại câu hỏi thành DIRECT hoặc MULTI_STEP."""
+    from src.models.artifacts import AnalysisPlan, AnalysisTask
+
+    question = state.get("question", "")
+    mode = state.get("analysis_mode") or classify_analysis_mode(question)
+    updates: dict[str, Any] = {"analysis_mode": mode}
+
+    # Nếu là DIRECT và chưa có plan: tạo sẵn 1-task AnalysisPlan sạch sẽ mà không tốn LLM call
+    if mode == "DIRECT" and state.get("plan") is None:
+        plan = AnalysisPlan(
+            goal=question,
+            hypotheses=[],
+            tasks=[
+                AnalysisTask(
+                    task_id="task_1",
+                    description=question,
+                    status="PLANNED",
+                )
+            ],
+            max_tasks=1,
+        )
+        updates["plan"] = plan
+
+    return updates
+
+
+def route_after_router(state: AnalyticsState) -> Literal["executor", "planner"]:
+    """Điều hướng sau Router Node: DIRECT đi thẳng executor; MULTI_STEP qua planner."""
+    if state.get("analysis_mode") == "DIRECT":
+        return "executor"
+    return "planner"
+
+
+def route_after_executor(state: AnalyticsState) -> Literal["evidence", "presentation"]:
+    """Điều hướng sau Executor Node: DIRECT nhảy thẳng presentation; MULTI_STEP qua evidence."""
+    if state.get("analysis_mode") == "DIRECT":
+        return "presentation"
+    return "evidence"
+
+
 def build_analytics_graph(
     checkpointer: BaseCheckpointSaver | None = None,
 ) -> CompiledStateGraph:
@@ -81,17 +191,33 @@ def build_analytics_graph(
     workflow = StateGraph(AnalyticsState)
 
     # 1. Khai báo các nodes
+    workflow.add_node("router", router_node)
     workflow.add_node("planner", planner_node)
     workflow.add_node("executor", executor_node)
     workflow.add_node("evidence", evidence_node)
     workflow.add_node("presentation", presentation_node)
 
-    # 2. Khai báo các cạnh chuyển trạng thái (Edges)
-    workflow.add_edge(START, "planner")
+    # 2. Khai báo các cạnh chuyển trạng thái có điều kiện (Fast-Path DIRECT vs MULTI_STEP)
+    workflow.add_edge(START, "router")
+    workflow.add_conditional_edges(
+        "router",
+        route_after_router,
+        {
+            "executor": "executor",
+            "planner": "planner",
+        },
+    )
     workflow.add_edge("planner", "executor")
-    workflow.add_edge("executor", "evidence")
+    workflow.add_conditional_edges(
+        "executor",
+        route_after_executor,
+        {
+            "presentation": "presentation",
+            "evidence": "evidence",
+        },
+    )
 
-    # 3. Cạnh điều kiện từ evidence_node
+    # 3. Cạnh điều kiện từ evidence_node (chỉ dùng cho MULTI_STEP)
     workflow.add_conditional_edges(
         "evidence",
         should_continue,

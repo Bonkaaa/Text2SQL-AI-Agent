@@ -35,7 +35,13 @@ async def planner_node(state: AnalyticsState) -> dict[str, Any]:
         return {}
 
     logger.info("Khởi chạy Planner Node cho câu hỏi: %s", question)
-    plan = await generate_analysis_plan(question=question)
+    from src.agents.schema_retriever import retrieve_schema_context
+
+    schema_res = retrieve_schema_context(question)
+    plan = await generate_analysis_plan(
+        question=question,
+        schema_context=schema_res.context_markdown,
+    )
     return {
         "plan": plan,
         "artifacts": state.get("artifacts", []) or [],

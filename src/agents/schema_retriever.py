@@ -152,7 +152,7 @@ def retrieve_schema_context(
 
     # 2. Xác định các bảng được chọn
     if selected_tables is not None:
-        tables_to_use = [
+        raw_tables = [
             t.lower() for t in selected_tables if t.lower() in TPCH_TABLE_SCHEMAS
         ]
     else:
@@ -163,35 +163,21 @@ def retrieve_schema_context(
         for m in categorical_matches:
             if m.table in TPCH_TABLE_SCHEMAS and m.table not in found_tables:
                 found_tables.append(m.table)
+        raw_tables = [t for t in found_tables if t in TPCH_TABLE_SCHEMAS]
 
-        # Đảm bảo tính toàn vẹn quan hệ JOIN chuỗi cung ứng TPC-H (Bridge Tables)
-        # region -> nation
-        if "region" in found_tables and "nation" not in found_tables:
-            found_tables.append("nation")
-        # customer + lineitem -> orders
-        if (
-            "customer" in found_tables
-            and "lineitem" in found_tables
-            and "orders" not in found_tables
-        ):
-            found_tables.append("orders")
-        # customer + part -> orders + lineitem
-        if (
-            "customer" in found_tables
-            and "part" in found_tables
-            and "orders" not in found_tables
-        ):
-            found_tables.extend(["orders", "lineitem"])
-        # part + supplier -> partsupp (hoặc lineitem)
-        if (
-            "part" in found_tables
-            and "supplier" in found_tables
-            and "partsupp" not in found_tables
-            and "lineitem" not in found_tables
-        ):
-            found_tables.append("partsupp")
+    # Đảm bảo tính toàn vẹn quan hệ JOIN tự động qua thuật toán BFS (Bridge Tables Auto-Discovery)
+    from src.agents.tools.metadata_tools import find_join_path
 
-        tables_to_use = [t for t in found_tables if t in TPCH_TABLE_SCHEMAS]
+    resolved_tables = list(raw_tables)
+    for i in range(len(raw_tables)):
+        for j in range(i + 1, len(raw_tables)):
+            path_res = find_join_path(raw_tables[i], raw_tables[j])
+            if path_res.get("found"):
+                for bridge in path_res.get("bridge_tables_needed", []):
+                    if bridge in TPCH_TABLE_SCHEMAS and bridge not in resolved_tables:
+                        resolved_tables.append(bridge)
+
+    tables_to_use = [t for t in resolved_tables if t in TPCH_TABLE_SCHEMAS]
 
     # 3. Trích xuất các điều kiện JOIN giữa các bảng được chọn
     table_set = set(tables_to_use)
