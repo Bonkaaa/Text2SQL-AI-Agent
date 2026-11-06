@@ -63,6 +63,20 @@ def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, N
             yield client, False
 
 
+def close_api_client(client: Any) -> None:
+    """Đóng HTTP Client một cách đối xứng (hỗ trợ cả TestClient lẫn httpx.Client)."""
+    if hasattr(client, "__exit__"):
+        try:
+            client.__exit__(None, None, None)
+        except Exception:  # noqa: BLE001, S110
+            pass
+    elif hasattr(client, "close"):
+        try:
+            client.close()
+        except Exception:  # noqa: BLE001, S110
+            pass
+
+
 def get_api_client(base_url: str) -> tuple[Any, bool]:
     """Khởi tạo HTTP Client: dùng live server nếu có, hoặc In-Memory TestClient fallback."""
     if check_server_alive(base_url):
@@ -83,48 +97,48 @@ def test_custom_question(
     question: str, base_url: str = DEFAULT_API_URL, verbose: bool = False
 ) -> None:
     print_section(f"Gửi POST /api/v1/query/ask với câu hỏi: '{question}'")
-    client, is_live = get_api_client(base_url)
-    if is_live:
-        print(f"  [Chế độ]: Live Server tại {base_url}")
-    else:
-        print("  [Chế độ]: In-Memory TestClient (Không cần mở cổng uvicorn riêng)")
+    with get_api_client_context(base_url) as (client, is_live):
+        if is_live:
+            print(f"  [Chế độ]: Live Server tại {base_url}")
+        else:
+            print("  [Chế độ]: In-Memory TestClient (Không cần mở cổng uvicorn riêng)")
 
-    sess_id = f"cli_api_sess_{uuid.uuid4().hex[:6]}"
-    payload = {"question": question, "session_id": sess_id}
-    t0 = time.perf_counter()
+        sess_id = f"cli_api_sess_{uuid.uuid4().hex[:6]}"
+        payload = {"question": question, "session_id": sess_id}
+        t0 = time.perf_counter()
 
-    try:
-        resp = client.post("/api/v1/query/ask", json=payload)
-        elapsed_ms = (time.perf_counter() - t0) * 1000
+        try:
+            resp = client.post("/api/v1/query/ask", json=payload)
+            elapsed_ms = (time.perf_counter() - t0) * 1000
 
-        print(f"\n[HTTP Status: {resp.status_code}] ({elapsed_ms:.1f}ms):")
-        data = resp.json()
+            print(f"\n[HTTP Status: {resp.status_code}] ({elapsed_ms:.1f}ms):")
+            data = resp.json()
 
-        print(f"  -> Trạng thái (status)  : {data.get('status')}")
-        print(
-            f"  -> Phản hồi chính       : {data.get('final_answer') or data.get('direct_answer')}"
-        )
-
-        if data.get("clarification_question"):
-            print(f"  -> Câu hỏi làm rõ       : {data.get('clarification_question')}")
-            print(f"  -> Gợi ý A/B/C          : {data.get('suggested_options')}")
-
-        if data.get("data"):
-            rows = data.get("data", [])
-            print(f"  -> Dữ liệu trả về       : {len(rows)} dòng")
-            print(f"  -> Cột                  : {data.get('columns')}")
-            print(f"  -> Mẫu (dòng 1)         : {rows[0] if rows else []}")
-
-        if data.get("recharts_config"):
-            chart = data["recharts_config"]
+            print(f"  -> Trạng thái (status)  : {data.get('status')}")
             print(
-                f"  -> Recharts Config      : Type={chart.get('chart_type')}, Title='{chart.get('title')}'"
+                f"  -> Phản hồi chính       : {data.get('final_answer') or data.get('direct_answer')}"
             )
 
-        if verbose:
-            print(f"\nFull API Response Payload:\n{data}")
-    except Exception as e:
-        print_fail("API_CALL", question, e)
+            if data.get("clarification_question"):
+                print(f"  -> Câu hỏi làm rõ       : {data.get('clarification_question')}")
+                print(f"  -> Gợi ý A/B/C          : {data.get('suggested_options')}")
+
+            if data.get("data"):
+                rows = data.get("data", [])
+                print(f"  -> Dữ liệu trả về       : {len(rows)} dòng")
+                print(f"  -> Cột                  : {data.get('columns')}")
+                print(f"  -> Mẫu (dòng 1)         : {rows[0] if rows else []}")
+
+            if data.get("recharts_config"):
+                chart = data["recharts_config"]
+                print(
+                    f"  -> Recharts Config      : Type={chart.get('chart_type')}, Title='{chart.get('title')}'"
+                )
+
+            if verbose:
+                print(f"\nFull API Response Payload:\n{data}")
+        except Exception as e:
+            print_fail("API_CALL", question, e)
 
 
 def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) -> int:
@@ -251,6 +265,8 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
     except Exception as e:
         failed += 1
         print_fail("TC8.5", "GET /metrics", e)
+
+    close_api_client(client)
 
     print(f"\nKết quả Component 8: {5 - failed}/5 ca kiểm thử ĐẠT.")
     return failed
