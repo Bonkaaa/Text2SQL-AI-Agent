@@ -259,3 +259,17 @@ def test_semantic_validation_categorical_in_select_case_ignored():
         question="Khách hàng ngành AUTOMOBILE",
     )
     assert res.is_valid is True
+
+
+def test_semantic_validation_orderkey_is_not_date_predicate():
+    """Điều kiện lọc trên o_orderkey = 2024 không được coi là date predicate."""
+    sql = "SELECT * FROM orders WHERE o_orderkey = 2024"
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[],
+        columns=["o_orderkey", "o_custkey"],
+        row_count=0,
+        question="Lấy chi tiết đơn hàng số 2024",
+    )
+    # Không bị bắt nhầm lỗi out of bounds date vì o_orderkey là khóa đơn hàng, không phải cột ngày
+    assert res.error_type != "SEMANTIC_OUT_OF_BOUNDS_DATE"

@@ -167,10 +167,10 @@ def validate_execution_semantics(
                                 for k in [
                                     "date",
                                     "year",
-                                    "ship",
-                                    "order",
-                                    "commit",
-                                    "receipt",
+                                    "shipdate",
+                                    "orderdate",
+                                    "commitdate",
+                                    "receiptdate",
                                 ]
                             ):
                                 years_found.add(y)
