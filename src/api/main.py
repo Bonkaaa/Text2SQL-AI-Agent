@@ -22,6 +22,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from src.agents.supervisor import (
     get_supervisor_agent_singleton,
+    reset_supervisor_agent_singleton,
     set_shared_async_checkpointer,
 )
 from src.api.routes import (
@@ -76,17 +77,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     # Khởi tạo Checkpointer AsyncSqliteSaver và Supervisor Graph singleton cho vòng đời ứng dụng
     db_path = Path(settings.checkpoints_db_path).resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    async with AsyncSqliteSaver.from_conn_string(str(db_path)) as async_saver:
-        await async_saver.setup()
-        set_shared_async_checkpointer(async_saver)
-        get_supervisor_agent_singleton()
-        logger.info(
-            "Khởi tạo Supervisor Agent Graph và AsyncSqliteSaver thành công trong lifespan."
-        )
+    try:
+        async with AsyncSqliteSaver.from_conn_string(str(db_path)) as async_saver:
+            await async_saver.setup()
+            set_shared_async_checkpointer(async_saver)
+            try:
+                get_supervisor_agent_singleton()
+                logger.info(
+                    "Khởi tạo Supervisor Agent Graph và AsyncSqliteSaver thành công trong lifespan."
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "Không thể tiền khởi tạo Supervisor Graph trong lifespan (sẽ khởi tạo lười/lazy khi có API key hợp lệ): %s",
+                    exc,
+                )
 
-        yield
-
+            yield
+    finally:
         set_shared_async_checkpointer(None)
+        reset_supervisor_agent_singleton()
         logger.info("Dọn dẹp AsyncSqliteSaver và Supervisor Graph khi shutdown.")
 
 

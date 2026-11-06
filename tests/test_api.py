@@ -637,3 +637,58 @@ async def test_approve_query_unexpected_db_crash_marks_failed():
             assert saved is not None
             assert saved.status == "FAILED"
             assert "out of memory" in (saved.rejection_reason or "")
+
+
+@pytest.mark.asyncio
+async def test_lifespan_resilient_to_missing_llm_credentials():
+    """Kiểm tra lifespan khởi động thành công và cleanup sạch sẽ kể cả khi tiền khởi tạo supervisor bị lỗi do thiếu LLM credentials."""
+    from src.agents.supervisor import (
+        get_shared_async_checkpointer,
+        reset_supervisor_agent_singleton,
+    )
+    from src.api.main import lifespan
+
+    reset_supervisor_agent_singleton()
+    with patch(
+        "src.api.main.get_supervisor_agent_singleton",
+        side_effect=RuntimeError("OpenAIError: Missing credentials"),
+    ):
+        async with lifespan(app):
+            # Lifespan vẫn đạt tới yield và đăng ký checkpointer
+            cp = get_shared_async_checkpointer()
+            assert cp is not None
+
+        # Khi thoát lifespan, checkpointer phải được dọn dẹp sạch về None (ISSUE-12)
+        assert get_shared_async_checkpointer() is None
+
+
+def test_supervisor_singleton_checkpointer_override_isolation():
+    """Kiểm tra caller truyền checkpointer override riêng biệt không làm ô nhiễm singleton dùng chung (ISSUE-01)."""
+    from langgraph.checkpoint.memory import MemorySaver
+
+    from src.agents.supervisor import (
+        get_supervisor_agent_singleton,
+        reset_supervisor_agent_singleton,
+        set_shared_async_checkpointer,
+    )
+
+    reset_supervisor_agent_singleton()
+    shared_saver = MemorySaver()
+    override_saver = MemorySaver()
+
+    # 1. Đăng ký shared saver
+    set_shared_async_checkpointer(shared_saver)
+    default_graph = get_supervisor_agent_singleton()
+    assert getattr(default_graph, "checkpointer", None) is shared_saver
+
+    # 2. Caller truyền override saver riêng
+    override_graph = get_supervisor_agent_singleton(checkpointer=override_saver)
+    assert getattr(override_graph, "checkpointer", None) is override_saver
+    assert override_graph is not default_graph
+
+    # 3. Request tiếp theo gọi mặc định phải tiếp tục nhận default_graph với shared_saver, KHÔNG bị ô nhiễm bởi override_saver
+    later_default_graph = get_supervisor_agent_singleton()
+    assert getattr(later_default_graph, "checkpointer", None) is shared_saver
+    assert later_default_graph is default_graph
+
+    reset_supervisor_agent_singleton()

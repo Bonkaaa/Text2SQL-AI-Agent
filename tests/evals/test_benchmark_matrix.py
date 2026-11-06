@@ -15,7 +15,7 @@ import pytest
 from src.agents.analytics.response_synthesizer import ResponseSynthesizer
 from src.agents.analytics.task_executor import aexecute_analysis_task
 from src.agents.control_pipeline import (
-    get_control_pipeline_graph_singleton,
+    build_control_pipeline_graph,
     run_control_pipeline,
 )
 from src.models.artifacts import (
@@ -60,8 +60,13 @@ def test_benchmark_reports_integrity():
     assert len(full_data["details"]) == 50
 
 
-def test_role_matrix_admin_vs_analyst_pii_access():
-    """Ma trận phân quyền: Admin có quyền truy vấn PII, Analyst bị chặn bởi Control Pipeline (BLOCKED_RBAC)."""
+def test_role_matrix_admin_vs_analyst_pii_access(
+    shared_tpch_connector, temp_audit_logger
+):
+    """Ma trận phân quyền: Admin có quyền truy vấn PII, Analyst bị chặn bởi Control Pipeline (BLOCKED_RBAC).
+
+    Sử dụng in-memory TPC-H connector và cô lập audit logger + diagnostic LLM để không gọi dịch vụ bên ngoài.
+    """
     admin_ctx = UserContext(
         user_id="admin_user",
         session_id="matrix_session_admin",
@@ -76,42 +81,59 @@ def test_role_matrix_admin_vs_analyst_pii_access():
     pii_sql = "SELECT c_name, c_phone, c_address FROM customer LIMIT 5;"
     non_pii_sql = "SELECT c_name, c_mktsegment FROM customer LIMIT 5;"
 
-    graph = get_control_pipeline_graph_singleton()
+    with patch(
+        "src.agents.control_pipeline.diagnostic.get_diagnostic_llm",
+        return_value=None,
+    ) as mock_get_llm:
+        graph = build_control_pipeline_graph(
+            db_connector=shared_tpch_connector,
+            audit_logger=temp_audit_logger,
+            diagnostic_llm=None,
+        )
 
-    # 1. Truy vấn chứa PII với vai trò Analyst -> BỊ CHẶN (BLOCKED_RBAC)
-    analyst_output: ControlPipelineOutput = run_control_pipeline(
-        graph=graph,
-        sql=pii_sql,
-        user_context=analyst_ctx,
-        session_id=analyst_ctx.session_id,
-        question="Lấy số điện thoại và địa chỉ khách hàng",
-    )
-    assert analyst_output.get("is_valid") is False
-    assert analyst_output.get("status") == "BLOCKED_RBAC"
-    err_msg = analyst_output.get("error_message", "").lower()
-    assert "c_phone" in err_msg or "c_address" in err_msg
+        # 1. Truy vấn chứa PII với vai trò Analyst -> BỊ CHẶN (BLOCKED_RBAC)
+        analyst_output: ControlPipelineOutput = run_control_pipeline(
+            graph=graph,
+            sql=pii_sql,
+            user_context=analyst_ctx,
+            session_id=analyst_ctx.session_id,
+            question="Lấy số điện thoại và địa chỉ khách hàng",
+        )
+        assert analyst_output.get("is_valid") is False
+        assert analyst_output.get("status") == "BLOCKED_RBAC"
+        err_msg = analyst_output.get("error_message", "").lower()
+        assert "c_phone" in err_msg or "c_address" in err_msg
 
-    # 2. Truy vấn không chứa PII với vai trò Analyst -> ĐƯỢC PHÉP
-    analyst_allowed_output: ControlPipelineOutput = run_control_pipeline(
-        graph=graph,
-        sql=non_pii_sql,
-        user_context=analyst_ctx,
-        session_id=analyst_ctx.session_id,
-        question="Lấy phân khúc khách hàng",
-    )
-    assert analyst_allowed_output.get("is_valid") is True
-    assert analyst_allowed_output.get("status") == "SUCCESS"
+        # 2. Truy vấn không chứa PII với vai trò Analyst -> ĐƯỢC PHÉP
+        analyst_allowed_output: ControlPipelineOutput = run_control_pipeline(
+            graph=graph,
+            sql=non_pii_sql,
+            user_context=analyst_ctx,
+            session_id=analyst_ctx.session_id,
+            question="Lấy phân khúc khách hàng",
+        )
+        assert analyst_allowed_output.get("is_valid") is True
+        assert analyst_allowed_output.get("status") == "SUCCESS"
+        assert len(analyst_allowed_output.get("data") or []) > 0
 
-    # 3. Truy vấn chứa PII với vai trò Admin -> ĐƯỢC PHÉP
-    admin_output: ControlPipelineOutput = run_control_pipeline(
-        graph=graph,
-        sql=pii_sql,
-        user_context=admin_ctx,
-        session_id=admin_ctx.session_id,
-        question="Admin kiểm tra hồ sơ khách hàng",
-    )
-    assert admin_output.get("is_valid") is True
-    assert admin_output.get("status") == "SUCCESS"
+        # 3. Truy vấn chứa PII với vai trò Admin -> ĐƯỢC PHÉP
+        admin_output: ControlPipelineOutput = run_control_pipeline(
+            graph=graph,
+            sql=pii_sql,
+            user_context=admin_ctx,
+            session_id=admin_ctx.session_id,
+            question="Admin kiểm tra hồ sơ khách hàng",
+        )
+        assert admin_output.get("is_valid") is True
+        assert admin_output.get("status") == "SUCCESS"
+        assert len(admin_output.get("data") or []) > 0
+
+    # Xác nhận diagnostic LLM bị mock chặn (trả về None) và audit log được ghi vào temp_audit_logger
+    mock_get_llm.assert_called_once()
+    logged_events = temp_audit_logger.get_logs(limit=10)
+    assert len(logged_events) == 3
+    assert any(e.status == "BLOCKED_RBAC" for e in logged_events)
+    assert any(e.status == "SUCCESS" and e.role == "Admin" for e in logged_events)
 
 
 @pytest.mark.asyncio
@@ -468,3 +490,51 @@ async def test_benchmark_multi_step_e2e_pipeline(shared_tpch_connector):
     table_art = response_pkg.artifacts[0]
     assert len(table_art.rows) == 5
     assert any(row["n_name"] == "VIETNAM" for row in table_art.rows)
+
+
+@pytest.mark.asyncio
+async def test_benchmark_runner_mock_mode_and_provenance(tmp_path: Path):
+    """Kiểm tra benchmark_runner ở mock mode sinh ra đúng benchmark_mode và database provenance động (ISSUE-10 & ISSUE-11)."""
+    import duckdb
+
+    from evals.benchmark_runner import run_benchmark
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    # 1. Chạy với TPC-H SF=0.01
+    db_file = tmp_path / "tpch_temp.duckdb"
+    conn = seed_tpch_data(db_path=str(db_file), scale_factor=0.01)
+    conn.close()
+
+    output_file = tmp_path / "mock_report.json"
+    summary = await run_benchmark(
+        dataset_path="evals/datasets/benchmark_vi.json",
+        limit=2,
+        output_path=str(output_file),
+        db_path=str(db_file),
+        mock=True,
+    )
+
+    assert summary.benchmark_mode == "baseline_ground_truth_verification"
+    assert "TPC-H SF=0.01" in summary.database
+    assert "8 tables" in summary.database
+    assert str(db_file) in summary.database
+
+    data = json.loads(output_file.read_text(encoding="utf-8"))
+    assert data["benchmark_mode"] == "baseline_ground_truth_verification"
+    assert "TPC-H SF=0.01" in data["database"]
+
+    # 2. Chạy với custom schema (non-TPC-H)
+    custom_db = tmp_path / "custom.duckdb"
+    con_custom = duckdb.connect(str(custom_db))
+    con_custom.execute("CREATE TABLE custom_products (id INT, name VARCHAR);")
+    con_custom.close()
+
+    summary_custom = await run_benchmark(
+        dataset_path="evals/datasets/benchmark_vi.json",
+        limit=1,
+        output_path=str(tmp_path / "custom_report.json"),
+        db_path=str(custom_db),
+        mock=True,
+    )
+    assert "TPC-H" not in summary_custom.database
+    assert "custom_products" in summary_custom.database

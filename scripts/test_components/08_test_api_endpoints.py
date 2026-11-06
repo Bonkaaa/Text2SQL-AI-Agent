@@ -8,6 +8,8 @@ from __future__ import annotations
 import sys
 import time
 import uuid
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,26 @@ def check_server_alive(base_url: str) -> bool:
         return False
 
 
+@contextmanager
+def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+    """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+    if check_server_alive(base_url):
+        client = httpx.Client(
+            base_url=base_url, timeout=httpx.Timeout(180.0, connect=15.0)
+        )
+        try:
+            yield client, True
+        finally:
+            client.close()
+    else:
+        from starlette.testclient import TestClient
+
+        from src.api.main import app
+
+        with TestClient(app) as client:
+            yield client, False
+
+
 def get_api_client(base_url: str) -> tuple[Any, bool]:
     """Khởi tạo HTTP Client: dùng live server nếu có, hoặc In-Memory TestClient fallback."""
     if check_server_alive(base_url):
@@ -52,7 +74,9 @@ def get_api_client(base_url: str) -> tuple[Any, bool]:
 
     from src.api.main import app
 
-    return TestClient(app), False
+    c = TestClient(app)
+    c.__enter__()
+    return c, False
 
 
 def test_custom_question(

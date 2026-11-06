@@ -48,6 +48,7 @@ def validate_execution_semantics(
     columns: list[str] | None,
     row_count: int,
     question: str = "",
+    db_connector: Any | None = None,
 ) -> SemanticValidationResult:
     """Xác minh ngữ nghĩa kết quả thực thi SQL bằng các quy tắc tất định kết hợp AST.
 
@@ -57,6 +58,7 @@ def validate_execution_semantics(
         columns: Danh sách tên cột kết quả.
         row_count: Số lượng dòng trả về.
         question: Câu hỏi ban đầu của người dùng (tùy chọn).
+        db_connector: Warehouse connector để chạy probe check khi cần (tùy chọn).
 
     Returns:
         SemanticValidationResult với is_valid=True nếu hợp lệ, False kèm feedback nếu có lỗi ngữ nghĩa.
@@ -68,22 +70,22 @@ def validate_execution_semantics(
     # Phân tích AST của câu lệnh SQL bằng sqlglot dialect duckdb
     parsed_ast: exp.Expression | None = None
     is_scalar_agg = False
-    where_node = None
-    having_node = None
     filtering_nodes: list[exp.Expression] = []
 
     try:
         parsed_ast = sqlglot.parse_one(clean_sql, read="duckdb")
-        if parsed_ast and isinstance(parsed_ast, exp.Select):
-            has_group = bool(parsed_ast.args.get("group"))
-            has_select_aggs = any(s.find(exp.AggFunc) for s in parsed_ast.selects)
+        if parsed_ast:
+            # Thu thập toàn bộ mệnh đề lọc trên cây AST (bao gồm cả root, CTEs và Subqueries - ISSUE-03)
+            filtering_nodes = list(parsed_ast.find_all(exp.Where)) + list(
+                parsed_ast.find_all(exp.Having)
+            )
+
+            has_group = bool(parsed_ast.find(exp.Group))
+            has_select_aggs = any(
+                s.find(exp.AggFunc)
+                for s in (parsed_ast.selects if hasattr(parsed_ast, "selects") else [])
+            )
             is_scalar_agg = has_select_aggs and not has_group
-            where_node = parsed_ast.args.get("where")
-            if where_node:
-                filtering_nodes.append(where_node)
-            having_node = parsed_ast.args.get("having")
-            if having_node:
-                filtering_nodes.append(having_node)
     except Exception as exc:  # noqa: BLE001
         logger.debug("Không thể parse AST trong semantic_validator: %s", exc)
 
@@ -91,38 +93,82 @@ def validate_execution_semantics(
     # Quy tắc 1: Kiểm tra NULL trên các cột hàm tổng hợp (SUM, AVG, MIN, MAX)
     # =========================================================================
     all_aggs_null = False
+    has_zero_count = False
+    all_metrics_null = False
+
     if data and row_count > 0:
         agg_col_names: set[str] = set()
-        if parsed_ast and isinstance(parsed_ast, exp.Select):
-            for s in parsed_ast.selects:
+        count_col_names: set[str] = set()
+
+        if parsed_ast and hasattr(parsed_ast, "selects"):
+            for idx, s in enumerate(parsed_ast.selects):
                 if s.find(exp.AggFunc):
-                    agg_col_names.add(s.alias_or_name.lower())
+                    # ISSUE-04: Khớp alias, tên cột theo vị trí projection và chuỗi SQL biểu thức
+                    if s.alias_or_name:
+                        agg_col_names.add(s.alias_or_name.lower())
+                    if columns and idx < len(columns):
+                        agg_col_names.add(columns[idx].lower())
+                    agg_col_names.add(s.sql().lower())
+
+                    if s.find(exp.Count):
+                        if s.alias_or_name:
+                            count_col_names.add(s.alias_or_name.lower())
+                        if columns and idx < len(columns):
+                            count_col_names.add(columns[idx].lower())
+                        count_col_names.add(s.sql().lower())
         else:
             # Fallback nếu AST parse không được
-            agg_fallback_kw = ("sum", "avg", "total", "revenue", "min", "max")
+            agg_fallback_kw = (
+                "sum",
+                "avg",
+                "total",
+                "revenue",
+                "min",
+                "max",
+                "count",
+            )
             agg_col_names = {
                 c.lower()
                 for c in (columns or list(data[0].keys()))
                 if any(kw in c.lower() for kw in agg_fallback_kw)
             }
+            count_col_names = {
+                c.lower()
+                for c in (columns or list(data[0].keys()))
+                if "count" in c.lower()
+            }
 
         cols_to_check = [
             c for c in (columns or list(data[0].keys())) if c.lower() in agg_col_names
         ]
+        count_cols = [c for c in cols_to_check if c.lower() in count_col_names]
+        metric_cols = [c for c in cols_to_check if c.lower() not in count_col_names]
+
+        # ISSUE-05: Kiểm tra xem có cột count nào = 0 không
+        has_zero_count = bool(
+            count_cols
+            and any(any(row.get(col) == 0 for col in count_cols) for row in data)
+        )
+
+        all_metrics_null = bool(
+            metric_cols
+            and all(all(row.get(col) is None for row in data) for col in metric_cols)
+        )
+
         if cols_to_check and all(
             all(row.get(col) is None for row in data) for col in cols_to_check
         ):
             all_aggs_null = True
 
-        has_filter = bool(where_node or having_node)
-        if all_aggs_null:
+        has_filter = bool(filtering_nodes)
+        if all_aggs_null or (has_zero_count and all_metrics_null):
             if is_scalar_agg and has_filter:
                 # Trong SQL chuẩn (DuckDB), scalar aggregate không có GROUP BY trên tập lọc rỗng
-                # trả về đúng 1 dòng với giá trị NULL cho SUM/AVG/MIN/MAX.
-                # Đây là kết quả rỗng hợp lệ (tương đương row_count == 0).
+                # trả về đúng 1 dòng với giá trị NULL cho SUM/AVG/MIN/MAX (hoặc 0 cho COUNT).
+                # Đây là ứng viên kết quả rỗng hợp lệ (tương đương row_count == 0).
                 # Tiếp tục chuyển xuống Quy tắc 2 để kiểm tra xem rỗng do date hay categorical typo.
                 pass
-            else:
+            elif not has_zero_count:
                 col_err = cols_to_check[0] if cols_to_check else "aggregate"
                 return SemanticValidationResult(
                     is_valid=False,
@@ -136,7 +182,17 @@ def validate_execution_semantics(
     # =========================================================================
     # Quy tắc 2: Phân tích nguyên nhân khi kết quả rỗng (row_count == 0 hoặc scalar aggregate rỗng)
     # =========================================================================
-    is_empty_result = (row_count == 0) or (is_scalar_agg and all_aggs_null)
+    # ISSUE-05: Khi COUNT(*) = 0 thì row_count == 1 nhưng input thực sự là rỗng!
+    is_empty_result = (
+        (row_count == 0)
+        or (
+            is_scalar_agg
+            and (
+                all_aggs_null or has_zero_count or (has_zero_count and all_metrics_null)
+            )
+        )
+        or (has_zero_count and all_metrics_null)
+    )
     if is_empty_result:
         # 2A. Kiểm tra năm vượt ngoài biên dữ liệu TPC-H (1992 - 1998)
         years_found: set[int] = set()
@@ -304,7 +360,50 @@ def validate_execution_semantics(
                 )
 
         # 2C. Nếu là scalar aggregation trả về NULL trên tập rỗng và không có lỗi date / categorical
-        if is_scalar_agg and all_aggs_null:
+        if is_scalar_agg and (all_aggs_null or has_zero_count):
+            # Nếu COUNT(*) == 0, ta có chứng cứ xác thực 100% không có bản ghi nào khớp bộ lọc
+            if has_zero_count:
+                return SemanticValidationResult(
+                    is_valid=True,
+                    error_type=None,
+                    actionable_feedback="Không có bản ghi phù hợp thỏa mãn điều kiện lọc.",
+                )
+
+            # ISSUE-06: Nếu không có cột COUNT để chứng minh tập rỗng, kiểm tra xem có dòng khớp thực tế trong DB không
+            active_connector = db_connector
+            if active_connector is None:
+                try:
+                    from src.utils.db_connector import get_duckdb_connector
+
+                    active_connector = get_duckdb_connector()
+                except Exception:  # noqa: BLE001
+                    active_connector = None
+
+            if active_connector and parsed_ast and hasattr(parsed_ast, "copy"):
+                try:
+                    probe_ast = parsed_ast.copy()
+                    probe_ast.set("expressions", [exp.Literal.number(1)])
+                    probe_ast.set("limit", exp.Limit(expression=exp.Literal.number(1)))
+                    probe_sql = probe_ast.sql("duckdb")
+                    probe_res = active_connector.execute_query(
+                        probe_sql, timeout_seconds=3.0
+                    )
+                    if probe_res.success and probe_res.data:
+                        # Dữ liệu thực sự tồn tại bản ghi khớp WHERE, nhưng aggregate ra NULL -> Lỗi công thức tính toán!
+                        return SemanticValidationResult(
+                            is_valid=False,
+                            error_type="SEMANTIC_NULL_AGGREGATE",
+                            actionable_feedback=(
+                                "Có dữ liệu phù hợp với điều kiện lọc nhưng công thức tổng hợp trả về NULL. "
+                                "Hãy kiểm tra lại biểu thức tính toán hoặc tránh triệt tiêu giá trị qua hàm NULLIF."
+                            ),
+                        )
+                except Exception as probe_err:  # noqa: BLE001
+                    logger.debug(
+                        "Không thể thực thi probe check trong semantic_validator: %s",
+                        probe_err,
+                    )
+
             return SemanticValidationResult(
                 is_valid=True,
                 error_type=None,

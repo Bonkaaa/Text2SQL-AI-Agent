@@ -71,16 +71,23 @@ def get_supervisor_agent_singleton(
     """Lấy hoặc khởi tạo singleton Supervisor Agent Graph đã biên dịch.
 
     Đảm bảo đồ thị chỉ được biên dịch 1 lần duy nhất trong toàn bộ vòng đời ứng dụng.
+    Nếu caller truyền một checkpointer override riêng biệt (khác checkpointer hệ thống),
+    sẽ trả về graph riêng cho caller đó mà không làm ô nhiễm singleton dùng chung.
     """
     global _shared_supervisor_agent
-    active_cp = checkpointer or _shared_async_checkpointer
-    if _shared_supervisor_agent is None:
-        _shared_supervisor_agent = create_text2sql_supervisor(checkpointer=active_cp)
-    elif (
-        checkpointer is not None
-        and getattr(_shared_supervisor_agent, "checkpointer", None) != checkpointer
+
+    # Nếu caller truyền checkpointer override riêng biệt (khác với checkpointer hệ thống)
+    if checkpointer is not None and checkpointer is not _shared_async_checkpointer:
+        return create_text2sql_supervisor(checkpointer=checkpointer)
+
+    target_cp = _shared_async_checkpointer or get_default_checkpointer()
+
+    if (
+        _shared_supervisor_agent is None
+        or getattr(_shared_supervisor_agent, "checkpointer", None) != target_cp
     ):
-        _shared_supervisor_agent = create_text2sql_supervisor(checkpointer=checkpointer)
+        _shared_supervisor_agent = create_text2sql_supervisor(checkpointer=target_cp)
+
     return _shared_supervisor_agent
 
 

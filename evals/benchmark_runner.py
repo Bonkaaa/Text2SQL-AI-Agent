@@ -207,6 +207,48 @@ async def evaluate_single_query(
     return result
 
 
+def detect_database_provenance(con: duckdb.DuckDBPyConnection, db_path: str) -> str:
+    """Xác định thông tin nguồn gốc cơ sở dữ liệu (provenance metadata)."""
+    try:
+        tables = [row[0].lower() for row in con.execute("SHOW TABLES").fetchall()]
+        table_count = len(tables)
+        tpch_tables = {
+            "customer",
+            "lineitem",
+            "orders",
+            "part",
+            "partsupp",
+            "supplier",
+            "nation",
+            "region",
+        }
+        location = "in-memory" if db_path == ":memory:" else f"path: {db_path}"
+        if tpch_tables.issubset(set(tables)):
+            try:
+                cust_count = con.execute("SELECT count(*) FROM customer").fetchone()[0]
+                if cust_count == 1500:
+                    sf_label = "SF=0.01"
+                elif cust_count == 15000:
+                    sf_label = "SF=0.1"
+                elif cust_count == 150000:
+                    sf_label = "SF=1.0"
+                elif cust_count > 0:
+                    sf_est = cust_count / 150000.0
+                    sf_label = f"SF~{sf_est:.2f}"
+                else:
+                    sf_label = "SF=unknown"
+            except Exception:  # noqa: BLE001
+                sf_label = "SF=unknown"
+
+            return f"TPC-H {sf_label} ({table_count} tables, {location})"
+
+        if table_count == 0:
+            return f"DuckDB empty ({location})"
+        return f"DuckDB unknown schema ({table_count} tables: {', '.join(sorted(tables))}, {location})"
+    except Exception:  # noqa: BLE001
+        return f"DuckDB ({db_path})"
+
+
 async def run_benchmark(
     dataset_path: str,
     limit: int | None = None,
@@ -230,14 +272,16 @@ async def run_benchmark(
     print(f"📦 Database: {db_path} | Mode: {'MOCK' if mock else 'REAL AGENT'}")
     print("=" * 80)
 
-    con = duckdb.connect(db_path, read_only=True)
+    read_only = db_path != ":memory:"
+    con = duckdb.connect(db_path, read_only=read_only)
+    db_provenance = detect_database_provenance(con, db_path)
     summary = BenchmarkSummary(
         total_queries=total,
-        benchmark_mode="mock_baseline_verification"
+        benchmark_mode="baseline_ground_truth_verification"
         if mock
-        else "baseline_ground_truth_verification",
+        else "live_model_evaluation",
         execution_engine="duckdb_in_process",
-        database="TPC-H SF=0.01 (8 tables)",
+        database=db_provenance,
     )
     total_latency = 0.0
 

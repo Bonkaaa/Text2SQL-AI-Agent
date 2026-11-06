@@ -37,8 +37,7 @@ def test_sql_generator_agent_singleton_reuse():
 def test_supervisor_agent_singleton_reuse():
     """Test Phase 3: get_supervisor_agent_singleton must return the same compiled graph instance."""
     reset_supervisor_agent_singleton()
-    cp = MemorySaver()
-    s1 = get_supervisor_agent_singleton(checkpointer=cp)
+    s1 = get_supervisor_agent_singleton()
     s2 = get_supervisor_agent_singleton()
     assert s1 is s2, (
         "Supervisor singleton must return the exact same compiled graph instance"

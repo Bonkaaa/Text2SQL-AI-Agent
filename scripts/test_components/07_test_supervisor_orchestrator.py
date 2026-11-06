@@ -15,6 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from langgraph.checkpoint.memory import MemorySaver
+
 from scripts.test_components.common import (
     check_prerequisites,
     create_base_parser,
@@ -73,7 +75,7 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
     # TC7.1: Infrastructure & Pure Orchestrator Factory
     t0 = time.perf_counter()
     try:
-        agent = create_text2sql_supervisor()
+        agent = create_text2sql_supervisor(checkpointer=MemorySaver())
         assert agent is not None
         print_pass(
             "TC7.1",

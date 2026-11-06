@@ -186,7 +186,7 @@ def test_semantic_validation_categorical_wrapped_in_upper_or_lower():
 
 def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_data():
     """SUM/AVG/MIN/MAX trên tập lọc không khớp hàng nào trả về 1 dòng NULL là kết quả no_data hợp lệ."""
-    sql = "SELECT SUM(l_extendedprice) AS revenue, AVG(l_quantity) AS avg_qty FROM lineitem WHERE l_shipdate = '1995-12-31'"
+    sql = "SELECT SUM(l_extendedprice) AS revenue, AVG(l_quantity) AS avg_qty FROM lineitem WHERE l_shipdate = '1995-12-31' AND l_orderkey < 0"
     data = [{"revenue": None, "avg_qty": None}]
     columns = ["revenue", "avg_qty"]
     res = validate_execution_semantics(
@@ -194,7 +194,7 @@ def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_d
         data=data,
         columns=columns,
         row_count=1,
-        question="Doanh thu ngày 31 tháng 12 năm 1995",
+        question="Doanh thu đơn hàng âm ngày 31 tháng 12 năm 1995",
     )
     assert res.is_valid is True
     assert res.actionable_feedback is not None
@@ -273,3 +273,91 @@ def test_semantic_validation_orderkey_is_not_date_predicate():
     )
     # Không bị bắt nhầm lỗi out of bounds date vì o_orderkey là khóa đơn hàng, không phải cột ngày
     assert res.error_type != "SEMANTIC_OUT_OF_BOUNDS_DATE"
+
+
+def test_semantic_validation_cte_nested_categorical_typo_caught():
+    """ISSUE-03: Điều kiện lọc typo 'AUTO' nằm trong CTE phải được phát hiện và báo lỗi."""
+    sql = "WITH target AS (SELECT c_custkey FROM customer WHERE c_mktsegment = 'AUTO') SELECT c_custkey FROM target"
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[],
+        columns=["c_custkey"],
+        row_count=0,
+        question="Lấy khách hàng",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
+    assert "AUTOMOBILE" in res.actionable_feedback
+
+
+def test_semantic_validation_unaliased_grouped_aggregate_null_rejected():
+    """ISSUE-04: Cột aggregate không đặt alias trả về NULL trong GROUP BY phải bị bắt lỗi."""
+    sql = "SELECT o_orderstatus, SUM(NULLIF(o_totalprice, o_totalprice)) FROM orders GROUP BY o_orderstatus"
+    data = [{"o_orderstatus": "O", "sum(nullif(o_totalprice, o_totalprice))": None}]
+    columns = ["o_orderstatus", "sum(nullif(o_totalprice, o_totalprice))"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Tổng giá theo trạng thái",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+
+
+def test_semantic_validation_zero_count_with_null_metric_catches_categorical_typo():
+    """ISSUE-05: Truy vấn có COUNT(*)=0 đi kèm SUM(...)=NULL phải bắt lỗi typo 'AUTO' chứ không bỏ qua."""
+    sql = (
+        "SELECT COUNT(*) AS n, SUM(o_totalprice) AS total "
+        "FROM customer JOIN orders ON c_custkey = o_custkey "
+        "WHERE c_mktsegment = 'AUTO'"
+    )
+    data = [{"n": 0, "total": None}]
+    columns = ["n", "total"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Đếm và tính tổng đơn hàng ngành AUTO",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
+    assert "AUTOMOBILE" in res.actionable_feedback
+
+
+def test_semantic_validation_scalar_null_with_matching_rows_fails():
+    """ISSUE-06: Phép tính SUM trả về NULL khi có dòng dữ liệu khớp trong DB phải bị coi là lỗi tính toán."""
+    from unittest.mock import MagicMock
+
+    from src.utils.db_connector import QueryResult
+
+    sql = (
+        "SELECT SUM(NULLIF(l_extendedprice, l_extendedprice)) AS revenue "
+        "FROM lineitem WHERE l_shipdate = DATE '1995-01-01'"
+    )
+    data = [{"revenue": None}]
+    columns = ["revenue"]
+
+    mock_connector = MagicMock()
+    # Mock probe: matching rows exist in database
+    mock_connector.execute_query.return_value = QueryResult(
+        success=True,
+        data=[{"1": 1}],
+        columns=["1"],
+        row_count=1,
+        execution_time_ms=1.0,
+    )
+
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Doanh thu ngày 1995-01-01",
+        db_connector=mock_connector,
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert "công thức tổng hợp trả về NULL" in res.actionable_feedback
