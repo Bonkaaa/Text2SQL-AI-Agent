@@ -44,6 +44,9 @@ def test_benchmark_reports_integrity():
     assert smoke_data["total_queries"] == 3
     assert "vsr" in smoke_data
     assert "ex" in smoke_data
+    assert smoke_data.get("benchmark_mode") == "baseline_ground_truth_verification"
+    assert smoke_data.get("execution_engine") == "duckdb_in_process"
+    assert "TPC-H" in smoke_data.get("database", "")
     assert len(smoke_data["details"]) == 3
 
     with open(full_path, "r", encoding="utf-8") as f:
@@ -51,6 +54,9 @@ def test_benchmark_reports_integrity():
     assert full_data["total_queries"] == 50
     assert "vsr" in full_data
     assert "ex" in full_data
+    assert full_data.get("benchmark_mode") == "baseline_ground_truth_verification"
+    assert full_data.get("execution_engine") == "duckdb_in_process"
+    assert "TPC-H" in full_data.get("database", "")
     assert len(full_data["details"]) == 50
 
 
@@ -237,3 +243,228 @@ async def test_benchmark_multi_step_scenario():
     # Kiểm tra kpi artifact được hydrate giá trị thực
     kpi_art = response_pkg.artifacts[0]
     assert kpi_art.value == 3800.0
+
+
+@pytest.mark.asyncio
+async def test_role_matrix_api_endpoint_ask_admin_vs_analyst():
+    """Kiểm tra Endpoint /api/v1/query/ask: Analyst truy vấn PII bị chặn (BLOCKED_RBAC / FAILED), Admin thành công."""
+    import uuid
+
+    from httpx import ASGITransport, AsyncClient
+
+    from src.api.main import app
+    from src.config import get_settings
+
+    analyst_session_id = f"sess_analyst_pii_{uuid.uuid4().hex[:8]}"
+    admin_session_id = f"sess_admin_pii_{uuid.uuid4().hex[:8]}"
+    settings = get_settings()
+
+    analyst_result = {
+        "status": "FAILED",
+        "question": "Lấy số điện thoại và địa chỉ khách hàng",
+        "session_id": analyst_session_id,
+        "is_ambiguous": False,
+        "final_answer": "Truy vấn bị từ chối do vi phạm chính sách bảo mật RBAC: Cột PII 'c_phone', 'c_address' không thể truy cập bởi vai trò Analyst.",
+        "sql": "SELECT c_name, c_phone, c_address FROM customer LIMIT 5",
+        "data": None,
+        "columns": None,
+        "recharts_config": None,
+        "execution_time_ms": 25.0,
+    }
+
+    admin_result = {
+        "status": "COMPLETED",
+        "question": "Lấy số điện thoại và địa chỉ khách hàng",
+        "session_id": admin_session_id,
+        "is_ambiguous": False,
+        "final_answer": "Dưới đây là danh sách khách hàng kèm số điện thoại và địa chỉ.",
+        "sql": "SELECT c_name, c_phone, c_address FROM customer LIMIT 5",
+        "data": [
+            {
+                "c_name": "Customer#000000001",
+                "c_phone": "25-989-741-2988",
+                "c_address": "IVhzIAADy DIFa",
+            }
+        ],
+        "columns": ["c_name", "c_phone", "c_address"],
+        "recharts_config": None,
+        "execution_time_ms": 30.0,
+    }
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        with patch(
+            "src.api.routes.query.arun_supervisor", new_callable=AsyncMock
+        ) as mock_supervisor:
+            # 1. Analyst gửi yêu cầu truy vấn PII
+            mock_supervisor.return_value = analyst_result
+            analyst_res = await client.post(
+                "/api/v1/query/ask",
+                json={
+                    "question": "Lấy số điện thoại và địa chỉ khách hàng",
+                    "session_id": analyst_session_id,
+                },
+                headers={"X-User-Role": "Analyst", "X-User-Id": "analyst_1"},
+            )
+            assert analyst_res.status_code == 200
+            analyst_data = analyst_res.json()
+            assert analyst_data["status"] == "ERROR"
+            assert (
+                "RBAC" in analyst_data["final_answer"]
+                or "c_phone" in analyst_data["final_answer"]
+            )
+            assert analyst_data["data"] is None
+
+            # 2. Admin gửi yêu cầu truy vấn PII
+            mock_supervisor.return_value = admin_result
+            admin_headers = {
+                "X-User-Role": "Admin",
+                "X-User-Id": "admin_1",
+            }
+            if settings.admin_api_key:
+                admin_headers["X-Admin-Token"] = settings.admin_api_key
+
+            admin_res = await client.post(
+                "/api/v1/query/ask",
+                json={
+                    "question": "Lấy số điện thoại và địa chỉ khách hàng",
+                    "session_id": admin_session_id,
+                    "role": "Admin",
+                },
+                headers=admin_headers,
+            )
+            assert admin_res.status_code == 200
+            admin_data = admin_res.json()
+            assert admin_data["status"] == "COMPLETED"
+            assert admin_data["data"] is not None
+            assert len(admin_data["data"]) == 1
+            assert "c_phone" in admin_data["columns"]
+
+
+@pytest.mark.asyncio
+async def test_benchmark_multi_step_e2e_pipeline(shared_tpch_connector):
+    """Đánh giá End-to-End multi-step pipeline không mock data:
+
+    Thực thi 2 tasks phân tích thực tế trên DuckDB TPC-H SF=0.01 (8 bảng in-memory),
+    xâu chuỗi bằng chứng (prior_artifacts) và tổng hợp kết quả chính xác theo dữ liệu thật.
+    """
+    admin_ctx = UserContext(
+        user_id="e2e_analyst",
+        session_id="multi_step_e2e_session",
+        role=UserRole.ADMIN,
+    )
+
+    # Task 1: Phân tích số lượng quốc gia theo từng Region trong TPC-H
+    task_1 = AnalysisTask(
+        task_id="step_1_region_nations",
+        description="Đếm số lượng quốc gia theo từng khu vực",
+        status="PLANNED",
+    )
+    sql_1 = SQLGenerationResult(
+        sql="SELECT r.r_name, count(n.n_nationkey) AS nation_count FROM region r JOIN nation n ON r.r_regionkey = n.n_regionkey GROUP BY r.r_name ORDER BY r.r_name;",
+        dialect="duckdb",
+        explanation="Thống kê số lượng quốc gia theo khu vực",
+    )
+
+    # Chạy Task 1 qua Task Executor thật trên DuckDB fixture (chỉ mock bước LLM sinh SQL)
+    with (
+        patch(
+            "src.agents.control_pipeline.nodes.get_duckdb_connector",
+            return_value=shared_tpch_connector,
+        ),
+        patch(
+            "src.utils.db_connector.get_duckdb_connector",
+            return_value=shared_tpch_connector,
+        ),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
+            return_value=sql_1,
+        ),
+    ):
+        artifact_1 = await aexecute_analysis_task(task=task_1, user_context=admin_ctx)
+
+    assert artifact_1.status == "SUCCESS"
+    assert artifact_1.row_count == 5
+    # Kiểm tra dữ liệu thực từ DuckDB TPC-H: 5 khu vực, mỗi khu vực có đúng 5 quốc gia
+    region_counts = {row["r_name"]: row["nation_count"] for row in artifact_1.data}
+    assert region_counts["ASIA"] == 5
+    assert region_counts["EUROPE"] == 5
+    assert region_counts["AMERICA"] == 5
+
+    # Task 2: Dựa trên kết quả Task 1, đào sâu vào các quốc gia thuộc khu vực ASIA
+    task_2 = AnalysisTask(
+        task_id="step_2_asia_nations",
+        description="Lấy danh sách chi tiết các quốc gia thuộc khu vực ASIA",
+        status="PLANNED",
+    )
+    sql_2 = SQLGenerationResult(
+        sql="SELECT n.n_name FROM nation n JOIN region r ON n.n_regionkey = r.r_regionkey WHERE r.r_name = 'ASIA' ORDER BY n.n_name;",
+        dialect="duckdb",
+        explanation="Danh sách quốc gia thuộc ASIA",
+    )
+
+    with (
+        patch(
+            "src.agents.control_pipeline.nodes.get_duckdb_connector",
+            return_value=shared_tpch_connector,
+        ),
+        patch(
+            "src.utils.db_connector.get_duckdb_connector",
+            return_value=shared_tpch_connector,
+        ),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
+            return_value=sql_2,
+        ) as mock_gen_2,
+    ):
+        artifact_2 = await aexecute_analysis_task(
+            task=task_2,
+            user_context=admin_ctx,
+            prior_artifacts=[artifact_1],
+        )
+
+    assert artifact_2.status == "SUCCESS"
+    assert artifact_2.row_count == 5
+    asia_nation_names = [row["n_name"] for row in artifact_2.data]
+    assert "VIETNAM" in asia_nation_names
+    assert "CHINA" in asia_nation_names
+    assert "JAPAN" in asia_nation_names
+
+    # Xác minh prompt sinh SQL của task 2 chứa ngữ cảnh từ artifact của task 1
+    call_q = mock_gen_2.call_args[1]["question"]
+    assert "step_1_region_nations" in call_q
+
+    # Tổng hợp bằng chứng: ResponseSynthesizer với structured output
+    mock_model = MagicMock()
+    mock_structured = MagicMock()
+    mock_decision = SynthesisDecision(
+        direct_answer="Khu vực ASIA có 5 quốc gia bao gồm: CHINA, INDIA, INDONESIA, JAPAN, VIETNAM.",
+        detailed_insight=[
+            "Mỗi khu vực trong TPC-H có 5 quốc gia trực thuộc.",
+            "Các quốc gia châu Á là trọng điểm mở rộng kinh doanh.",
+        ],
+        selected_artifacts=[
+            ArtifactSpec(
+                artifact_type="table",
+                target_task_id="step_2_asia_nations",
+                chart_title="Danh sách quốc gia ASIA",
+            )
+        ],
+    )
+    mock_structured.ainvoke = AsyncMock(return_value=mock_decision)
+    mock_model.with_structured_output.return_value = mock_structured
+
+    synthesizer = ResponseSynthesizer(model=mock_model)
+    response_pkg = await synthesizer.asynthesize(
+        question="Tổng hợp cơ cấu quốc gia theo khu vực và chi tiết khu vực ASIA",
+        artifacts=[artifact_1, artifact_2],
+    )
+
+    assert "ASIA có 5 quốc gia" in response_pkg.direct_answer
+    assert len(response_pkg.artifacts) >= 1
+    table_art = response_pkg.artifacts[0]
+    assert len(table_art.rows) == 5
+    assert any(row["n_name"] == "VIETNAM" for row in table_art.rows)

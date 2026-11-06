@@ -1,103 +1,122 @@
-# Review Feedback for Gemini: Text2SQL Agent v4.1
+# Re-review Feedback for Gemini: Text2SQL Agent v4.1
 
-## Mục tiêu
+## Kết luận
 
-Hãy xử lý các vấn đề trong review code của kiến trúc v4.1, đối chiếu với `docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md`. Ưu tiên sửa lỗi có thể làm trả lời sai, hoàn thiện các mục plan chưa thực hiện, và bổ sung test hồi quy. Giữ thay đổi tối giản; không viết lại kiến trúc nếu chưa cần.
+Các sửa đổi mới đã xử lý được phần lớn feedback vòng trước, nhưng vẫn còn một lỗi chặn luồng API chính và một số vấn đề có thể làm sai kết quả hoặc đánh giá sai mức độ hoàn thiện. Chưa nên coi V4.1 là đã ổn cho đến khi xử lý các mục bên dưới.
 
-Review được thực hiện trên hai commit `faf903f..8c8f541`. Các thay đổi chưa commit trong `.gitignore`, `note.txt`, `scripts/` và `review.md` không thuộc phạm vi review; không sửa hoặc đưa chúng vào commit nếu không được yêu cầu.
+Review vòng này so sánh commit 8c8f54103a9512fef0ce9ab7a1efc2c72d0c680d..65c0db845873b9a10f37d99ae615b151af691b0e. Implementation plan hiện hành là docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md. Các mục về vòng đời graph, fast path, validator và benchmark trong feedback cũ đã được cập nhật ở đây theo trạng thái mới nhất; dùng tài liệu này làm checklist hiện hành.
 
-## Các việc cần xử lý
+## Đã được cải thiện
 
-### 1. Hoàn tất vòng đời Supervisor graph
+- Supervisor graph và async checkpointer đã được đưa vào vòng đời FastAPI.
+- Đã thêm fast path structured output cho câu hỏi DIRECT và retry/fallback qua DeepAgent.
+- Semantic validator đã chuyển một số kiểm tra sang AST, nhận diện aggregate từ biểu thức SQL, hỗ trợ alias trung tính và mở rộng kiểm tra categorical.
+- Semantic failure cuối cùng đã có audit event.
+- Benchmark report đầy đủ 50 câu đã được khôi phục và smoke report được tách riêng.
+- Tài liệu implementation plan cũ đã được đánh dấu superseded.
 
-**Vị trí:** `src/agents/supervisor.py`, quanh `arun_supervisor` và các nhánh gọi `create_text2sql_supervisor`.
+Các mục này vẫn còn vấn đề cụ thể được nêu bên dưới; danh sách trên không có nghĩa là chúng đã hoàn tất hoàn toàn.
 
-**Vấn đề:** Pha 2 yêu cầu tái sử dụng compiled Supervisor graph, nhưng graph vẫn được tạo lại theo từng request. Async checkpointer hiện được mở trong context manager của từng lần gọi, nên không thể chỉ lưu graph toàn cục rồi giữ tham chiếu đến checkpointer đã đóng.
+## Việc cần xử lý
 
-**Yêu cầu sửa:** Thiết kế vòng đời graph và async checkpointer phù hợp với vòng đời ứng dụng (ví dụ app lifespan) để tái sử dụng an toàn. Không chia sẻ state giữa các session và không giữ checkpointer đã đóng.
+### 1. [P1] API query đang truyền sync checkpointer vào async Supervisor
 
-**Kiểm tra:** Có test chứng minh graph được tái sử dụng qua nhiều request, đồng thời session/thread isolation vẫn đúng.
+**Vị trí:** src/api/routes/query.py:221-225; src/api/dependencies.py:30-32; src/agents/supervisor.py:921-926. Approval/resume path cũng cần rà soát tại src/api/routes/query.py:475-506.
 
-### 2. Thực hiện đúng fast path sinh SQL
+**Vấn đề:** Route /api/v1/query/ask gọi arun_supervisor với get_shared_checkpointer(). Hàm này hiện trả về sync SqliteSaver. arun_supervisor chủ động từ chối loại checkpointer này; exception bị bắt và chuyển thành response status ERROR. Vì vậy các request query thông thường không sử dụng được, dù async checkpointer đã được khởi tạo trong app lifespan.
 
-**Vị trí:** `src/agents/sql_generator.py`, `src/agents/analytics/task_executor.py`, `src/agents/prompts/sql_generator_prompt.py`.
+**Yêu cầu sửa:** Đảm bảo API query và approval/resume dùng đúng compiled graph/checkpointer async thuộc app lifespan. Không truyền sync saver vào async graph. Xử lý thống nhất cả luồng ask lẫn resume/approval.
 
-**Vấn đề:** Router đã cho câu hỏi `DIRECT` bỏ qua Planner và Evidence Analyzer, nhưng `agenerate_sql` vẫn gọi DeepAgent. Prompt của SQL Generator còn yêu cầu điều tra qua tools trước khi sinh SQL. Vì vậy chưa có luồng SQL trực tiếp bằng `llm.with_structured_output(SQLGenerationResult)` như Pha 4 mô tả; mục tiêu giảm latency và số lần gọi model chưa được chứng minh.
+**Kiểm tra hồi quy:** Test qua route API thật hoặc dependency tương ứng, xác nhận một câu hỏi bình thường chạy tới executor thay vì trả ERROR do checkpointer. Test thêm luồng resume/approval để bảo đảm cùng một loại graph/checkpointer được dùng xuyên suốt.
 
-**Yêu cầu sửa:** Thêm đường sinh SQL trực tiếp, có structured output, cho câu hỏi `DIRECT`; chỉ dùng DeepAgent/tools ở các trường hợp thực sự cần. Giữ nguyên AST, RBAC, cost guard, HITL và audit trong Control Pipeline cho mọi SQL.
+### 2. [P1] Aggregate NULL hợp lệ trên kết quả rỗng vẫn bị xem là semantic error
 
-**Kiểm tra:** Thêm test xác nhận `DIRECT` gọi đúng structured-output path và bỏ qua tools/Planner/Evidence; `MULTI_STEP` vẫn dùng luồng hiện có. Đo hoặc ghi nhận số lần gọi model/latency trong eval thay vì suy ra từ tên fast path.
+**Vị trí:** src/agents/analytics/semantic_validator.py:78-99.
 
-### 3. Không biến truy vấn rỗng hợp lệ thành lỗi semantic
+**Vấn đề:** SUM/AVG/MIN/MAX trên dữ liệu không có hàng phù hợp có thể trả về một dòng với giá trị aggregate NULL. Validator hiện coi trường hợp này là lỗi semantic chỉ vì row_count bằng 1 nhưng giá trị là NULL. Điều đó có thể tạo retry không cần thiết hoặc trả lỗi cho một truy vấn hợp lệ.
 
-**Vị trí:** `src/agents/analytics/semantic_validator.py:88-132`; được gọi từ `src/agents/analytics/task_executor.py:181-232`.
+**Yêu cầu sửa:** Phân biệt aggregate NULL hợp lệ trên tập đầu vào rỗng với lỗi sinh SQL hoặc lỗi semantic thực sự. Dựa vào biểu thức aggregate và ngữ nghĩa truy vấn, không dùng riêng row_count để kết luận.
 
-**Vấn đề:** Mọi truy vấn trả về 0 dòng với ngày ngoài phạm vi TPC-H đều bị đánh dấu semantic error, dù người dùng có thể chủ ý hỏi dữ liệu năm đó. `question` được truyền vào validator nhưng chưa được dùng. Executor sau đó đưa lỗi này vào vòng tự sửa, có thể đổi ý nghĩa câu hỏi hoặc kết thúc bằng lỗi thay vì trả lời rõ rằng không có bản ghi phù hợp.
+**Kiểm tra hồi quy:** Cover SUM, AVG, MIN và MAX trên filter không khớp hàng nào; xác nhận truy vấn vẫn là kết quả hợp lệ/no-data và không bị đổi nghĩa qua retry. Giữ test cho các trường hợp NULL thực sự cần bị phát hiện.
 
-**Yêu cầu sửa:** Phân biệt điều kiện lọc sai với yêu cầu hợp lệ nằm ngoài phạm vi dữ liệu. Không tự đổi năm hoặc filter do người dùng yêu cầu. Với câu hỏi hợp lệ nhưng không có dữ liệu, giữ kết quả thành công và để synthesizer trả lời `no_data`.
+### 3. [P2] Categorical validation quét toàn bộ AST thay vì predicate lọc
 
-**Kiểm tra:** Có test cho câu hỏi yêu cầu năm 2024 trả về no-data mà không bị sửa thành năm 1992–1998; vẫn phát hiện trường hợp SQL sinh sai ngày so với câu hỏi.
+**Vị trí:** src/agents/analytics/semantic_validator.py:174-196.
 
-### 4. Làm cho kiểm tra aggregate NULL dựa trên biểu thức, không dựa vào alias
+**Vấn đề:** find_all(exp.EQ/exp.In) duyệt mọi phần của AST. Literal trong CASE/SELECT có thể bị hiểu nhầm là giá trị filter categorical và sinh semantic error. Test CASE hiện có dùng o_orderstatus, chưa cover cột categorical như c_mktsegment.
 
-**Vị trí:** `src/agents/analytics/semantic_validator.py:57-83`.
+**Yêu cầu sửa:** Chỉ kiểm tra predicate trong WHERE/HAVING (và các predicate tương đương nếu kiến trúc cần), gắn literal với đúng cột categorical. Không để literal trong SELECT/CASE tự tạo lỗi filter.
 
-**Vấn đề:** Validator dò aggregate bằng các từ khóa trong tên cột kết quả, nên bỏ sót alias trung tính như `metric`, và không nhận diện `MIN`/`MAX`. Ngược lại, cột không phải aggregate nhưng có tên chứa `price`, `cost`, v.v. có thể bị xem nhầm là aggregate.
+**Kiểm tra hồi quy:** Có test cho c_mktsegment = 'AUTO' trong CASE/SELECT không bị báo nhầm; predicate trong WHERE với giá trị typo vẫn được phát hiện.
 
-**Yêu cầu sửa:** Xác định aggregate từ SQL đã parse hoặc metadata cấu trúc có sẵn. Phân biệt aggregate NULL hợp lệ khi không có hàng phù hợp với lỗi thực sự; không dùng alias làm bằng chứng duy nhất.
+### 4. [P2] Kiểm tra ngày tháng vẫn dựa trên regex SQL thô
 
-**Kiểm tra:** Cover `SUM`, `AVG`, `MIN`, `MAX` với alias trung tính; cover aggregate NULL hợp lệ trên tập rỗng và cột không phải aggregate có tên chứa từ khóa.
+**Vị trí:** src/agents/analytics/semantic_validator.py:115-142.
 
-### 5. Giới hạn categorical validation đúng predicate và bắt lỗi phù hợp
+**Vấn đề:** Regex có thể bắt nhầm ngày trong comment hoặc projection, và bỏ sót điều kiện năm dạng số như EXTRACT(YEAR FROM o_orderdate) BETWEEN 2024 AND 2025. Việc xác thực filter ngày cần xét cấu trúc predicate thay vì quét văn bản SQL.
 
-**Vị trí:** `src/agents/analytics/semantic_validator.py:134-156`.
+**Yêu cầu sửa:** Phân tích predicate ngày từ AST, liên kết với cột ngày tương ứng và câu hỏi người dùng. Không báo lỗi chỉ vì literal ngày xuất hiện ngoài predicate.
 
-**Vấn đề:** Validator quét mọi string literal trong SQL, không chỉ predicate trên cột categorical. Điều này có thể chẩn đoán nhầm literal trong SELECT/CASE hoặc điều kiện không liên quan. Cách nhận diện chỉ dựa alias/prefix cũng bỏ sót lỗi chính tả như `AUTOMOBLIE`.
+**Kiểm tra hồi quy:** Cover ngày trong comment/projection không gây false positive; cover EXTRACT/BETWEEN dùng số nguyên; giữ kiểm tra câu hỏi yêu cầu năm cụ thể nhưng SQL lọc sai năm.
 
-**Yêu cầu sửa:** Chỉ đối chiếu literal với đúng cột categorical trong predicate; dùng registry/giá trị chuẩn hiện có để đưa feedback an toàn. Không tự sửa literal khi chưa xác định được cột và ý định rõ ràng.
+### 5. [P2] Prompt của direct SQL path vẫn hướng model gọi tools
 
-**Kiểm tra:** Test alias `AUTO` được phát hiện trên `c_mktsegment`; typo được xử lý theo chính sách đã chọn; literal giống alias ở SELECT hoặc cột khác không tạo false positive.
+**Vị trí:** src/agents/sql_generator.py:406-415; src/agents/prompts/sql_generator_prompt.py:162-167.
 
-### 6. Kiểm tra benchmark thực sự chứng minh RBAC và multi-step
+**Vấn đề:** agenerate_sql_direct dùng _build_prompt_messages, nhưng prompt chung vẫn chỉ dẫn gọi các investigation tools. Direct path không bind tools, nên instruction và khả năng thực tế không khớp nhau. Model có thể trả lời không theo schema hoặc cố gọi tool không tồn tại.
 
-**Vị trí:** `evals/benchmark_runner.py:188-203` và mục Pha 5 trong `docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md`.
+**Yêu cầu sửa:** Dùng prompt riêng cho direct path, không yêu cầu tool call; truyền đủ schema và categorical context mà fast path cần. Giữ prompt/tool flow hiện tại cho DeepAgent path.
 
-**Vấn đề:** Runner nhận `--role ANALYST`, nhưng sau khi gọi Supervisor lại chạy SQL trực tiếp trên DuckDB rồi so sánh raw rows. Cách này không xác minh dữ liệu/API artifacts trả về cho Analyst đã được mask. Runner cũng chưa đánh giá `ResponsePackage` cho kịch bản multi-step như plan nêu. Các test `evals/test_benchmark_matrix.py` và kiểm tra Analyst masking chưa có.
+**Kiểm tra hồi quy:** Test xác nhận direct path nhận prompt không yêu cầu tools và vẫn tạo structured output hợp lệ; test riêng đường fallback DeepAgent.
 
-**Yêu cầu sửa:** Tách execution-accuracy benchmark khỏi kiểm tra RBAC. Thêm test/eval kiểm tra response thực tế của Analyst đối với cột PII và đánh giá response multi-step dựa trên findings mong đợi. Không tuyên bố benchmark này chứng minh masking nếu nó chỉ chạy SQL trực tiếp trên connection.
+### 6. [P2] Audit thiếu semantic verdict cho lần thử lỗi trước khi retry thành công
 
-**Kiểm tra:** Có test role ADMIN/ANALYST với kết quả trả về thực tế; có ít nhất một kịch bản multi-step được chấm theo numeric findings.
+**Vị trí:** src/agents/analytics/task_executor.py:213-229, 255-273.
 
-### 7. Đồng bộ trạng thái semantic failure với audit trail
+**Vấn đề:** Semantic audit event hiện chỉ được ghi khi hết retry. Nếu lần thử đầu semantic-fail rồi lần sau thành công, audit của lần đầu chỉ thể hiện SQL execution SUCCESS mà không lưu semantic verdict. Như vậy audit trail không giải thích được lý do query đã được sửa và chạy lại.
 
-**Vị trí:** `src/agents/analytics/task_executor.py:208-232`.
+**Yêu cầu sửa:** Ghi semantic verdict cho từng attempt bị validator từ chối, đồng thời giữ nguyên audit event phản ánh SQL execution thành công. Liên kết các event bằng request/task/attempt identifier hiện có.
 
-**Vấn đề:** Control Pipeline ghi audit là `SUCCESS` sau khi SQL thực thi thành công; sau đó semantic validator có thể trả artifact `SEMANTIC_ERROR`, nhưng kết quả semantic này không được ghi vào audit. Khi đó lịch sử vận hành không cho thấy vì sao task cuối cùng bị đánh dấu lỗi.
+**Kiểm tra hồi quy:** Test một lần semantic failure rồi retry thành công; xác nhận audit giữ cả execution SUCCESS và semantic failure của attempt đầu.
 
-**Yêu cầu sửa:** Làm rõ hai khái niệm “SQL execution succeeded” và “semantic validation failed”; ghi verdict semantic theo đường audit phù hợp hoặc liên kết nó với audit event gốc. Không làm giảm tính xác thực của audit sự kiện thực thi.
+### 7. [P2] RBAC test đang kiểm tra chặn truy cập, không kiểm tra masking theo yêu cầu repo
 
-**Kiểm tra:** Test xác nhận audit trail giữ được cả kết quả thực thi SQL lẫn semantic verdict cuối cùng.
+**Vị trí:** tests/evals/test_benchmark_matrix.py:75-108; đối chiếu AGENTS.md phần PII & RBAC.
 
-## Báo cáo benchmark đã commit
+**Vấn đề:** AGENTS.md mô tả c_phone, c_address, s_phone và c_acctbal được mask với người không phải Admin. Test mới chỉ xác nhận Control Pipeline trả BLOCKED_RBAC khi query đụng cột PII. Đây là chính sách deny, không phải masking, nên test không chứng minh hành vi được mô tả trong yêu cầu repo.
 
-`evals/reports/benchmark_report.json` giảm từ 50 query xuống 3 query và vẫn thể hiện 100% VSR/EX. Báo cáo hiện có latency trung bình 1 ms và dữ liệu khớp chế độ mock. Nếu đây chỉ là smoke test, hãy lưu ra file riêng hoặc khôi phục report đầy đủ để không thay thế kết quả benchmark trước đó bằng báo cáo nhỏ, dễ gây hiểu nhầm.
+**Yêu cầu sửa:** Đồng bộ chính sách và đặc tả. Nếu yêu cầu vẫn là masking, triển khai/kiểm tra response API thực tế đã mask các trường PII cho ANALYST trong khi ADMIN nhận dữ liệu theo quyền. Nếu sản phẩm chủ ý deny toàn bộ query chứa PII, cập nhật tài liệu yêu cầu để ghi rõ chính sách deny thay cho masking.
 
-## Mâu thuẫn giữa hai implementation plan
+**Kiểm tra hồi quy:** Test trên response thực tế của API cho ADMIN và ANALYST; không chỉ gọi riêng control node hoặc kiểm tra trạng thái BLOCKED_RBAC.
 
-`docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md` được dùng làm chuẩn cho review này. Tuy nhiên `docs/AGENT_ARCHITECTURE_IMPLEMENTATION_PLAN.md` vẫn yêu cầu tối đa 3 task với evidence check sau từng query và trạng thái `PARTIAL` khi chưa đủ evidence. Code hiện chạy toàn bộ task đang chờ trong một lượt `executor_node` (`src/agents/analytics/nodes.py`) và Evidence Analyzer đánh dấu evidence là đủ khi chạm giới hạn (`src/agents/analytics/evidence_analyzer.py`).
+### 8. [P2] Multi-step evaluation chưa chấm findings thực từ pipeline
 
-Hãy xác nhận tài liệu nào còn hiệu lực. Nếu yêu cầu cũ vẫn còn, cập nhật code để kiểm tra sau mỗi task và trả `PARTIAL` cùng giới hạn evidence; nếu plan mới thay thế yêu cầu cũ, đánh dấu tài liệu cũ là superseded để tránh triển khai nhầm.
+**Vị trí:** tests/evals/test_benchmark_matrix.py:126-239; evals/benchmark_runner.py.
 
-## Quy tắc và phạm vi
+**Vấn đề:** Test multi-step hiện dùng SQL, rows và quyết định synthesis được mock cứng. Nó hữu ích để kiểm tra forwarding/hydration, nhưng chưa chạy evidence loop thật và chưa so sánh các numeric findings trong response với kết quả kỳ vọng. Execution-accuracy runner vẫn chạy SQL trực tiếp để so rows, nên cũng không đánh giá response cuối của agent.
 
-- Giữ nguyên SELECT-only và bắt buộc mọi query đi qua AST Sanitizer, RBAC, Cost Guard, HITL khi cần, Executor và Audit Logger.
-- Giữ `MAX_TASK_RETRIES = 3`; không tăng retry để che lỗi validator.
-- Không chạm vào thay đổi chưa commit ngoài phạm vi V4.1 nếu không liên quan trực tiếp.
-- Giữ schema grounding gọn theo TPC-H; không thêm vector database hoặc semantic memory.
-- Không sửa frontend trong lượt này.
+**Yêu cầu sửa:** Giữ unit test mock cho orchestration nếu cần, đồng thời thêm ít nhất một eval tích hợp qua pipeline/response package, chấm các số liệu hoặc findings quan trọng theo expected result. Ghi rõ test nào dùng mock và test nào là end-to-end.
 
-## Xác minh sau khi sửa
+**Kiểm tra hồi quy:** Một câu hỏi multi-step cần nhiều task phải kiểm tra được evidence/context chuyển giữa các task và numeric finding cuối khớp dữ liệu kỳ vọng.
 
-Chạy các test liên quan tới integrity, task executor, semantic validator, graph lifecycle, adaptive router và grounding; bổ sung test RBAC/multi-step còn thiếu. Sau đó chạy lint và toàn bộ suite theo lệnh trong plan. Báo cáo chính xác các lệnh đã chạy và kết quả; không mô tả mock benchmark như kết quả hiệu năng thực.
+### 9. [P3] Benchmark report cần ghi rõ dữ liệu mock
 
-Review trước đó chỉ đọc test, không chạy test suite.
+**Vị trí:** evals/reports/benchmark_report.json:4-8, 15-16.
+
+**Vấn đề:** Report 50 query và smoke report đã được tách, xử lý đúng vấn đề report bị thay bằng 3 query ở vòng trước. Tuy nhiên latency trung bình 1 ms và SQL sinh ra trùng ground truth cho thấy report có thể là dữ liệu mock; provenance hiện chưa đủ rõ để người đọc phân biệt với benchmark chạy model thật.
+
+**Yêu cầu sửa:** Gắn nhãn chế độ mock/smoke hoặc ghi metadata về model, nguồn SQL, thời điểm chạy và chế độ thực thi. Không dùng số liệu mock để kết luận hiệu năng hoặc độ chính xác của pipeline thật.
+
+## Ràng buộc khi sửa
+
+- Giữ SELECT-only và mọi query phải qua AST Sanitizer, RBAC, Cost Guard, HITL khi áp dụng, Executor và Audit Logger.
+- Giữ MAX_TASK_RETRIES = 3; không tăng retry để che lỗi validator.
+- Giữ state cô lập theo thread/session.
+- Dùng docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md làm plan hiện hành; không khôi phục yêu cầu từ plan đã superseded nếu không có chỉ dẫn mới.
+- Không sửa frontend hoặc các thay đổi ngoài phạm vi review nếu không liên quan trực tiếp.
+
+## Xác minh cần báo cáo
+
+Sau khi sửa, chạy test liên quan tới API/checkpointer, semantic validator, task executor/audit, RBAC và multi-step evaluation; sau đó chạy lint và các kiểm tra theo implementation plan. Báo cáo chính xác lệnh đã chạy và kết quả. Không trình bày benchmark mock như kết quả thật.
+
+Review vòng này đọc code và test nhưng không chạy test suite.

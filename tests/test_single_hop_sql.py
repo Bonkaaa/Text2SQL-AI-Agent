@@ -44,6 +44,15 @@ async def test_agenerate_sql_direct_structured_output():
     assert mock_llm.with_structured_output.called
     assert mock_structured.ainvoke.called
 
+    call_messages = mock_structured.ainvoke.call_args[0][0]
+    assert any(
+        "Direct SQL Generator Subagent" in getattr(m, "content", "")
+        for m in call_messages
+    )
+    assert any(
+        "Tuyệt đối KHÔNG gọi tool" in getattr(m, "content", "") for m in call_messages
+    )
+
 
 @pytest.mark.asyncio
 async def test_task_executor_calls_agenerate_sql_direct_on_first_attempt(

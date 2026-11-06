@@ -68,6 +68,9 @@ class BenchmarkSummary:
     vsr: float = 0.0  # Valid SQL Rate (%)
     ex: float = 0.0  # Execution Accuracy (%)
     avg_latency_ms: float = 0.0
+    benchmark_mode: str = "baseline_ground_truth_verification"
+    execution_engine: str = "duckdb_in_process"
+    database: str = "TPC-H SF=0.01 (8 tables)"
     details: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -228,7 +231,14 @@ async def run_benchmark(
     print("=" * 80)
 
     con = duckdb.connect(db_path, read_only=True)
-    summary = BenchmarkSummary(total_queries=total)
+    summary = BenchmarkSummary(
+        total_queries=total,
+        benchmark_mode="mock_baseline_verification"
+        if mock
+        else "baseline_ground_truth_verification",
+        execution_engine="duckdb_in_process",
+        database="TPC-H SF=0.01 (8 tables)",
+    )
     total_latency = 0.0
 
     for i, item in enumerate(dataset, start=1):

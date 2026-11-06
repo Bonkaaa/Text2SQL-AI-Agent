@@ -211,6 +211,24 @@ async def aexecute_analysis_task(
                 question=task.description,
             )
             if not semantic_val.is_valid:
+                # Đồng bộ phán quyết lỗi ngữ nghĩa (SEMANTIC_ERROR) vào audit trail ngay lập tức
+                # Bảo đảm audit trail ghi vết đầy đủ mọi lần lặp vi phạm semantic check (kể cả trước khi retry)
+                log_audit_event(
+                    AuditEvent(
+                        session_id=user_context.session_id,
+                        user_id=user_context.user_id,
+                        role=user_context.role.value
+                        if hasattr(user_context.role, "value")
+                        else str(user_context.role),
+                        question=task.description,
+                        sql=last_sql,
+                        status="SEMANTIC_ERROR",
+                        bytes_scanned=pipeline_output.get("bytes_scanned", 0),
+                        execution_time_ms=pipeline_output.get("execution_time_ms", 0.0),
+                        error_message=semantic_val.actionable_feedback,
+                    )
+                )
+
                 if attempt < effective_max_retries:
                     logger.warning(
                         "Task %s vi phạm Semantic Validation (%s): %s. Kích hoạt tự sửa lỗi.",
@@ -251,27 +269,6 @@ async def aexecute_analysis_task(
                         error_message=semantic_val.actionable_feedback,
                     )
                     task.query_artifact = artifact
-
-                    # Đồng bộ phán quyết lỗi ngữ nghĩa (SEMANTIC_ERROR) vào audit trail
-                    # Bảo đảm audit trail ghi vết đầy đủ cả thực thi SQL lẫn phán quyết semantic cuối cùng
-                    log_audit_event(
-                        AuditEvent(
-                            session_id=user_context.session_id,
-                            user_id=user_context.user_id,
-                            role=user_context.role.value
-                            if hasattr(user_context.role, "value")
-                            else str(user_context.role),
-                            question=task.description,
-                            sql=last_sql,
-                            status="SEMANTIC_ERROR",
-                            bytes_scanned=pipeline_output.get("bytes_scanned", 0),
-                            execution_time_ms=pipeline_output.get(
-                                "execution_time_ms", 0.0
-                            ),
-                            error_message=semantic_val.actionable_feedback,
-                        )
-                    )
-
                     return artifact
 
             logger.info(

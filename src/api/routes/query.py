@@ -217,12 +217,11 @@ async def ask_query(
         request.question,
     )
 
-    # 2. Gọi Supervisor bất đồng bộ với shared checkpointer để lưu trữ context đa lượt
+    # 2. Gọi Supervisor bất đồng bộ (tự động sử dụng singleton và shared async checkpointer)
     result: dict[str, Any] = await arun_supervisor(
         question=request.question,
         user_context=active_user,
         session_id=active_session_id,
-        checkpointer=get_shared_checkpointer(),
     )
 
     elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
@@ -472,10 +471,21 @@ async def approve_query(
     )
 
     # Resume graph thực sự bằng cách gọi ainvoke với Command
-    checkpointer = get_shared_checkpointer()
+    from src.agents.supervisor import (
+        extract_message_text,
+        get_shared_async_checkpointer,
+        get_supervisor_agent_singleton,
+    )
+
+    async_cp = get_shared_async_checkpointer()
     config = {"configurable": {"thread_id": request.session_id}}
 
-    checkpoint_tuple = checkpointer.get_tuple(config)
+    if async_cp is not None:
+        checkpoint_tuple = await async_cp.aget_tuple(config)
+    else:
+        checkpointer = get_shared_checkpointer()
+        checkpoint_tuple = checkpointer.get_tuple(config)
+
     if checkpoint_tuple is None:
         logger.info(
             "Không tìm thấy checkpoint đang tạm dừng cho session '%s'. Trả về phản hồi xác nhận.",
@@ -497,12 +507,13 @@ async def approve_query(
             )
 
     try:
-        from src.agents.supervisor import (
-            create_text2sql_supervisor,
-            extract_message_text,
-        )
+        if async_cp is not None:
+            agent = get_supervisor_agent_singleton()
+        else:
+            from src.agents.supervisor import create_text2sql_supervisor
 
-        agent = create_text2sql_supervisor(checkpointer=checkpointer)
+            agent = create_text2sql_supervisor(checkpointer=checkpointer)
+
         output_state = await agent.ainvoke(resume_command, config=config)
 
         if request.approved:

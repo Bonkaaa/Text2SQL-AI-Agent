@@ -182,3 +182,80 @@ def test_semantic_validation_categorical_wrapped_in_upper_or_lower():
     assert res.is_valid is False
     assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
     assert "AUTOMOBILE" in res.actionable_feedback
+
+
+def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_data():
+    """SUM/AVG/MIN/MAX trên tập lọc không khớp hàng nào trả về 1 dòng NULL là kết quả no_data hợp lệ."""
+    sql = "SELECT SUM(l_extendedprice) AS revenue, AVG(l_quantity) AS avg_qty FROM lineitem WHERE l_shipdate = '1995-12-31'"
+    data = [{"revenue": None, "avg_qty": None}]
+    columns = ["revenue", "avg_qty"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Doanh thu ngày 31 tháng 12 năm 1995",
+    )
+    assert res.is_valid is True
+    assert res.actionable_feedback is not None
+    assert "Không có bản ghi phù hợp" in res.actionable_feedback
+
+
+def test_semantic_validation_group_by_aggregate_null_fails():
+    """Khi có GROUP BY mà aggregate bị NULL (do lỗi biểu thức/chia 0) thì phải báo SEMANTIC_NULL_AGGREGATE."""
+    sql = "SELECT o_orderstatus, SUM(o_totalprice) AS total FROM orders GROUP BY o_orderstatus"
+    data = [{"o_orderstatus": "F", "total": None}]
+    columns = ["o_orderstatus", "total"]
+    res = validate_execution_semantics(
+        sql=sql,
+        data=data,
+        columns=columns,
+        row_count=1,
+        question="Doanh thu theo trạng thái đơn hàng",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert "COALESCE" in res.actionable_feedback
+
+
+def test_semantic_validation_ast_date_predicate_extract_year_between():
+    """Bắt chính xác điều kiện BETWEEN dạng số nguyên trên EXTRACT(year) qua AST."""
+    sql = "SELECT count(*) FROM orders WHERE EXTRACT(year FROM o_orderdate) BETWEEN 2024 AND 2025"
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[],
+        columns=["count(*)"],
+        row_count=0,
+        question="Đơn hàng trong năm gần đây",
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_OUT_OF_BOUNDS_DATE"
+
+
+def test_semantic_validation_date_in_comment_ignored():
+    """Comment chứa năm 2099 không được gây false positive SEMANTIC_OUT_OF_BOUNDS_DATE."""
+    sql = "-- Query for 2099 targets\nSELECT count(*) FROM orders WHERE o_orderdate >= '1995-01-01'"
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[{"count(*)": 100}],
+        columns=["count(*)"],
+        row_count=1,
+        question="Đơn hàng từ năm 1995",
+    )
+    assert res.is_valid is True
+
+
+def test_semantic_validation_categorical_in_select_case_ignored():
+    """Literal 'AUTO' trong SELECT CASE WHEN không được bắt nhầm khi WHERE lọc đúng 'AUTOMOBILE'."""
+    sql = (
+        "SELECT CASE WHEN c_mktsegment = 'AUTO' THEN 'Car' ELSE 'Other' END AS lbl, c_custkey "
+        "FROM customer WHERE c_mktsegment = 'AUTOMOBILE'"
+    )
+    res = validate_execution_semantics(
+        sql=sql,
+        data=[],
+        columns=["lbl", "c_custkey"],
+        row_count=0,
+        question="Khách hàng ngành AUTOMOBILE",
+    )
+    assert res.is_valid is True

@@ -6,6 +6,9 @@
   "vsr": 100.0,
   "ex": 100.0,
   "avg_latency_ms": 1.0,
+  "benchmark_mode": "baseline_ground_truth_verification",
+  "execution_engine": "duckdb_in_process",
+  "database": "TPC-H SF=0.01 (8 tables)",
   "details": [
     {
       "query_id": "q01",

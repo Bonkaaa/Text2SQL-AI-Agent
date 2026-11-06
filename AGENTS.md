@@ -44,7 +44,7 @@ Các nguyên tắc an toàn này có độ ưu tiên cao nhất, Agent phải tu
      - Doanh thu sau thuế (Gross Revenue with Tax): `SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax))`
      - Giá trị hàng tồn kho (Inventory Supply Value): `SUM(ps_availqty * ps_supplycost)`
      - Chiết khấu (Discount Amount): `SUM(l_extendedprice * l_discount)`
-   - **Quy tắc bảo vệ PII & RBAC (Privacy & Column Masking)**: Các cột định danh cá nhân nhạy cảm (`c_phone`, `c_address`, `s_phone`, `c_acctbal`) thuộc diện quản lý PII. Hệ thống tự động áp dụng chính sách RBAC che mờ dữ liệu (ví dụ: `c_phone` masked thành `***-***-1234`, `c_acctbal` làm tròn hoặc ẩn) đối với người dùng không phải Admin.
+   - **Quy tắc bảo vệ PII & RBAC (Fail-Closed Zero-Trust RBAC)**: Các cột định danh và thông tin tài chính cá nhân/nhà cung cấp nhạy cảm (`c_phone`, `c_address`, `c_acctbal`, `s_phone`, `s_address`, `s_acctbal`) thuộc diện quản lý PII nghiêm ngặt. Hệ thống áp dụng triết lý Fail-Closed Zero-Trust RBAC: Người dùng có vai trò Analyst bị chặn hoàn toàn truy vấn (`BLOCKED_RBAC`) tại Control Pipeline ngay khi câu SQL tham chiếu bất kỳ cột PII nào; chỉ vai trò Admin mới có quyền truy cập dữ liệu nhạy cảm này.
 
 ---
 

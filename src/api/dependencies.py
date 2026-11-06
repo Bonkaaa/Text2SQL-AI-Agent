@@ -32,6 +32,13 @@ def get_shared_checkpointer() -> BaseCheckpointSaver:
     return get_default_checkpointer()
 
 
+def get_shared_async_checkpointer_dep() -> BaseCheckpointSaver | None:
+    """Dependency cung cấp async checkpointer dùng chung cho FastAPI (quản lý trong lifespan)."""
+    from src.agents.supervisor import get_shared_async_checkpointer
+
+    return get_shared_async_checkpointer()
+
+
 def get_duckdb_connector() -> Generator[DuckDBConnector]:
     """Cung cấp DuckDBConnector kết nối với database TPC-H (8 bảng).
 

@@ -27,6 +27,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
 from src.agents.prompts import (
+    SQL_GENERATOR_DIRECT_PROMPT,
     SQL_GENERATOR_PROMPT,
     SQL_GENERATOR_RETRY_PROMPT,
     SQL_GENERATOR_SYSTEM_PROMPT,
@@ -181,8 +182,9 @@ def _build_prompt_messages(
     schema_context: str = "",
     dialect: str = "duckdb",
     error_context: dict[str, Any] | None = None,
+    direct_mode: bool = False,
 ) -> list[Any]:
-    """Tạo danh sách tin nhắn gửi vào DeepAgent dựa trên trạng thái câu hỏi và lỗi."""
+    """Tạo danh sách tin nhắn gửi vào DeepAgent hoặc Direct Model dựa trên trạng thái câu hỏi và lỗi."""
     dialect_rules = get_dialect_rules(dialect)
     if error_context:
         failed_sql = error_context.get("failed_sql", "")
@@ -205,8 +207,11 @@ def _build_prompt_messages(
             )
         )
 
+    prompt_template = (
+        SQL_GENERATOR_DIRECT_PROMPT if direct_mode else SQL_GENERATOR_PROMPT
+    )
     return list(
-        SQL_GENERATOR_PROMPT.format_messages(
+        prompt_template.format_messages(
             question=question,
             schema_context=schema_context,
             dialect_rules=dialect_rules,
@@ -408,6 +413,7 @@ async def agenerate_sql_direct(
         schema_context=schema_context,
         dialect=dialect,
         error_context=error_context,
+        direct_mode=True,
     )
 
     if hasattr(active_llm, "with_structured_output"):

@@ -391,11 +391,90 @@ async def test_execute_task_semantic_error_exhausted_retries(sample_user_context
         assert artifact.error_message is not None
         assert "AUTOMOBILE" in artifact.error_message
 
-        # Kiểm tra audit trail được ghi nhận với status SEMANTIC_ERROR
-        mock_audit.assert_called_once()
+        # Kiểm tra audit trail được ghi nhận với status SEMANTIC_ERROR cho cả 2 lượt thử (attempt 0 và attempt 1)
+        assert mock_audit.call_count == 2
+        for call_args in mock_audit.call_args_list:
+            audit_event = call_args[0][0]
+            assert audit_event.status == "SEMANTIC_ERROR"
+            assert audit_event.session_id == sample_user_context.session_id
+            assert audit_event.user_id == sample_user_context.user_id
+            assert audit_event.question == task.description
+            assert "AUTOMOBILE" in audit_event.error_message
+
+
+@pytest.mark.asyncio
+async def test_execute_task_semantic_error_audit_trail_on_successful_retry(
+    sample_user_context,
+):
+    """Kiểm tra khi attempt 0 bị SEMANTIC_ERROR và retry attempt 1 thành công,
+    audit trail vẫn ghi nhận sự kiện SEMANTIC_ERROR của attempt 0."""
+    task = AnalysisTask(
+        task_id="task_sem_retry_ok",
+        description="Lấy khách hàng ngành AUTO",
+        status="PLANNED",
+    )
+
+    sql_fail = SQLGenerationResult(
+        sql="SELECT * FROM customer WHERE c_mktsegment = 'AUTO'",
+        dialect="duckdb",
+        explanation="Query sai danh mục",
+    )
+    pipe_fail: ControlPipelineOutput = {
+        "is_valid": True,
+        "ast_valid": True,
+        "rbac_valid": True,
+        "cost_valid": True,
+        "hitl_required": False,
+        "data": [],
+        "columns": ["c_custkey", "c_mktsegment"],
+        "row_count": 0,
+        "execution_time_ms": 4.0,
+    }
+
+    sql_success = SQLGenerationResult(
+        sql="SELECT * FROM customer WHERE c_mktsegment = 'AUTOMOBILE'",
+        dialect="duckdb",
+        explanation="Query đúng danh mục",
+    )
+    pipe_success: ControlPipelineOutput = {
+        "is_valid": True,
+        "ast_valid": True,
+        "rbac_valid": True,
+        "cost_valid": True,
+        "hitl_required": False,
+        "data": [{"c_custkey": 1, "c_mktsegment": "AUTOMOBILE"}],
+        "columns": ["c_custkey", "c_mktsegment"],
+        "row_count": 1,
+        "execution_time_ms": 8.0,
+    }
+
+    with (
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new_callable=AsyncMock,
+            side_effect=[sql_fail, sql_success],
+        ),
+        patch(
+            "src.agents.analytics.task_executor.run_control_pipeline",
+            side_effect=[pipe_fail, pipe_success],
+        ),
+        patch(
+            "src.agents.analytics.task_executor.log_audit_event",
+        ) as mock_audit,
+    ):
+        artifact = await aexecute_analysis_task(
+            task=task,
+            user_context=sample_user_context,
+            max_retries=2,
+        )
+
+        assert artifact is not None
+        assert artifact.status == "SUCCESS"
+        assert task.status == "COMPLETED"
+        assert artifact.row_count == 1
+
+        # Audit event cho attempt 0 vẫn được ghi vết chính xác dù attempt 1 thành công
+        assert mock_audit.call_count == 1
         audit_event = mock_audit.call_args[0][0]
         assert audit_event.status == "SEMANTIC_ERROR"
-        assert audit_event.session_id == sample_user_context.session_id
-        assert audit_event.user_id == sample_user_context.user_id
-        assert audit_event.question == task.description
         assert "AUTOMOBILE" in audit_event.error_message
