@@ -11,6 +11,7 @@ Thư mục này lưu trữ toàn bộ các biên bản quyết định kiến tr
 | [ADR-0001](file:///d:/Text2SQL-AI-Agent/docs/decisions/0001-hybrid-agent-architecture.md) | Lựa chọn Mô hình Hybrid (DeepAgents + LangGraph) và Chuẩn hóa trên TPC-H Benchmark | `Accepted` | 2026-09-08 | [agent-architecture-v2.md](file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v2.md) |
 | [ADR-0002](file:///d:/Text2SQL-AI-Agent/docs/decisions/0002-error-diagnostic-agent-and-modular-control-pipeline.md) | Bổ sung Node Agentic "Error Diagnostic Agent" và Mô-đun Hóa Package Control Pipeline (Kiến trúc v3.0) | `Accepted` | 2026-09-11 | [agent-architecture-v3.md](file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v3.md) |
 | [ADR-0003](file:///d:/Text2SQL-AI-Agent/docs/decisions/0003-agentic-analytics-architecture-v4.md) | Chuyển Đổi Từ Single-Query Text2SQL Sang Agentic Self-Service Analytics Engine (Kiến trúc v4.0) | `Accepted` | 2026-09-24 | [agent-architecture-v4.md](file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v4.md) |
+| [ADR-0004](0004-chat-first-self-service-mvp.md) | QueryPilot ưu tiên chat và cho người gửi tự xác nhận truy vấn nặng | `Accepted` | 2026-11-10 | [Kế hoạch triển khai](../CHAT_FIRST_IMPLEMENTATION_PLAN.md) |
 
 ---
 
