@@ -26,30 +26,30 @@ from scripts.test_components.common import (
 )
 
 COMPONENT_MODULES: dict[int, str] = {
-    1: "scripts.test_components.01_test_preflight_gatekeeper",
-    2: "scripts.test_components.02_test_schema_retriever",
-    3: "scripts.test_components.03_test_sql_generator",
-    4: "scripts.test_components.04_test_control_pipeline",
-    5: "scripts.test_components.05_test_consultation_agent",
-    6: "scripts.test_components.06_test_analytics_subgraph",
-    7: "scripts.test_components.07_test_supervisor_orchestrator",
-    8: "scripts.test_components.08_test_api_endpoints",
+    1: "scripts.test_components.01_test_api_endpoints",
+    2: "scripts.test_components.02_test_preflight_gatekeeper",
+    3: "scripts.test_components.03_test_supervisor_orchestrator",
+    4: "scripts.test_components.04_test_consultation_agent",
+    5: "scripts.test_components.05_test_analytics_subgraph",
+    6: "scripts.test_components.06_test_schema_retriever",
+    7: "scripts.test_components.07_test_sql_generator",
+    8: "scripts.test_components.08_test_control_pipeline",
 }
 
 MENU_TEXT = f"""
 {CYAN}{BOLD}======================================================================
-  AI AGENT TEXT-TO-SQL V4.0 - COMPONENT TESTING CLI MENU
+  AI AGENT TEXT-TO-SQL V4.0 - COMPONENT TESTING CLI MENU (THEO KIẾN TRÚC)
 ======================================================================{RESET}
-  {BOLD}[1]{RESET} Component 1: Pre-flight Gatekeeper (Regex Guard & LLM Clarify)
-  {BOLD}[2]{RESET} Component 2: Schema & Categorical Retriever (BFS & Literal Match)
-  {BOLD}[3]{RESET} Component 3: Task SQL Generator (DuckDB Dialect & Retry Feedback)
-  {BOLD}[4]{RESET} Component 4: Deterministic Control Pipeline (AST, RBAC, Cost, Warehouse)
-  {BOLD}[5]{RESET} Component 5: Consultation SubAgent (Catalog Q&A, 0 SQL)
-  {BOLD}[6]{RESET} Component 6: Analytics Subgraph (Multi-Query Loop & Data Hydration)
-  {BOLD}[7]{RESET} Component 7: Master Deep Agent Supervisor (Pure Orchestrator)
-  {BOLD}[8]{RESET} Component 8: Live FastAPI Endpoints & HITL Flow (Cần uvicorn)
+  {BOLD}[1]{RESET} Component 1: API Endpoints & HITL Flow (FastAPI live or in-memory)
+  {BOLD}[2]{RESET} Component 2: Pre-flight Gatekeeper (Regex Guard & LLM Clarify)
+  {BOLD}[3]{RESET} Component 3: Master Deep Agent Supervisor (Pure Orchestrator)
+  {BOLD}[4]{RESET} Component 4: Consultation SubAgent (Catalog Q&A, 0 SQL)
+  {BOLD}[5]{RESET} Component 5: Analytics Subgraph (Multi-Query Loop & Data Hydration)
+  {BOLD}[6]{RESET} Component 6: Schema & Categorical Retriever (BFS & Literal Match)
+  {BOLD}[7]{RESET} Component 7: Task SQL Generator (DuckDB Dialect & Retry Feedback)
+  {BOLD}[8]{RESET} Component 8: Deterministic Control Pipeline (AST, RBAC, Cost, Warehouse)
   ----------------------------------------------------------------------
-  {BOLD}[A]{RESET} Chạy toàn bộ Test Suite tự động (1 -> 7) & Báo cáo tổng hợp
+  {BOLD}[A]{RESET} Chạy toàn bộ Test Suite tự động (1 -> 8) & Báo cáo tổng hợp
   {BOLD}[Q]{RESET} Thoát
 {CYAN}{BOLD}======================================================================{RESET}
 """
@@ -66,7 +66,7 @@ def run_component(
     mod = importlib.import_module(mod_name)
 
     if question:
-        if comp_num == 4:
+        if comp_num == 8:
             mod.test_custom_sql(question, verbose=verbose)
         else:
             mod.test_custom_question(question, verbose=verbose)
@@ -76,11 +76,11 @@ def run_component(
 
 
 def run_all_suites(verbose: bool = False) -> None:
-    print_banner("CHẠY TOÀN BỘ TEST SUITE CÁC THÀNH PHẦN (1 -> 7)")
+    print_banner("CHẠY TOÀN BỘ TEST SUITE CÁC THÀNH PHẦN (1 -> 8)")
     results: dict[str, str] = {}
     t_start = time.perf_counter()
 
-    for i in range(1, 8):
+    for i in range(1, 9):
         print(f"\n{BOLD}>>> Khởi chạy Component {i}...{RESET}")
         try:
             failed = run_component(i, verbose=verbose)
@@ -134,7 +134,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Chạy toàn bộ test suites từ Component 1 đến 7 tự động.",
+        help="Chạy toàn bộ test suites từ Component 1 đến 8 tự động.",
     )
     parser.add_argument(
         "-c",

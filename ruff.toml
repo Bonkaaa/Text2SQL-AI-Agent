@@ -1,2 +1,7 @@
 target-version = "py311"
 line-length = 88
+
+[lint.per-file-ignores]
+"scripts/*" = ["N999", "BLE001"]
+"scripts/**/*" = ["N999", "BLE001"]
+

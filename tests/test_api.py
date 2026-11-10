@@ -8,7 +8,12 @@ Tuân thủ quy trình TDD:
 - Kiểm tra Endpoint /api/v1/audit/logs (RBAC: Admin được phép 200, Analyst bị cấm 403).
 """
 
-from unittest.mock import AsyncMock, patch
+import asyncio
+import sqlite3
+from collections.abc import Generator
+from contextlib import nullcontext
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -639,31 +644,119 @@ async def test_approve_query_unexpected_db_crash_marks_failed():
             assert "out of memory" in (saved.rejection_reason or "")
 
 
-@pytest.mark.asyncio
-async def test_lifespan_resilient_to_missing_llm_credentials():
-    """Kiểm tra lifespan khởi động thành công và cleanup sạch sẽ kể cả khi tiền khởi tạo supervisor bị lỗi do thiếu LLM credentials."""
-    from src.agents.supervisor import (
-        get_shared_async_checkpointer,
-        reset_supervisor_agent_singleton,
+@pytest.fixture
+def isolated_lifespan(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """Use a live memory saver without warehouse, application, or model I/O."""
+    import src.api.main as api
+    from src.agents import supervisor
+    from src.config import Settings
+    from src.services import llm_service
+
+    settings = Settings(
+        _env_file=None,
+        app_env="testing",
+        llm_provider="openai",
+        tier1_model="gpt-4o",
+        tier2_model="gpt-4o-mini",
+        openai_api_key=None,
+        checkpoints_db_path=":memory:",
+        duckdb_path=":memory:",
+        database_url="sqlite+aiosqlite:///:memory:",
+        enable_context_summarization=False,
+        enable_trace_logging=False,
     )
+    for module in (api, supervisor, llm_service):
+        monkeypatch.setattr(module, "get_settings", lambda: settings)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_ADMIN_KEY", raising=False)
+
+    # Lifespan normally resolves file paths; keep its saver on SQLite's memory URI.
+    memory_path = MagicMock()
+    memory_path.resolve.return_value = memory_path
+    memory_path.__str__.return_value = ":memory:"
+    monkeypatch.setattr(api, "Path", Mock(return_value=memory_path))
+    seed = Mock(return_value=Mock())
+    init_db = AsyncMock()
+    monkeypatch.setattr(api, "seed_tpch_data", seed)
+    monkeypatch.setattr(api, "init_db", init_db)
+
+    forbidden_io = Mock(
+        side_effect=AssertionError("Configured resources are forbidden")
+    )
+    for target in (
+        "src.agents.supervisor.get_default_checkpointer",
+        "src.database.session.get_engine",
+        "src.utils.tpch_seeder.seed_tpch_data",
+        "duckdb.connect",
+        "src.services.llm_service.init_chat_model",
+        "langchain_core.language_models.chat_models.BaseChatModel.invoke",
+        "langchain_core.language_models.chat_models.BaseChatModel.ainvoke",
+    ):
+        monkeypatch.setattr(target, forbidden_io)
+    sqlite_connect = sqlite3.connect
+
+    def connect_memory_only(
+        database: str, *args: Any, **kwargs: Any
+    ) -> sqlite3.Connection:
+        assert database == ":memory:", "Lifespan must not open a checkpoint file"
+        return sqlite_connect(database, *args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", connect_memory_only)
+    supervisor.reset_supervisor_agent_singleton()
+    try:
+        yield
+    finally:
+        supervisor.reset_supervisor_agent_singleton()
+        seed.assert_called_once_with(db_path=":memory:", scale_factor=0.1)
+        seed.return_value.close.assert_called_once_with()
+        init_db.assert_awaited_once_with()
+        forbidden_io.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("shutdown_error", [None, RuntimeError, asyncio.CancelledError])
+async def test_lifespan_resilient_to_missing_llm_credentials(
+    isolated_lifespan: None,
+    caplog: pytest.LogCaptureFixture,
+    shutdown_error: type[BaseException] | None,
+) -> None:
+    """Missing credentials must not abort startup or leak a saver on shutdown."""
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    from src.agents import supervisor
     from src.api.main import lifespan
 
-    reset_supervisor_agent_singleton()
-    with patch(
-        "src.api.main.get_supervisor_agent_singleton",
-        side_effect=RuntimeError("OpenAIError: Missing credentials"),
-    ):
+    config = {"configurable": {"thread_id": "lifespan-probe"}}
+    expected_exit = (
+        pytest.raises(shutdown_error, match="lifespan aborted")
+        if shutdown_error
+        else nullcontext()
+    )
+    with expected_exit:
         async with lifespan(app):
-            # Lifespan vẫn đạt tới yield và đăng ký checkpointer
-            cp = get_shared_async_checkpointer()
-            assert cp is not None
+            cp = supervisor.get_shared_async_checkpointer()
+            assert isinstance(cp, AsyncSqliteSaver)
+            assert await cp.aget_tuple(config) is None
+            assert supervisor._shared_supervisor_agent is None
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                assert (await client.get("/health")).status_code == 200
+            if shutdown_error:
+                raise shutdown_error("lifespan aborted")
 
-        # Khi thoát lifespan, checkpointer phải được dọn dẹp sạch về None (ISSUE-12)
-        assert get_shared_async_checkpointer() is None
+    assert "Missing credentials" in caplog.text
+    assert supervisor.get_shared_async_checkpointer() is None
+    assert supervisor._shared_supervisor_agent is None
+    with pytest.raises(ValueError, match="no active connection"):
+        await cp.aget_tuple(config)
 
 
-def test_supervisor_singleton_checkpointer_override_isolation():
-    """Kiểm tra caller truyền checkpointer override riêng biệt không làm ô nhiễm singleton dùng chung (ISSUE-01)."""
+def test_supervisor_singleton_checkpointer_override_isolation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A private saver must not replace the offline application graph."""
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
     from langgraph.checkpoint.memory import MemorySaver
 
     from src.agents.supervisor import (
@@ -672,23 +765,37 @@ def test_supervisor_singleton_checkpointer_override_isolation():
         set_shared_async_checkpointer,
     )
 
+    forbidden_io = Mock(
+        side_effect=AssertionError("Configured resources are forbidden")
+    )
+    for target in (
+        "sqlite3.connect",
+        "duckdb.connect",
+        "src.agents.supervisor.get_default_checkpointer",
+        "src.database.session.get_engine",
+        "src.services.llm_service.init_chat_model",
+    ):
+        monkeypatch.setattr(target, forbidden_io)
+    monkeypatch.setattr(
+        "src.agents.supervisor.get_chat_model",
+        Mock(return_value=FakeListChatModel(responses=["offline"])),
+    )
     reset_supervisor_agent_singleton()
     shared_saver = MemorySaver()
     override_saver = MemorySaver()
 
-    # 1. Đăng ký shared saver
-    set_shared_async_checkpointer(shared_saver)
-    default_graph = get_supervisor_agent_singleton()
-    assert getattr(default_graph, "checkpointer", None) is shared_saver
+    try:
+        set_shared_async_checkpointer(shared_saver)
+        default_graph = get_supervisor_agent_singleton()
+        assert default_graph.checkpointer is shared_saver
 
-    # 2. Caller truyền override saver riêng
-    override_graph = get_supervisor_agent_singleton(checkpointer=override_saver)
-    assert getattr(override_graph, "checkpointer", None) is override_saver
-    assert override_graph is not default_graph
+        override_graph = get_supervisor_agent_singleton(checkpointer=override_saver)
+        assert override_graph.checkpointer is override_saver
+        assert override_graph is not default_graph
 
-    # 3. Request tiếp theo gọi mặc định phải tiếp tục nhận default_graph với shared_saver, KHÔNG bị ô nhiễm bởi override_saver
-    later_default_graph = get_supervisor_agent_singleton()
-    assert getattr(later_default_graph, "checkpointer", None) is shared_saver
-    assert later_default_graph is default_graph
-
-    reset_supervisor_agent_singleton()
+        later_default_graph = get_supervisor_agent_singleton()
+        assert later_default_graph.checkpointer is shared_saver
+        assert later_default_graph is default_graph
+    finally:
+        reset_supervisor_agent_singleton()
+        forbidden_io.assert_not_called()

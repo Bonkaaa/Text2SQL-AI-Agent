@@ -7,6 +7,9 @@ Kiểm tra:
 """
 
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from importlib import import_module
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -538,3 +541,196 @@ async def test_benchmark_runner_mock_mode_and_provenance(tmp_path: Path):
     )
     assert "TPC-H" not in summary_custom.database
     assert "custom_products" in summary_custom.database
+
+
+@pytest.mark.parametrize("failure", ["none", "interrupt", "request", "shutdown"])
+def test_component8_fallback_suite_lifecycle(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: str,
+) -> None:
+    import httpx
+    from fastapi import FastAPI
+    from starlette.testclient import TestClient
+
+    from src.api import main as api_main
+
+    cli = import_module("scripts.test_components.01_test_api_endpoints")
+    events: list[str] = []
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        events.append("startup")
+        try:
+            yield
+        finally:
+            events.append("shutdown")
+            if failure == "shutdown":
+                raise RuntimeError("offline shutdown failure")
+
+    app = FastAPI(lifespan=lifespan)
+    client = TestClient(app)
+
+    def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+        if failure == "interrupt":
+            raise KeyboardInterrupt("offline interrupt")
+        if failure == "request":
+            raise RuntimeError("offline request failure")
+        if json["question"] == "DROP TABLE customer":
+            return httpx.Response(
+                200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+            )
+        return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+
+    monkeypatch.setattr(api_main, "app", app)
+    monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
+    monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+    monkeypatch.setattr(
+        client,
+        "get",
+        MagicMock(
+            return_value=httpx.Response(
+                200, json={"status": "healthy", "total_queries": 0}
+            )
+        ),
+    )
+    monkeypatch.setattr(client, "post", post)
+
+    try:
+        if failure == "interrupt":
+            with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                cli.run_automated_suite()
+        elif failure == "shutdown":
+            with pytest.raises(RuntimeError, match="offline shutdown failure"):
+                cli.run_automated_suite()
+            assert "5/5" not in capsys.readouterr().out
+        else:
+            assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+        assert events == ["startup", "shutdown"]
+        assert client.portal is None
+        assert client.task.done()
+    finally:
+        # Also clean up when a regression leaves the manually entered client open.
+        if client.portal is not None:
+            client.__exit__(None, None, None)
+        client.close()
+
+
+@pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+def test_component8_live_suite_closes_client(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: str,
+) -> None:
+    import httpx
+
+    cli = import_module("scripts.test_components.01_test_api_endpoints")
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"status": "healthy"})
+        if request.url.path.endswith("/metrics"):
+            return httpx.Response(200, json={"total_queries": 0})
+        if failure == "interrupt":
+            raise KeyboardInterrupt("offline interrupt")
+        if failure == "request":
+            raise httpx.ConnectError("offline request failure", request=request)
+        if json.loads(request.content)["question"] == "DROP TABLE customer":
+            return httpx.Response(
+                200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+            )
+        return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+
+    transport = httpx.MockTransport(respond)
+    client = httpx.Client(
+        base_url="http://offline", transport=transport, trust_env=False
+    )
+    monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+    monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+    if failure == "close":
+        monkeypatch.setattr(
+            transport,
+            "close",
+            MagicMock(side_effect=RuntimeError("offline close failure")),
+        )
+
+    try:
+        if failure == "interrupt":
+            with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                cli.run_automated_suite()
+        elif failure == "close":
+            with pytest.raises(RuntimeError, match="offline close failure"):
+                cli.run_automated_suite()
+            assert "5/5" not in capsys.readouterr().out
+        else:
+            assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+        assert client.is_closed
+    finally:
+        client.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("customer_count", [1, 15, 150, 750])
+async def test_benchmark_small_sf_provenance(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    customer_count: int,
+) -> None:
+    import duckdb
+
+    from evals import benchmark_runner
+
+    db_file = tmp_path / "small.duckdb"
+    with duckdb.connect(
+        str(db_file),
+        config={
+            "autoinstall_known_extensions": False,
+            "autoload_known_extensions": False,
+        },
+    ) as con:
+        for table in (
+            "customer",
+            "lineitem",
+            "orders",
+            "part",
+            "partsupp",
+            "supplier",
+            "nation",
+            "region",
+        ):
+            rows = customer_count if table == "customer" else 0
+            con.execute(f"CREATE VIEW {table} AS SELECT * FROM range({rows})")
+
+    dataset = tmp_path / "scalar.json"
+    dataset.write_text(
+        json.dumps(
+            [
+                {
+                    "id": "small",
+                    "question": "Count test customers",
+                    "ground_truth_sql": "SELECT count(*) FROM customer",
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    agent = AsyncMock(
+        side_effect=AssertionError("mock benchmark must not call a model")
+    )
+    monkeypatch.setattr(benchmark_runner, "arun_supervisor", agent)
+    output = tmp_path / "report.json"
+    summary = await benchmark_runner.run_benchmark(
+        dataset_path=str(dataset),
+        output_path=str(output),
+        db_path=str(db_file),
+        mock=True,
+    )
+
+    inferred_sf = float(summary.database.split("SF~", 1)[1].split(" ", 1)[0])
+    assert inferred_sf > 0
+    assert inferred_sf == pytest.approx(customer_count / 150_000, rel=1e-5, abs=0)
+    assert summary.valid_sql_count == summary.execution_match_count == 1
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["database"] == summary.database
+    assert report["benchmark_mode"] == "baseline_ground_truth_verification"
+    agent.assert_not_awaited()

@@ -234,7 +234,7 @@ def detect_database_provenance(con: duckdb.DuckDBPyConnection, db_path: str) -> 
                     sf_label = "SF=1.0"
                 elif cust_count > 0:
                     sf_est = cust_count / 150000.0
-                    sf_label = f"SF~{sf_est:.2f}"
+                    sf_label = f"SF~{sf_est:.6g}"
                 else:
                     sf_label = "SF=unknown"
             except Exception:  # noqa: BLE001

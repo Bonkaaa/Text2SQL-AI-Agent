@@ -259,15 +259,15 @@ Hệ thống đã chuẩn hóa bộ kiểm thử 8 thành phần trọng yếu:
 ```powershell
 python scripts/test_components/run_all.py
 ```
-Bộ script sẽ kiểm tra lần lượt:
-1. `01_test_preflight_gatekeeper.py`: Kiểm duyệt an toàn Tier 1 Regex và Guardrails.
-2. `02_test_schema_retriever.py`: Vector search và truy xuất ngữ cảnh 8 bảng TPC-H.
-3. `03_test_sql_generator.py`: Sinh truy vấn SQL chuẩn DuckDB TPC-H.
-4. `04_test_control_pipeline.py`: AST parser (`sqlglot`), RBAC masking và Cost Guard.
-5. `05_test_consultation_agent.py`: Tư vấn và làm rõ yêu cầu mơ hồ.
-6. `06_test_analytics_subgraph.py`: Đồ thị phân tích dữ liệu tự trị.
-7. `07_test_supervisor_orchestrator.py`: Điều phối tổng thể tác nhân DeepAgents.
-8. `08_test_api_endpoints.py`: Các API endpoints FastAPI.
+Bộ script sẽ kiểm tra lần lượt theo kiến trúc Agent:
+1. `01_test_api_endpoints.py`: Cổng giao tiếp & các API endpoints FastAPI (kèm chế độ In-Memory TestClient).
+2. `02_test_preflight_gatekeeper.py`: Vành đai phòng vệ cửa vào (Tier 1 Regex Guard & Tier 2 LLM Clarification).
+3. `03_test_supervisor_orchestrator.py`: Điều phối tổng thể Master Deep Agent Supervisor (TodoList & Memory).
+4. `04_test_consultation_agent.py`: Nhánh tác tử tư vấn metadata, schema từ điển và xã giao (0 SQL).
+5. `05_test_analytics_subgraph.py`: Nhánh đồ thị phân tích dữ liệu đa nhiệm tự trị LangGraph (Planning & Hydration).
+6. `06_test_schema_retriever.py`: Cắt tỉa lược đồ 8 bảng TPC-H, BFS Bridge Tables và đối soát literal.
+7. `07_test_sql_generator.py`: Tác tử sinh truy vấn SQL chuẩn DuckDB TPC-H và tự sửa lỗi khi có feedback.
+8. `08_test_control_pipeline.py`: Vành đai kiểm duyệt tất định (AST sqlglot, RBAC PII Masking, Cost Guard, Warehouse DuckDB).
 
 ### 9.2. Chạy toàn bộ Unit Tests với Pytest
 ```powershell

@@ -112,7 +112,7 @@ def test_single_model(
         result["status"] = "SUCCESS"
         result["message"] = clean_content
 
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         error_type = type(exc).__name__
         error_msg = str(exc)
         print(f"[-] THẤT BẠI [{error_type}]: {error_msg}")

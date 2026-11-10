@@ -1,4 +1,4 @@
-"""Component 6 Test: Analytics LangGraph Subgraph (v4.0 Multi-Query Loop & Data Hydration).
+"""Component 5 Test: Analytics LangGraph Subgraph (v4.0 Multi-Query Loop & Data Hydration).
 Target: src/agents/analytics/graph.py
 """
 
@@ -15,12 +15,14 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.test_components.common import (
+    ComponentTestTracer,
     check_prerequisites,
     create_base_parser,
     print_banner,
     print_fail,
     print_pass,
     print_section,
+    print_trace_saved,
     run_interactive_loop,
 )
 from src.agents.analytics import (
@@ -34,6 +36,7 @@ from src.models.rbac import UserContext, UserRole
 
 async def _run_custom_question_async(question: str, verbose: bool = False):
     print_section(f"Đang chạy Analytics Subgraph cho câu hỏi: '{question}'")
+    tracer = ComponentTestTracer(__file__)
     graph = build_analytics_graph()
     user_ctx = UserContext(
         user_id="cli_analyst",
@@ -84,16 +87,32 @@ async def _run_custom_question_async(question: str, verbose: bool = False):
     if verbose and pkg:
         print(f"\nRaw ResponsePackage:\n{pkg.model_dump_json(indent=2)}")
 
+    tracer.record(
+        tc_id="CUSTOM",
+        desc=f"Analytics Subgraph: '{question}'",
+        status="PASS",
+        input_data={"question": question},
+        output_data={
+            "plan": plan.model_dump() if plan else None,
+            "artifacts_count": len(artifacts),
+            "artifacts": [a.model_dump() for a in artifacts],
+            "response_package": pkg.model_dump() if pkg else None,
+        },
+        elapsed_ms=elapsed_ms,
+    )
+    print_trace_saved(tracer.export())
+
 
 def test_custom_question(question: str, verbose: bool = False) -> None:
     asyncio.run(_run_custom_question_async(question, verbose=verbose))
 
 
 async def _run_automated_suite_async(verbose: bool = False) -> int:
-    print_banner("COMPONENT 6: ANALYTICS LANGGRAPH SUBGRAPH SUITE")
+    print_banner("COMPONENT 5: ANALYTICS LANGGRAPH SUBGRAPH SUITE")
     if not check_prerequisites(require_db=True):
         return 1
 
+    tracer = ComponentTestTracer(__file__)
     failed = 0
     user_ctx = UserContext(
         user_id="test_runner",
@@ -101,23 +120,44 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
         role=UserRole.ADMIN,
     )
 
-    # TC6.1: Analysis Planner Node (Pydantic DAG)
+    # TC5.1: Analysis Planner Node (Pydantic DAG)
     t0 = time.perf_counter()
     q1 = "Đánh giá doanh thu khu vực Châu Á năm 1995 và xác định top 3 nhà cung cấp có doanh số cao nhất"
+    plan = None
+    artifact = None
     try:
         plan = await generate_analysis_plan(q1)
         assert plan.goal and len(plan.tasks) >= 1
         assert len(plan.tasks) <= 3, "Vượt ngân sách task (<= 3)!"
+        elapsed = (time.perf_counter() - t0) * 1000
         print_pass(
-            "TC6.1",
+            "TC5.1",
             f"Analysis Planner Node -> Sinh {len(plan.tasks)} tasks cho goal: '{plan.goal[:50]}...'",
-            (time.perf_counter() - t0) * 1000,
+            elapsed,
+        )
+        tracer.record(
+            tc_id="TC5.1",
+            desc=f"Analysis Planner: '{q1[:40]}...'",
+            status="PASS",
+            input_data={"question": q1},
+            output_data=plan,
+            elapsed_ms=elapsed,
         )
     except Exception as e:
         failed += 1
-        print_fail("TC6.1", "Analysis Planner Node", e)
+        elapsed = (time.perf_counter() - t0) * 1000
+        print_fail("TC5.1", "Analysis Planner Node", e, elapsed)
+        tracer.record(
+            tc_id="TC5.1",
+            desc="Analysis Planner Node",
+            status="FAIL",
+            input_data={"question": q1},
+            output_data=None,
+            elapsed_ms=elapsed,
+            error=e,
+        )
 
-    # TC6.2: Single Task Execution through Pipeline
+    # TC5.2: Single Task Execution through Pipeline
     t0 = time.perf_counter()
     try:
         if plan and plan.tasks:
@@ -125,39 +165,78 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
             artifact = await aexecute_analysis_task(sample_task, user_context=user_ctx)
             assert artifact.status == "SUCCESS"
             assert artifact.row_count >= 0
+            elapsed = (time.perf_counter() - t0) * 1000
             print_pass(
-                "TC6.2",
+                "TC5.2",
                 f"Task Executor Node -> Chạy thành công Task {sample_task.task_id} ({artifact.row_count} rows)",
-                (time.perf_counter() - t0) * 1000,
+                elapsed,
+            )
+            tracer.record(
+                tc_id="TC5.2",
+                desc=f"Task Executor: Task {sample_task.task_id}",
+                status="PASS",
+                input_data={"task": sample_task.model_dump()},
+                output_data=artifact,
+                elapsed_ms=elapsed,
             )
         else:
             raise RuntimeError("Thiếu task để test!")
     except Exception as e:
         failed += 1
-        print_fail("TC6.2", "Task Executor Node", e)
+        elapsed = (time.perf_counter() - t0) * 1000
+        print_fail("TC5.2", "Task Executor Node", e, elapsed)
+        tracer.record(
+            tc_id="TC5.2",
+            desc="Task Executor Node",
+            status="FAIL",
+            input_data=None,
+            output_data=None,
+            elapsed_ms=elapsed,
+            error=e,
+        )
 
-    # TC6.3: Response Synthesizer (One-Shot Spec + Data Hydration)
+    # TC5.3: Response Synthesizer (One-Shot Spec + Data Hydration)
     t0 = time.perf_counter()
     try:
         synth = ResponseSynthesizer()
         pkg = await synth.asynthesize(question=q1, plan=plan, artifacts=[artifact])
         assert pkg.direct_answer and len(pkg.artifacts) > 0
+        elapsed = (time.perf_counter() - t0) * 1000
         print_pass(
-            "TC6.3",
+            "TC5.3",
             f"Response Synthesizer -> Hydrate thành công {len(pkg.artifacts)} typed artifacts (0% regex)",
-            (time.perf_counter() - t0) * 1000,
+            elapsed,
+        )
+        tracer.record(
+            tc_id="TC5.3",
+            desc="Response Synthesizer Node",
+            status="PASS",
+            input_data={"question": q1, "artifacts_count": 1},
+            output_data=pkg,
+            elapsed_ms=elapsed,
         )
     except Exception as e:
         failed += 1
-        print_fail("TC6.3", "Response Synthesizer", e)
+        elapsed = (time.perf_counter() - t0) * 1000
+        print_fail("TC5.3", "Response Synthesizer", e, elapsed)
+        tracer.record(
+            tc_id="TC5.3",
+            desc="Response Synthesizer Node",
+            status="FAIL",
+            input_data={"question": q1},
+            output_data=None,
+            elapsed_ms=elapsed,
+            error=e,
+        )
 
-    # TC6.4: Full End-to-End Analytics Graph
+    # TC5.4: Full End-to-End Analytics Graph
     t0 = time.perf_counter()
+    q_e2e = "Thống kê số lượng đơn hàng theo từng năm"
     try:
         graph = build_analytics_graph()
         full_res = await graph.ainvoke(
             {
-                "question": "Thống kê số lượng đơn hàng theo từng năm",
+                "question": q_e2e,
                 "user_context": user_ctx,
                 "session_id": "test_e2e_sess",
                 "artifacts": [],
@@ -165,16 +244,39 @@ async def _run_automated_suite_async(verbose: bool = False) -> int:
         )
         assert len(full_res.get("artifacts", [])) > 0
         assert full_res.get("response_package") is not None
+        elapsed = (time.perf_counter() - t0) * 1000
         print_pass(
-            "TC6.4",
+            "TC5.4",
             "Full Analytics Graph -> Hoàn thành toàn trình chu trình đa nhiệm qua LangGraph",
-            (time.perf_counter() - t0) * 1000,
+            elapsed,
+        )
+        tracer.record(
+            tc_id="TC5.4",
+            desc="Full Analytics Graph E2E",
+            status="PASS",
+            input_data={"question": q_e2e},
+            output_data={
+                "artifacts_count": len(full_res.get("artifacts", [])),
+                "response_package": full_res.get("response_package"),
+            },
+            elapsed_ms=elapsed,
         )
     except Exception as e:
         failed += 1
-        print_fail("TC6.4", "Full Analytics Graph", e)
+        elapsed = (time.perf_counter() - t0) * 1000
+        print_fail("TC5.4", "Full Analytics Graph", e, elapsed)
+        tracer.record(
+            tc_id="TC5.4",
+            desc="Full Analytics Graph E2E",
+            status="FAIL",
+            input_data={"question": q_e2e},
+            output_data=None,
+            elapsed_ms=elapsed,
+            error=e,
+        )
 
-    print(f"\nKết quả Component 6: {4 - failed}/4 ca kiểm thử ĐẠT.")
+    print(f"\nKết quả Component 5: {4 - failed}/4 ca kiểm thử ĐẠT.")
+    print_trace_saved(tracer.export())
     return failed
 
 
@@ -184,7 +286,7 @@ def run_automated_suite(verbose: bool = False) -> int:
 
 if __name__ == "__main__":
     parser = create_base_parser(
-        "Kiểm thử Component 6: Analytics LangGraph Subgraph (Planner, Evidence, Hydration)"
+        "Kiểm thử Component 5: Analytics LangGraph Subgraph (Planner, Evidence, Hydration)"
     )
     args = parser.parse_args()
 

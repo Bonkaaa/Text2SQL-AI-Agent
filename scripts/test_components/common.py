@@ -5,9 +5,11 @@ Pure standard library: ANSI formatting, CLI parser helpers, and environment veri
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,7 @@ GREEN = "\033[92m"
 RED = "\033[91m"
 YELLOW = "\033[93m"
 CYAN = "\033[96m"
+MAGENTA = "\033[95m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
@@ -141,3 +144,125 @@ def run_interactive_loop(
         except (KeyboardInterrupt, EOFError):
             print("\nĐã ngắt tương tác.")
             break
+
+
+def safe_serialize(obj: Any) -> Any:
+    """Chuyển đổi an toàn Pydantic BaseModel, Dataclass, Enum, datetime sang JSON primitives."""
+    if obj is None:
+        return None
+    if hasattr(obj, "model_dump") and callable(obj.model_dump):
+        try:
+            return obj.model_dump(mode="json")
+        except (TypeError, ValueError, AttributeError):
+            pass
+    if hasattr(obj, "__dataclass_fields__"):
+        import dataclasses
+
+        return {
+            f.name: safe_serialize(getattr(obj, f.name))
+            for f in dataclasses.fields(obj)
+        }
+    if hasattr(obj, "isoformat") and callable(obj.isoformat):
+        return obj.isoformat()
+    if isinstance(obj, (int, float, bool, str)):
+        return obj
+    if isinstance(obj, (list, tuple, set)):
+        return [safe_serialize(x) for x in obj]
+    if isinstance(obj, dict):
+        return {str(k): safe_serialize(v) for k, v in obj.items()}
+    if hasattr(obj, "value"):
+        return safe_serialize(obj.value)
+    return str(obj)
+
+
+class ComponentTestTracer:
+    """Quản lý lưu vết kiểm thử và xuất toàn bộ Structured Output ra JSON.
+
+    Tự động ghi hai tệp trong outputs/test_traces/:
+    1. {script_stem}_{timestamp}.json: Lưu vết lịch sử theo mốc thời gian.
+    2. {script_stem}_latest.json: Tệp cố định luôn trỏ tới kết quả lần chạy mới nhất.
+    """
+
+    def __init__(
+        self,
+        script_file_or_name: str,
+        base_dir: Path | str | None = None,
+    ) -> None:
+        self.script_name = Path(script_file_or_name).stem
+        self.base_dir = Path(base_dir or (REPO_ROOT / "outputs" / "test_traces"))
+        self.records: list[dict[str, Any]] = []
+        self.start_time = datetime.now(UTC)
+
+    def record(
+        self,
+        tc_id: str,
+        desc: str,
+        status: str,  # "PASS" | "FAIL" | "INFO"
+        input_data: Any = None,
+        output_data: Any = None,
+        elapsed_ms: float = 0.0,
+        error: Any = None,
+    ) -> None:
+        """Ghi nhận kết quả của một test case."""
+        self.records.append(
+            {
+                "tc_id": tc_id,
+                "description": desc,
+                "status": status,
+                "elapsed_ms": round(elapsed_ms, 2),
+                "input": safe_serialize(input_data),
+                "structured_output": safe_serialize(output_data),
+                "error": str(error) if error is not None else None,
+            }
+        )
+
+    def export(self) -> Path | None:
+        """Xuất toàn bộ records ra JSON file (Fail-Safe, không crash nếu lỗi disk I/O)."""
+        if not self.records:
+            return None
+        try:
+            self.base_dir.mkdir(parents=True, exist_ok=True)
+            timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+
+            passed = sum(1 for r in self.records if r["status"] == "PASS")
+            failed = sum(1 for r in self.records if r["status"] == "FAIL")
+            total_ms = sum(r["elapsed_ms"] for r in self.records)
+
+            payload = {
+                "script": self.script_name,
+                "run_timestamp": self.start_time.isoformat(),
+                "exported_at": datetime.now(UTC).isoformat(),
+                "summary": {
+                    "total": len(self.records),
+                    "passed": passed,
+                    "failed": failed,
+                    "total_elapsed_ms": round(total_ms, 2),
+                },
+                "test_cases": self.records,
+            }
+            json_text = json.dumps(
+                payload, indent=2, ensure_ascii=False, default=str
+            )
+
+            # 1. Historical timestamp file
+            ts_file = self.base_dir / f"{self.script_name}_{timestamp}.json"
+            ts_file.write_text(json_text, encoding="utf-8")
+
+            # 2. Latest file (for immediate IDE inspection)
+            latest_file = self.base_dir / f"{self.script_name}_latest.json"
+            latest_file.write_text(json_text, encoding="utf-8")
+
+            return latest_file
+        except Exception as exc:
+            print_warn("TRACE", f"Không thể ghi file trace: {exc}")
+            return None
+
+
+def print_trace_saved(trace_path: Path | None) -> None:
+    """In thông báo đường dẫn file trace nổi bật trên CLI."""
+    if trace_path:
+        print(
+            f"\n{MAGENTA}{BOLD}[TRACE]{RESET} {CYAN}Chi tiết Structured Output đã được lưu tại:{RESET}"
+        )
+        print(f"        {BOLD}{trace_path.resolve()}{RESET}\n")
+
