@@ -9,6 +9,7 @@ Bao gồm:
 
 import sqlite3
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -178,8 +179,14 @@ async def test_conversation_ownership_isolation():
 
 
 @pytest.mark.asyncio
-async def test_auto_record_query_to_conversation():
+async def test_auto_record_query_to_conversation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Kiểm tra luồng gọi /api/v1/query/ask tự động lưu Conversation và Messages vào database."""
+    monkeypatch.setattr(
+        "src.api.routes.query.arun_supervisor",
+        AsyncMock(return_value={"status": "COMPLETED", "final_answer": "Kết quả thử."}),
+    )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         user_id = f"analyst_{uuid.uuid4().hex[:6]}"
