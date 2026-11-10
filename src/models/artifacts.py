@@ -227,6 +227,18 @@ class AnalyticsResult(BaseModel):
 class EvidenceEvaluation(BaseModel):
     """Mô hình Pydantic đánh giá tính đầy đủ của dữ liệu/bằng chứng thu thập."""
 
+    stop_reason: (
+        Literal[
+            "CONTINUE",
+            "ENOUGH_EVIDENCE",
+            "BUDGET_EXHAUSTED",
+            "NO_SUCCESSFUL_QUERIES",
+            "EVALUATION_ERROR",
+            "NO_NEXT_TASK",
+        ]
+        | None
+    ) = None
+    missing_information: list[str] = Field(default_factory=list)
     has_enough_evidence: bool = Field(
         ...,
         description="True nếu đã có đủ dữ liệu/bằng chứng để tổng hợp câu trả lời; False nếu cần truy vấn thêm.",
@@ -485,6 +497,7 @@ class SynthesisDecision(BaseModel):
 class ResponsePackage(BaseModel):
     """Gói phản hồi linh hoạt hoàn chỉnh xuất xưởng về API và Frontend Next.js."""
 
+    status: Literal["COMPLETED", "PARTIAL", "FAILED"] = "COMPLETED"
     session_id: str = Field(description="Mã phiên làm việc (thread_id)")
     direct_answer: str = Field(description="Câu trả lời chính trực diện")
     detailed_insight: list[str] = Field(

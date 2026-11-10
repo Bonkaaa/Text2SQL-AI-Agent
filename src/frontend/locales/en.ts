@@ -1,4 +1,5 @@
 export const en = {
+  "workspace.partialResult": "Partial result",
   // Navigation & Layout
   "nav.workspace": "Workspace",
   "nav.dashboard": "Dashboard",

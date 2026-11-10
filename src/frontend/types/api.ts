@@ -86,6 +86,7 @@ export type ArtifactItem =
   | FileArtifact;
 
 export interface ResponsePackage {
+  status?: "COMPLETED" | "PARTIAL" | "FAILED";
   session_id: string;
   direct_answer: string;
   detailed_insight?: string[];
@@ -123,6 +124,7 @@ export interface QueryResponse {
   session_id: string;
   status:
     | "COMPLETED"
+    | "PARTIAL"
     | "SUCCESS"
     | "CLARIFICATION_REQUIRED"
     | "SECURITY_BLOCKED"

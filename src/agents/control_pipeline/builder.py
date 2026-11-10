@@ -79,8 +79,10 @@ def build_control_pipeline_graph(
     # Nhánh kết thúc: Sau khi ghi log Audit -> END
     builder.add_edge("audit", END)
 
-    # 3. Compile thành Runnable Graph
-    return builder.compile(checkpointer=checkpointer)
+    # 3. Compile thành Runnable Graph (checkpointer=False để cách ly khỏi parent sync SqliteSaver)
+    return builder.compile(
+        checkpointer=checkpointer if checkpointer is not None else False
+    )
 
 
 _shared_control_pipeline_graph: CompiledStateGraph | None = None

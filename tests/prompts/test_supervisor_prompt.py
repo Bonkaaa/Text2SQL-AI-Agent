@@ -27,7 +27,6 @@ def test_supervisor_prompt_structure_and_reexport():
     assert "response-synthesizer" in prompt_lower
 
     # 3. Kiểm tra quy trình và công cụ cốt lõi
-    assert "write_todos" in prompt_lower
     assert "task(" in prompt_lower
     assert "clarification" in prompt_lower
     assert "3 lần" in prompt_lower or "self-correction" in prompt_lower

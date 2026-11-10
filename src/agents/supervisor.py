@@ -3,7 +3,7 @@
 Kiến trúc lai (Hybrid Architecture) kết hợp:
 1. Tầng suy luận (Reasoning Layer - DeepAgents Framework):
    - create_deep_agent từ thư viện deepagents chuẩn LangChain.
-   - Hoạch định kế hoạch động với TodoListMiddleware (công cụ write_todos).
+   - Pure Orchestration: Ủy quyền trực tiếp cho SubAgents chuyên trách qua công cụ task.
    - Domain Knowledge thông qua Skills:
      * skills/analytics-orchestrator: Chuẩn hóa SOP điều phối, phân luồng Pure Orchestrator.
      * skills/tpch-analytics: Từ điển dữ liệu TPC-H 8 bảng, dbt metrics, categorical mappings, Supply Chain schema.
@@ -37,7 +37,6 @@ from langchain.agents.middleware import (
     AgentMiddleware,
     ModelCallLimitMiddleware,
     SummarizationMiddleware,
-    TodoListMiddleware,
     ToolCallLimitMiddleware,
 )
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -136,6 +135,7 @@ from src.models.rbac import UserContext, UserRole
 from src.models.state import ClarificationResult
 from src.services import get_chat_model
 from src.utils.session_context import (
+    clear_session_analytics,
     get_session_analytics,
     set_current_session_id,
 )
@@ -235,7 +235,7 @@ def create_text2sql_supervisor(
 
     Thiết lập toàn diện:
     - Model: Tier 1 Reasoning Model (OpenAI gpt-4o / Google gemini-2.5-pro / Anthropic sonnet-3-5).
-    - Planning Middleware: Luôn gắn TodoListMiddleware cung cấp công cụ `write_todos`.
+    - Pure Orchestrator: Ủy quyền trực tiếp qua công cụ `task` mà không cần vòng lặp TodoList thừa thãi.
     - Subagents: 4 Subagents chuyên biệt giao tiếp qua công cụ `task`.
     - Skills: Nạp tri thức miền TPC-DS và quy chuẩn điều phối Orchestrator.
     - Operating Memory: Nạp cẩm nang quy ước kỹ thuật AGENTS.md.
@@ -273,9 +273,8 @@ def create_text2sql_supervisor(
             resolved_llm if resolved_llm is not None else settings.tier1_model
         )
 
-    # 2. Xác định Middleware Stack (Bắt buộc có TodoList, ToolCallLimit, ModelCallLimit)
+    # 2. Xác định Middleware Stack (ToolCallLimit, ModelCallLimit)
     active_middleware: list[AgentMiddleware[Any, Any, Any]] = [
-        TodoListMiddleware(),
         ToolCallLimitMiddleware(
             run_limit=settings.supervisor_tool_call_limit,
             thread_limit=settings.supervisor_tool_call_thread_limit,
@@ -307,7 +306,6 @@ def create_text2sql_supervisor(
             if not isinstance(
                 m,
                 (
-                    TodoListMiddleware,
                     ToolCallLimitMiddleware,
                     ModelCallLimitMiddleware,
                     SummarizationMiddleware,
@@ -335,7 +333,7 @@ def create_text2sql_supervisor(
     active_backend = backend or StateBackend()
     active_checkpointer = checkpointer or get_default_checkpointer()
 
-    # 6. Xác định Tools (Pure Orchestrator: Mặc định không ôm công cụ nghiệp vụ, chỉ có write_todos và task)
+    # 6. Xác định Tools (Pure Orchestrator: Mặc định không ôm công cụ nghiệp vụ, ủy quyền qua task)
     active_tools = list(tools) if tools is not None else []
 
     # 7. Tạo Deep Agent qua harness chính thức
@@ -506,6 +504,7 @@ def run_supervisor(
     active_thread_id = thread_id or active_session_id
     active_tracer = tracer or SessionTracer(session_id=active_session_id)
     set_current_session_id(active_session_id)
+    clear_session_analytics(active_session_id)
 
     logger.info(
         f"Khởi chạy Deep Agent Supervisor cho session: {active_session_id}, user: {active_user_context.user_id}"
@@ -714,11 +713,24 @@ def run_supervisor(
                 "tracer": active_tracer,
             }
 
-        active_tracer.log_summary(status="COMPLETED", question=question)
         analytics_res = get_session_analytics(active_session_id) or {}
+        package = analytics_res.get("response_package") or output_state.get(
+            "response_package"
+        )
+        if package:
+            package_data = (
+                package if isinstance(package, dict) else package.model_dump()
+            )
+            status = package_data.get("status", "COMPLETED")
+            final_answer = package_data.get("direct_answer") or final_answer
+        else:
+            status = analytics_res.get(
+                "status", output_state.get("status", "COMPLETED")
+            )
+        active_tracer.log_summary(status=status, question=question)
 
         return {
-            "status": "COMPLETED",
+            "status": status,
             "question": question,
             "session_id": active_session_id,
             "is_ambiguous": False,
@@ -726,8 +738,7 @@ def run_supervisor(
             "final_answer": final_answer,
             "files": files,
             "tracer": active_tracer,
-            "response_package": output_state.get("response_package")
-            or analytics_res.get("response_package"),
+            "response_package": package,
             "output_artifacts": output_state.get("output_artifacts")
             or analytics_res.get("output_artifacts"),
             "artifacts": output_state.get("artifacts")
@@ -784,6 +795,7 @@ async def arun_supervisor(
     active_thread_id = thread_id or active_session_id
     active_tracer = tracer or SessionTracer(session_id=active_session_id)
     set_current_session_id(active_session_id)
+    clear_session_analytics(active_session_id)
 
     logger.info(
         f"[Async] Khởi chạy Deep Agent Supervisor cho session: {active_session_id}"
@@ -1028,11 +1040,24 @@ async def arun_supervisor(
                 "tracer": active_tracer,
             }
 
-        active_tracer.log_summary(status="COMPLETED", question=question)
         analytics_res = get_session_analytics(active_session_id) or {}
+        package = analytics_res.get("response_package") or output_state.get(
+            "response_package"
+        )
+        if package:
+            package_data = (
+                package if isinstance(package, dict) else package.model_dump()
+            )
+            status = package_data.get("status", "COMPLETED")
+            final_answer = package_data.get("direct_answer") or final_answer
+        else:
+            status = analytics_res.get(
+                "status", output_state.get("status", "COMPLETED")
+            )
+        active_tracer.log_summary(status=status, question=question)
 
         return {
-            "status": "COMPLETED",
+            "status": status,
             "question": question,
             "session_id": active_session_id,
             "is_ambiguous": False,
@@ -1040,8 +1065,7 @@ async def arun_supervisor(
             "final_answer": final_answer,
             "files": files,
             "tracer": active_tracer,
-            "response_package": output_state.get("response_package")
-            or analytics_res.get("response_package"),
+            "response_package": package,
             "output_artifacts": output_state.get("output_artifacts")
             or analytics_res.get("output_artifacts"),
             "artifacts": output_state.get("artifacts")

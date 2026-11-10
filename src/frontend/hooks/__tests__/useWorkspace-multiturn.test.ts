@@ -12,7 +12,7 @@ describe("useWorkspace Multi-turn Hydration & Management", () => {
   it("should load conversation and hydrate messages and currentResponse from metadata_json", async () => {
     const mockQueryResponse: QueryResponse = {
       session_id: "conv_100",
-      status: "COMPLETED",
+      status: "PARTIAL",
       question: "Doanh thu kenh store 2003",
       final_answer: "Doanh thu dat 120 ty VND.",
       sql: "SELECT SUM(ss_net_paid) FROM store_sales",
@@ -31,14 +31,14 @@ describe("useWorkspace Multi-turn Hydration & Management", () => {
           id: "m1",
           sender: "user",
           content: "Doanh thu kenh store 2003",
-          status: "COMPLETED",
+          status: "PARTIAL",
           created_at: "2026-10-10T10:00:00Z",
         },
         {
           id: "m2",
           sender: "assistant",
           content: "Doanh thu dat 120 ty VND.",
-          status: "COMPLETED",
+          status: "PARTIAL",
           metadata_json: mockQueryResponse,
           created_at: "2026-10-10T10:00:05Z",
         },
@@ -60,6 +60,7 @@ describe("useWorkspace Multi-turn Hydration & Management", () => {
     expect(result.current.messages[1].role).toBe("assistant");
     expect(result.current.currentResponse).toEqual(mockQueryResponse);
     expect(result.current.activeTab).toBe("chart");
+    expect(result.current.messages[1].status).toBe("PARTIAL");
   });
 
   it("should create new conversation and reset workspace state", async () => {

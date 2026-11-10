@@ -8,12 +8,12 @@ hoàn chỉnh thông qua cơ chế 2 nhịp:
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from src.agents.analytics.artifact_context import format_artifact_context
 from src.agents.prompts import ANALYTICS_PRESENTATION_PROMPT
 from src.config import get_settings
 from src.models.artifacts import (
@@ -21,6 +21,7 @@ from src.models.artifacts import (
     ArtifactSpec,
     CalloutArtifact,
     ChartArtifact,
+    EvidenceEvaluation,
     KpiArtifact,
     QueryArtifact,
     ResponsePackage,
@@ -52,19 +53,7 @@ class ResponseSynthesizer:
 
     def _format_artifacts_context(self, artifacts: list[QueryArtifact]) -> str:
         """Định dạng context tóm tắt các QueryArtifact để nạp vào prompt cho LLM."""
-        sections = []
-        for art in artifacts:
-            sample_data = art.data[:5] if art.data else []
-            section = (
-                f"- Task ID: {art.task_id}\n"
-                f"  SQL: {art.sql}\n"
-                f"  Trạng thái: {art.status}\n"
-                f"  Số dòng kết quả: {art.row_count}\n"
-                f"  Danh sách cột: {art.columns}\n"
-                f"  Mẫu dữ liệu (tối đa 5 dòng): {json.dumps(sample_data, ensure_ascii=False)}"
-            )
-            sections.append(section)
-        return "\n\n".join(sections)
+        return format_artifact_context(artifacts)
 
     def _hydrate_artifacts(
         self,
@@ -237,6 +226,7 @@ class ResponseSynthesizer:
 
         return ResponsePackage(
             session_id=session_id,
+            status="PARTIAL" if successful_artifacts else "FAILED",
             direct_answer=direct_answer,
             detailed_insight=[],
             layout="stacked",
@@ -245,12 +235,13 @@ class ResponseSynthesizer:
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
 
-    async def synthesize(
+    async def _synthesize(
         self,
         question: str,
         artifacts: list[QueryArtifact],
         analysis_goal: str | None = None,
         session_id: str = "default",
+        evaluation: EvidenceEvaluation | None = None,
     ) -> ResponsePackage:
         """Thực hiện tổng hợp phản hồi nghiệp vụ hoàn chỉnh theo mô hình Composable Output Package.
 
@@ -269,13 +260,14 @@ class ResponseSynthesizer:
         if not artifacts:
             return ResponsePackage(
                 session_id=session_id,
-                direct_answer="Không tìm thấy dữ liệu phù hợp trong cơ sở dữ liệu để trả lời câu hỏi.",
+                status="FAILED",
+                direct_answer="Chưa có kết quả truy vấn để trả lời câu hỏi.",
                 detailed_insight=[],
                 layout="focus",
                 artifacts=[
                     CalloutArtifact(
-                        variant="no_data",
-                        message="Không tìm thấy bản ghi nào trong cơ sở dữ liệu.",
+                        variant="error",
+                        message="Chưa thu thập được kết quả truy vấn hợp lệ.",
                     )
                 ],
                 executed_queries=[],
@@ -298,6 +290,7 @@ class ResponseSynthesizer:
             )
             return ResponsePackage(
                 session_id=session_id,
+                status="FAILED",
                 direct_answer=f"Quá trình phân tích cho câu hỏi '{question}' thất bại do các truy vấn dữ liệu đều không thành công.",
                 detailed_insight=[],
                 layout="focus",
@@ -316,6 +309,7 @@ class ResponseSynthesizer:
         if not artifacts_with_data:
             return ResponsePackage(
                 session_id=session_id,
+                status="COMPLETED",
                 direct_answer=f"Truy vấn cho câu hỏi '{question}' đã thực thi thành công nhưng không tìm thấy dữ liệu phù hợp trong cơ sở dữ liệu TPC-H.",
                 detailed_insight=[],
                 layout="focus",
@@ -338,15 +332,20 @@ class ResponseSynthesizer:
         messages = ANALYTICS_PRESENTATION_PROMPT.format_messages(
             question=question,
             goal=analysis_goal or question,
-            findings_summary=f"Có {len(successful_artifacts)} truy vấn thành công.",
+            findings_summary=(
+                evaluation.model_dump_json()
+                if evaluation
+                else f"Có {len(successful_artifacts)} truy vấn thành công."
+            ),
             artifacts_context=artifacts_context,
         )
 
-        model = self._get_model()
-        structured_llm = model.with_structured_output(SynthesisDecision)
-
         try:
-            decision: SynthesisDecision = await structured_llm.ainvoke(messages)
+            model = self._get_model()
+            structured_llm = model.with_structured_output(SynthesisDecision)
+            decision = await structured_llm.ainvoke(messages)
+            if not isinstance(decision, SynthesisDecision):
+                raise TypeError("Invalid SynthesisDecision from model")
         except Exception as exc:
             logger.exception(
                 "Lỗi khi gọi LLM cho ResponseSynthesizer. Kích hoạt fallback dự phòng."
@@ -362,7 +361,7 @@ class ResponseSynthesizer:
 
         # Nếu LLM không chọn artifact nào nhưng có dữ liệu, tự động bổ sung Table làm mặc định
         if not hydrated_items and successful_artifacts:
-            art = successful_artifacts[0]
+            art = artifacts_with_data[0]
             hydrated_items.append(
                 TableArtifact(
                     title="Bảng số liệu chi tiết",
@@ -376,6 +375,7 @@ class ResponseSynthesizer:
 
         return ResponsePackage(
             session_id=session_id,
+            status="COMPLETED",
             direct_answer=decision.direct_answer,
             detailed_insight=decision.detailed_insight,
             layout=layout,  # type: ignore[arg-type]
@@ -384,6 +384,43 @@ class ResponseSynthesizer:
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
 
+    async def synthesize(
+        self,
+        question: str,
+        artifacts: list[QueryArtifact],
+        analysis_goal: str | None = None,
+        session_id: str = "default",
+        evaluation: EvidenceEvaluation | None = None,
+    ) -> ResponsePackage:
+        """Build the response and enforce completeness independently of model prose."""
+        package = await self._synthesize(
+            question, artifacts, analysis_goal, session_id, evaluation
+        )
+        if not any(a.status == "SUCCESS" for a in artifacts):
+            package.status = "FAILED"
+        elif (evaluation is not None and not evaluation.has_enough_evidence) or (
+            evaluation is None and any(a.status != "SUCCESS" for a in artifacts)
+        ):
+            package.status = "PARTIAL"
+        if package.status == "PARTIAL":
+            reasons = {
+                "BUDGET_EXHAUSTED": "Đã hết ngân sách nhiệm vụ phân tích.",
+                "EVALUATION_ERROR": "Chưa đánh giá được mức độ đầy đủ của bằng chứng.",
+                "NO_NEXT_TASK": "Chưa có nhiệm vụ bổ sung hợp lệ để tiếp tục phân tích.",
+                "CONTINUE": "Phân tích chưa hoàn tất các nhiệm vụ bổ sung.",
+            }
+            reason = reasons.get(
+                evaluation.stop_reason if evaluation else None,
+                "Chưa thể tổng hợp đầy đủ yêu cầu từ các kết quả hiện có.",
+            )
+            missing = " ".join(evaluation.missing_information) if evaluation else ""
+            warning = "Kết quả một phần. " + reason + (" " + missing if missing else "")
+            package.artifacts.insert(
+                0, CalloutArtifact(variant="warning", message=warning)
+            )
+            package.direct_answer = warning + "\n\n" + package.direct_answer
+        return package
+
     async def asynthesize(
         self,
         question: str,
@@ -391,6 +428,7 @@ class ResponseSynthesizer:
         analysis_goal: str | None = None,
         session_id: str = "default",
         plan: Any = None,
+        evaluation: EvidenceEvaluation | None = None,
         **kwargs: Any,
     ) -> ResponsePackage:
         """Alias bất đồng bộ tương thích với LangChain naming convention."""
@@ -400,6 +438,7 @@ class ResponseSynthesizer:
             artifacts=artifacts,
             analysis_goal=goal,
             session_id=session_id,
+            evaluation=evaluation,
         )
 
 

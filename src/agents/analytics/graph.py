@@ -56,7 +56,11 @@ def should_continue(state: AnalyticsState) -> Literal["executor", "presentation"
 
     # Nếu đánh giá xác định cần thêm bằng chứng
     pending_tasks = [t for t in plan.tasks if t.status == "PLANNED"]
-    if pending_tasks:
+    if (
+        pending_tasks
+        and len(plan.tasks) <= plan.max_tasks
+        and evaluation.stop_reason in (None, "CONTINUE")
+    ):
         logger.info(
             "Phát hiện %d nhiệm vụ bổ sung cần thực thi -> Quay lại executor node.",
             len(pending_tasks),
@@ -247,8 +251,10 @@ def build_analytics_graph(
 
     workflow.add_edge("presentation", END)
 
-    # 4. Biên dịch đồ thị
-    return workflow.compile(checkpointer=checkpointer)
+    # 4. Biên dịch đồ thị (checkpointer=False để cách ly hoàn toàn khỏi sync SqliteSaver của parent agent)
+    return workflow.compile(
+        checkpointer=checkpointer if checkpointer is not None else False
+    )
 
 
 def create_analytics_subagent_runnable(
@@ -295,17 +301,7 @@ def create_analytics_subagent_runnable(
 
         output = await active_graph.ainvoke(input_data)
 
-        # 2. Định dạng thông điệp tóm tắt gửi về cho Supervisor
-        response_package = output.get("response_package")
-        insight = output.get("insight")
-        if response_package and getattr(response_package, "direct_answer", None):
-            summary = response_package.direct_answer
-        elif insight:
-            summary = str(insight)
-        else:
-            summary = "Hoàn tất phân tích dữ liệu chuyên sâu."
-
-        # 3. Trích xuất primary SQL và data cho backward compatibility
+        # 2. Trích xuất primary SQL và data cho backward compatibility & ground truth
         artifacts = output.get("artifacts", []) or []
         primary_sql = None
         primary_data = None
@@ -316,6 +312,42 @@ def create_analytics_subagent_runnable(
                 primary_data = getattr(a, "data", None)
                 primary_columns = getattr(a, "columns", None)
                 break
+
+        # 3. Định dạng ToolMessage giàu Ground Truth gửi về cho Supervisor
+        response_package = output.get("response_package")
+        insight = output.get("insight")
+
+        summary_parts: list[str] = []
+        if response_package and getattr(response_package, "direct_answer", None):
+            summary_parts.append(response_package.direct_answer)
+        elif insight:
+            summary_parts.append(str(insight))
+        else:
+            summary_parts.append("Hoàn tất phân tích dữ liệu chuyên sâu.")
+
+        detailed = getattr(response_package, "detailed_insight", None)
+        if detailed and isinstance(detailed, list):
+            summary_parts.append("Chi tiết phân tích:\n" + "\n".join(f"- {item}" for item in detailed))
+
+        # ponytail: nạp bảng Markdown dữ liệu thật (tối đa 10 dòng) để triệt tiêu ảo giác Supervisor
+        if primary_data and isinstance(primary_data, list) and primary_columns:
+            cols = [str(c) for c in primary_columns]
+            table_lines = ["\nDữ liệu thực tế từ database:", "| " + " | ".join(cols) + " |", "| " + " | ".join(["---"] * len(cols)) + " |"]
+            for row in primary_data[:10]:
+                formatted_cells: list[str] = []
+                for c in cols:
+                    raw_val = row.get(c, "") if isinstance(row, dict) else getattr(row, c, "")
+                    if raw_val is None:
+                        formatted_cells.append("-")
+                    else:
+                        val_str = str(raw_val).strip()
+                        formatted_cells.append(val_str.replace("|", "/") if "|" in val_str else val_str)
+                table_lines.append("| " + " | ".join(formatted_cells) + " |")
+            if len(primary_data) > 10:
+                table_lines.append(f"... (và còn {len(primary_data) - 10} dòng nữa)")
+            summary_parts.append("\n".join(table_lines))
+
+        summary = "\n\n".join(summary_parts)
 
         output_artifacts_dump: list[dict[str, Any]] = []
         if response_package and hasattr(response_package, "artifacts"):

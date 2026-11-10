@@ -40,7 +40,11 @@ def mock_response_synthesizer():
     ) as mock_syn:
 
         async def _mock_synthesize(
-            question, artifacts, analysis_goal=None, session_id="default"
+            question,
+            artifacts,
+            analysis_goal=None,
+            session_id="default",
+            evaluation=None,
         ):
             from src.models.artifacts import (
                 CalloutArtifact,
@@ -66,6 +70,7 @@ def mock_response_synthesizer():
             else:
                 return ResponsePackage(
                     session_id=session_id,
+                    status="FAILED",
                     direct_answer=f"Quá trình phân tích cho câu hỏi '{question}' thất bại do các truy vấn dữ liệu đều không thành công.",
                     detailed_insight=[],
                     artifacts=[
