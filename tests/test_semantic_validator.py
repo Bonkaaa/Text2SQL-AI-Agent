@@ -1,6 +1,103 @@
+from __future__ import annotations
+
+from collections.abc import Generator
+from unittest.mock import Mock
+
+import duckdb
+import pytest
+import sqlglot
+from sqlglot import exp
+
 from src.agents.analytics.semantic_validator import (
+    SemanticValidationResult,
     validate_execution_semantics,
 )
+from src.utils.db_connector import DuckDBConnector, QueryResult
+
+
+class RecordingConnector(DuckDBConnector):
+    def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
+        super().__init__(db_path=":memory:", connection=connection)
+        self.sql_calls: list[str] = []
+
+    def execute_query(self, sql: str, timeout_seconds: int = 30) -> QueryResult:
+        assert all(
+            isinstance(statement, (exp.Select, exp.Union))
+            for statement in sqlglot.parse(sql, read="duckdb")
+        ), "Only SELECT queries may execute through the test connector"
+        self.sql_calls.append(sql)
+        return super().execute_query(sql, timeout_seconds=timeout_seconds)
+
+
+@pytest.fixture(autouse=True)
+def forbid_configured_warehouse(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[None, None, None]:
+    getter = Mock(
+        side_effect=AssertionError("Configured warehouse access is forbidden")
+    )
+    monkeypatch.setattr("src.utils.db_connector.get_duckdb_connector", getter)
+    yield
+    getter.assert_not_called()
+
+
+@pytest.fixture
+def warehouse() -> Generator[RecordingConnector, None, None]:
+    connection = duckdb.connect(
+        ":memory:",
+        config={
+            "autoinstall_known_extensions": "false",
+            "autoload_known_extensions": "false",
+        },
+    )
+    try:
+        connection.execute(
+            """
+            CREATE TABLE customer (
+                c_custkey INTEGER NOT NULL,
+                c_mktsegment VARCHAR NOT NULL
+            );
+            INSERT INTO customer VALUES (1, 'AUTOMOBILE'), (2, 'BUILDING');
+            CREATE TABLE orders (
+                o_orderkey INTEGER NOT NULL,
+                o_custkey INTEGER NOT NULL,
+                o_orderstatus VARCHAR NOT NULL,
+                o_totalprice DECIMAL(15, 2) NOT NULL,
+                o_orderdate DATE NOT NULL
+            );
+            INSERT INTO orders VALUES (10, 2, 'F', 100, DATE '1995-01-01');
+            CREATE TABLE lineitem (
+                l_orderkey INTEGER NOT NULL,
+                l_extendedprice DECIMAL(15, 2) NOT NULL,
+                l_discount DECIMAL(4, 2) NOT NULL,
+                l_quantity INTEGER NOT NULL,
+                l_shipdate DATE NOT NULL
+            );
+            INSERT INTO lineitem VALUES (10, 100, 0.05, 1, DATE '1995-01-01');
+            """
+        )
+        yield RecordingConnector(connection)
+    finally:
+        connection.close()
+
+
+def _execute_and_validate(
+    sql: str,
+    warehouse: RecordingConnector,
+    question: str = "Total value in the warehouse",
+) -> tuple[QueryResult, SemanticValidationResult]:
+    output = warehouse.execute_query(sql)
+    assert output.success, output.error_message
+    warehouse.sql_calls.clear()
+    result = validate_execution_semantics(
+        sql=sql,
+        data=output.data,
+        columns=output.columns,
+        row_count=output.row_count,
+        question=question,
+        db_connector=warehouse,
+    )
+    return output, result
 
 
 def test_semantic_validation_valid_result_passes():
@@ -184,7 +281,9 @@ def test_semantic_validation_categorical_wrapped_in_upper_or_lower():
     assert "AUTOMOBILE" in res.actionable_feedback
 
 
-def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_data():
+def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_data(
+    warehouse: RecordingConnector,
+) -> None:
     """SUM/AVG/MIN/MAX trên tập lọc không khớp hàng nào trả về 1 dòng NULL là kết quả no_data hợp lệ."""
     sql = "SELECT SUM(l_extendedprice) AS revenue, AVG(l_quantity) AS avg_qty FROM lineitem WHERE l_shipdate = '1995-12-31' AND l_orderkey < 0"
     data = [{"revenue": None, "avg_qty": None}]
@@ -195,6 +294,7 @@ def test_semantic_validation_scalar_aggregate_null_on_empty_match_passes_as_no_d
         columns=columns,
         row_count=1,
         question="Doanh thu đơn hàng âm ngày 31 tháng 12 năm 1995",
+        db_connector=warehouse,
     )
     assert res.is_valid is True
     assert res.actionable_feedback is not None
@@ -275,19 +375,52 @@ def test_semantic_validation_orderkey_is_not_date_predicate():
     assert res.error_type != "SEMANTIC_OUT_OF_BOUNDS_DATE"
 
 
-def test_semantic_validation_cte_nested_categorical_typo_caught():
-    """ISSUE-03: Điều kiện lọc typo 'AUTO' nằm trong CTE phải được phát hiện và báo lỗi."""
-    sql = "WITH target AS (SELECT c_custkey FROM customer WHERE c_mktsegment = 'AUTO') SELECT c_custkey FROM target"
-    res = validate_execution_semantics(
-        sql=sql,
-        data=[],
-        columns=["c_custkey"],
-        row_count=0,
-        question="Lấy khách hàng",
-    )
+@pytest.mark.parametrize(
+    ("sql", "error_type"),
+    [
+        (
+            (
+                "WITH target AS (SELECT c_custkey FROM customer "
+                "WHERE c_mktsegment = 'AUTO') SELECT c_custkey FROM target"
+            ),
+            "SEMANTIC_INVALID_CATEGORICAL",
+        ),
+        (
+            (
+                "SELECT c_custkey FROM (SELECT c_custkey FROM customer "
+                "WHERE c_mktsegment = 'AUTO') AS target"
+            ),
+            "SEMANTIC_INVALID_CATEGORICAL",
+        ),
+        (
+            (
+                "SELECT c_custkey FROM customer WHERE c_mktsegment = 'AUTO' "
+                "UNION ALL SELECT c_custkey FROM customer WHERE c_mktsegment = 'AUTO'"
+            ),
+            "SEMANTIC_INVALID_CATEGORICAL",
+        ),
+        (
+            (
+                "WITH target AS (SELECT o_totalprice FROM orders "
+                "WHERE EXTRACT(year FROM o_orderdate) = 2024) "
+                "SELECT * FROM target WHERE o_totalprice > 0"
+            ),
+            "SEMANTIC_OUT_OF_BOUNDS_DATE",
+        ),
+    ],
+    ids=["cte", "derived-table", "union", "nested-date"],
+)
+def test_nested_filters_are_validated(
+    warehouse: RecordingConnector, sql: str, error_type: str
+) -> None:
+    output, res = _execute_and_validate(sql, warehouse, "Recent warehouse results")
+    assert output.row_count == 0
     assert res.is_valid is False
-    assert res.error_type == "SEMANTIC_INVALID_CATEGORICAL"
-    assert "AUTOMOBILE" in res.actionable_feedback
+    assert res.error_type == error_type
+    assert res.actionable_feedback is not None
+    assert (
+        "AUTOMOBILE" if error_type == "SEMANTIC_INVALID_CATEGORICAL" else "1992"
+    ) in res.actionable_feedback
 
 
 def test_semantic_validation_unaliased_grouped_aggregate_null_rejected():
@@ -327,37 +460,350 @@ def test_semantic_validation_zero_count_with_null_metric_catches_categorical_typ
     assert "AUTOMOBILE" in res.actionable_feedback
 
 
-def test_semantic_validation_scalar_null_with_matching_rows_fails():
+def test_semantic_validation_scalar_null_with_matching_rows_fails(
+    warehouse: RecordingConnector,
+) -> None:
     """ISSUE-06: Phép tính SUM trả về NULL khi có dòng dữ liệu khớp trong DB phải bị coi là lỗi tính toán."""
-    from unittest.mock import MagicMock
+    sql = (
+        "SELECT SUM(NULLIF(l_extendedprice, l_extendedprice) * (1 - l_discount)) "
+        "AS revenue "
+        "FROM lineitem WHERE l_shipdate = DATE '1995-01-01'"
+    )
+    output, res = _execute_and_validate(sql, warehouse, "Net revenue on 1995-01-01")
+    assert output.data == [{"revenue": None}]
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert "công thức tổng hợp trả về NULL" in res.actionable_feedback
 
-    from src.utils.db_connector import QueryResult
 
+@pytest.mark.parametrize("alias", ["", " AS total"], ids=["unnamed", "aliased"])
+def test_expanded_star_null_aggregate_rejected(
+    warehouse: RecordingConnector, alias: str
+) -> None:
+    sql = (
+        f"SELECT o.*, SUM(NULLIF(o.o_totalprice, o.o_totalprice)){alias} "
+        "FROM orders AS o GROUP BY ALL"
+    )
+    output, res = _execute_and_validate(sql, warehouse)
+    assert output.row_count == 1
+    assert output.data[0][output.columns[-1]] is None
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+
+
+@pytest.mark.parametrize("operator", ["UNION", "UNION ALL"])
+@pytest.mark.parametrize("alias", ["", " AS own_total"], ids=["unnamed", "aliased"])
+def test_later_union_branch_null_aggregate_rejected(
+    warehouse: RecordingConnector, operator: str, alias: str
+) -> None:
+    sql = (
+        "SELECT 'empty' AS status, CAST(NULL AS DECIMAL(15, 2)) AS total "
+        f"WHERE FALSE {operator} "
+        f"SELECT o_orderstatus, SUM(NULLIF(o_totalprice, o_totalprice)){alias} "
+        "FROM orders GROUP BY o_orderstatus"
+    )
+    output, res = _execute_and_validate(sql, warehouse)
+    assert output.data == [{"status": "F", "total": None}]
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+
+
+@pytest.mark.parametrize(
+    "counter",
+    [
+        "COUNT(o.o_orderkey)",
+        "COUNT(*) FILTER (WHERE o.o_orderstatus = 'O')",
+        "COUNT(*) - 1",
+        "COUNT(NULL)",
+    ],
+    ids=["nullable", "filtered", "transformed", "null-constant"],
+)
+def test_positive_count_with_zero_counter_is_not_empty(
+    warehouse: RecordingConnector, counter: str
+) -> None:
+    sql = (
+        f"SELECT COUNT(*) AS customers, {counter} AS skipped "
+        "FROM customer AS c LEFT JOIN orders AS o ON c.c_custkey = o.o_custkey "
+        "WHERE c.c_custkey = 1 AND c.c_mktsegment IN ('AUTOMOBILE', 'AUTO')"
+    )
+    output, res = _execute_and_validate(
+        sql, warehouse, "Automobile customers and orders"
+    )
+    assert output.data == [{"customers": 1, "skipped": 0}]
+    assert res.is_valid is True
+    assert res.error_type is None
+    assert res.actionable_feedback is None
+    assert warehouse.sql_calls == []
+
+
+@pytest.mark.parametrize(
+    "counter",
+    [
+        "COUNT(NULLIF(o_totalprice, o_totalprice))",
+        "COUNT(*) FILTER (WHERE o_orderstatus = 'O')",
+        "COUNT(*) - 1",
+        "COUNT(NULL)",
+    ],
+    ids=["nullable", "filtered", "transformed", "null-constant"],
+)
+def test_zero_non_cardinality_counter_does_not_hide_null_formula(
+    warehouse: RecordingConnector, counter: str
+) -> None:
+    sql = (
+        f"SELECT {counter} AS n, SUM(NULLIF(o_totalprice, o_totalprice)) AS total "
+        "FROM orders WHERE o_orderstatus = 'F'"
+    )
+    output, res = _execute_and_validate(sql, warehouse)
+    assert output.data == [{"n": 0, "total": None}]
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert warehouse.sql_calls
+
+
+@pytest.mark.parametrize("counter", ["COUNT(*)", "COUNT(1)", "COUNT('row')"])
+@pytest.mark.parametrize(
+    "requested_year", [False, True], ids=["unintended", "requested"]
+)
+def test_zero_input_count_checks_dates_without_a_connector(
+    warehouse: RecordingConnector, counter: str, requested_year: bool
+) -> None:
+    sql = (
+        f"SELECT {counter} AS n, SUM(o_totalprice) AS total "
+        "FROM orders WHERE EXTRACT(year FROM o_orderdate) = 2024"
+    )
+    output = warehouse.execute_query(sql)
+    assert output.success, output.error_message
+    assert output.data == [{"n": 0, "total": None}]
+    warehouse.sql_calls.clear()
+    res = validate_execution_semantics(
+        sql=sql,
+        data=output.data,
+        columns=output.columns,
+        row_count=output.row_count,
+        question="Total value in 2024" if requested_year else "Recent total value",
+    )
+    assert res.is_valid is requested_year
+    assert res.error_type == (None if requested_year else "SEMANTIC_OUT_OF_BOUNDS_DATE")
+    assert warehouse.sql_calls == []
+
+
+@pytest.mark.parametrize("counter", ["COUNT(*)", "COUNT(1)", "COUNT('row')"])
+def test_positive_input_count_rejects_null_formula_without_a_connector(
+    warehouse: RecordingConnector, counter: str
+) -> None:
+    sql = (
+        f"SELECT {counter} AS n, SUM(NULLIF(o_totalprice, o_totalprice)) AS total "
+        "FROM orders WHERE o_orderstatus = 'F'"
+    )
+    output = warehouse.execute_query(sql)
+    assert output.success, output.error_message
+    assert output.data == [{"n": 1, "total": None}]
+    warehouse.sql_calls.clear()
+    res = validate_execution_semantics(
+        sql=sql,
+        data=output.data,
+        columns=output.columns,
+        row_count=output.row_count,
+    )
+    assert res.is_valid is False
+    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert warehouse.sql_calls == []
+
+
+def test_grouped_cte_outer_scalar_empty_sum_is_valid(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "WITH yearly AS (SELECT EXTRACT(year FROM o_orderdate) AS year, "
+        "SUM(o_totalprice) AS total FROM orders GROUP BY 1) "
+        "SELECT SUM(total) AS total FROM yearly WHERE year = 2024"
+    )
+    output, res = _execute_and_validate(sql, warehouse, "Total value in 2024")
+    assert output.data == [{"total": None}]
+    assert res.is_valid is True
+    assert res.error_type is None
+    assert res.actionable_feedback is not None
+    assert "Không có bản ghi phù hợp" in res.actionable_feedback
+    assert warehouse.sql_calls
+
+
+@pytest.mark.parametrize(
+    ("where", "post_clauses", "empty"),
+    [
+        ("o_orderkey < 0", "HAVING COUNT(*) = 0", True),
+        ("o_orderkey < 0", "ORDER BY total", True),
+        ("o_orderkey < 0", "HAVING COUNT(*) = 0 ORDER BY total", True),
+        ("o_orderkey = 10", "ORDER BY total", False),
+        ("o_orderkey = 10", "HAVING COUNT(*) > 0 ORDER BY total", False),
+    ],
+    ids=["empty-having", "empty-order", "empty-both", "matched-order", "matched-both"],
+)
+def test_scalar_null_probe_uses_pre_aggregation_input(
+    warehouse: RecordingConnector, where: str, post_clauses: str, empty: bool
+) -> None:
+    sql = (
+        "SELECT SUM(NULLIF(o_totalprice, o_totalprice)) AS total "
+        f"FROM orders WHERE {where} {post_clauses}"
+    )
+    output, res = _execute_and_validate(sql, warehouse)
+    assert output.data == [{"total": None}]
+    assert res.is_valid is empty
+    assert res.error_type == (None if empty else "SEMANTIC_NULL_AGGREGATE")
+    assert warehouse.sql_calls
+    probe_ast = sqlglot.parse_one(warehouse.sql_calls[-1], read="duckdb")
+    assert probe_ast.args.get("having") is None
+    assert probe_ast.args.get("order") is None
+
+
+def test_correlated_projection_sum_with_empty_inner_scope_is_valid(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "SELECT (SELECT SUM(o_totalprice) FROM orders "
+        "WHERE o_custkey = c.c_custkey) AS total "
+        "FROM customer AS c WHERE c.c_custkey = 1"
+    )
+    output, res = _execute_and_validate(
+        sql, warehouse, "Total order value for customer 1"
+    )
+    assert output.data == [{"total": None}]
+    assert res.is_valid is True
+    assert res.error_type is None
+    assert res.actionable_feedback is None
+    assert len(warehouse.sql_calls) == 1
+    assert "EXISTS" in warehouse.sql_calls[0]
+    assert "o_custkey = c.c_custkey" in warehouse.sql_calls[0]
+
+
+@pytest.mark.parametrize("failure", ["unavailable", "unsuccessful", "raising"])
+def test_scalar_null_unknown_cardinality_fails_verification(
+    warehouse: RecordingConnector, failure: str
+) -> None:
     sql = (
         "SELECT SUM(NULLIF(l_extendedprice, l_extendedprice)) AS revenue "
         "FROM lineitem WHERE l_shipdate = DATE '1995-01-01'"
     )
-    data = [{"revenue": None}]
-    columns = ["revenue"]
-
-    mock_connector = MagicMock()
-    # Mock probe: matching rows exist in database
-    mock_connector.execute_query.return_value = QueryResult(
-        success=True,
-        data=[{"1": 1}],
-        columns=["1"],
-        row_count=1,
-        execution_time_ms=1.0,
-    )
-
+    output = warehouse.execute_query(sql)
+    assert output.success, output.error_message
+    assert output.data == [{"revenue": None}]
+    connector = None
+    if failure != "unavailable":
+        connector = Mock(spec=DuckDBConnector)
+        if failure == "unsuccessful":
+            connector.execute_query.return_value = QueryResult(
+                success=False, error_message="Isolated probe timeout"
+            )
+        else:
+            connector.execute_query.side_effect = duckdb.ConnectionException(
+                "Isolated unavailable connection"
+            )
     res = validate_execution_semantics(
         sql=sql,
-        data=data,
-        columns=columns,
-        row_count=1,
-        question="Doanh thu ngày 1995-01-01",
-        db_connector=mock_connector,
+        data=output.data,
+        columns=output.columns,
+        row_count=output.row_count,
+        question="Revenue on 1995-01-01",
+        db_connector=connector,
     )
     assert res.is_valid is False
-    assert res.error_type == "SEMANTIC_NULL_AGGREGATE"
-    assert "công thức tổng hợp trả về NULL" in res.actionable_feedback
+    assert res.error_type == "SEMANTIC_VERIFICATION_FAILED"
+    assert res.actionable_feedback is not None
+    if connector is not None:
+        connector.execute_query.assert_called_once()
+
+
+@pytest.mark.parametrize("operator", ["UNION", "UNION ALL", "UNION ALL BY NAME"])
+def test_scalar_union_empty_counts_preserve_no_data(
+    warehouse: RecordingConnector, operator: str
+) -> None:
+    sql = (
+        "SELECT COUNT(*) AS n, SUM(o_totalprice) AS total FROM orders "
+        f"WHERE EXTRACT(year FROM o_orderdate) = 2024 {operator} "
+        "SELECT COUNT(*) AS n, SUM(o_totalprice) AS total FROM orders "
+        "WHERE EXTRACT(year FROM o_orderdate) = 2025"
+    )
+    output, result = _execute_and_validate(
+        sql, warehouse, "Total value in 2024 and 2025"
+    )
+    assert all(row == {"n": 0, "total": None} for row in output.data)
+    assert result.is_valid is True
+    assert result.error_type is None
+    assert warehouse.sql_calls == []
+
+
+def test_union_by_name_maps_reordered_metric(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "SELECT SUM(NULLIF(o_totalprice,o_totalprice)) AS total, o_orderstatus AS status "
+        "FROM orders GROUP BY o_orderstatus HAVING FALSE UNION ALL BY NAME "
+        "SELECT o_orderstatus AS status, SUM(NULLIF(o_totalprice,o_totalprice)) AS total "
+        "FROM orders GROUP BY o_orderstatus"
+    )
+    output, result = _execute_and_validate(sql, warehouse)
+    assert output.data == [{"total": None, "status": "F"}]
+    assert result.is_valid is False
+    assert result.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert "'total'" in result.actionable_feedback
+    assert "'status'" not in result.actionable_feedback
+
+
+def test_probe_preserves_alias_used_by_where(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "SELECT DATE '2024-01-01' AS cutoff, SUM(o_totalprice) AS total "
+        "FROM orders WHERE o_orderdate >= cutoff"
+    )
+    output, result = _execute_and_validate(sql, warehouse, "Total value since 2024")
+    assert output.data[0]["total"] is None
+    assert result.is_valid is True
+    assert result.error_type is None
+    assert "AS cutoff" in warehouse.sql_calls[0]
+
+
+def test_window_empty_frame_is_not_a_null_formula(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "SELECT COUNT(*) OVER() AS n, SUM(o_totalprice) OVER(ORDER BY o_orderkey "
+        "ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) AS previous_total FROM orders"
+    )
+    output, result = _execute_and_validate(sql, warehouse)
+    assert output.data == [{"n": 1, "previous_total": None}]
+    assert result.is_valid is True
+    assert result.actionable_feedback is None
+    assert warehouse.sql_calls == []
+
+
+@pytest.mark.parametrize("year", [1995, 2024])
+def test_filtered_sum_uses_its_own_input(
+    warehouse: RecordingConnector, year: int
+) -> None:
+    sql = (
+        "SELECT COUNT(*) AS all_orders, SUM(NULLIF(o_totalprice, o_totalprice)) "
+        f"FILTER(WHERE EXTRACT(year FROM o_orderdate) = {year}) AS total FROM orders"
+    )
+    output, result = _execute_and_validate(sql, warehouse, f"Total value in {year}")
+    assert output.data == [{"all_orders": 1, "total": None}]
+    assert result.is_valid is (year == 2024)
+    assert result.error_type == (None if year == 2024 else "SEMANTIC_NULL_AGGREGATE")
+    assert warehouse.sql_calls
+
+
+def test_correlated_null_formula_with_matching_inner_input_is_rejected(
+    warehouse: RecordingConnector,
+) -> None:
+    sql = (
+        "SELECT (SELECT SUM(NULLIF(o_totalprice,o_totalprice)) FROM orders "
+        "WHERE o_custkey = c.c_custkey) AS total "
+        "FROM customer c WHERE c.c_custkey = 2"
+    )
+    output, result = _execute_and_validate(
+        sql, warehouse, "Total order value for customer 2"
+    )
+    assert output.data == [{"total": None}]
+    assert result.is_valid is False
+    assert result.error_type == "SEMANTIC_NULL_AGGREGATE"
+    assert "EXISTS" in warehouse.sql_calls[0]
+    assert result.actionable_feedback is not None

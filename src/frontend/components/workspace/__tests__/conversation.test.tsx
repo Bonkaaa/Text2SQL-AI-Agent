@@ -102,7 +102,9 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
           execution_time_ms: 1250,
         },
       };
+      msg.queryResponse!.status = "PARTIAL";
       render(<MessageItem message={msg} />);
+      expect(screen.getByRole("status")).toHaveTextContent("Partial result");
       expect(screen.getByText("Result summarized.")).toBeInTheDocument();
       expect(screen.getByText("1.25s total")).toBeInTheDocument();
     });

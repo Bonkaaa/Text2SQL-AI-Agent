@@ -85,8 +85,9 @@ async def test_synthesize_fast_path_empty_artifacts():
     assert result.session_id == "session_test_empty"
     assert len(result.artifacts) == 1
     assert isinstance(result.artifacts[0], CalloutArtifact)
-    assert result.artifacts[0].variant == "no_data"
-    assert "Không tìm thấy dữ liệu" in result.direct_answer
+    assert result.artifacts[0].variant == "error"
+    assert result.status == "FAILED"
+    assert "Chưa có kết quả truy vấn" in result.direct_answer
     # Đảm bảo không gọi LLM
     mock_llm.ainvoke.assert_not_called()
 
@@ -295,8 +296,9 @@ async def test_synthesize_llm_failure_fallback(mock_successful_artifact):
     assert isinstance(result, ResponsePackage)
     assert "Đã hoàn thành truy vấn" in result.direct_answer
     assert len(result.artifacts) >= 1
-    assert isinstance(result.artifacts[0], TableArtifact)
-    assert result.artifacts[0].rows == mock_successful_artifact.data
+    assert result.status == "PARTIAL"
+    table = next(a for a in result.artifacts if isinstance(a, TableArtifact))
+    assert table.rows == mock_successful_artifact.data
 
 
 @pytest.mark.asyncio

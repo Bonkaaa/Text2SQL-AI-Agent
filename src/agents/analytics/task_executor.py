@@ -12,7 +12,10 @@ import hashlib
 import logging
 from typing import Any
 
-from src.agents.analytics.semantic_validator import validate_execution_semantics
+from src.agents.analytics.semantic_validator import (
+    SemanticValidationResult,
+    validate_execution_semantics,
+)
 from src.agents.control_pipeline import (
     get_control_pipeline_graph_singleton,
     run_control_pipeline,
@@ -50,6 +53,8 @@ def _map_pipeline_status(output: ControlPipelineOutput) -> str:
     """Ánh xạ trạng thái từ ControlPipelineOutput sang trạng thái của QueryArtifact."""
     if output.get("is_valid"):
         return "SUCCESS"
+    if output.get("status") == "SEMANTIC_ERROR":
+        return "SEMANTIC_ERROR"
 
     if output.get("hitl_required") and output.get("hitl_approved") is False:
         return "BLOCKED_HITL"
@@ -201,33 +206,44 @@ async def aexecute_analysis_task(
         last_pipeline_output = pipeline_output
 
         # 4. Kiểm tra thành công
-        if pipeline_output.get("is_valid"):
+        if (
+            pipeline_output.get("is_valid")
+            or pipeline_output.get("status") == "SEMANTIC_ERROR"
+        ):
             # 4a. Xác minh ngữ nghĩa thực thi (Layer 3 - Semantic Result Validation)
-            semantic_val = validate_execution_semantics(
-                sql=last_sql,
-                data=pipeline_output.get("data"),
-                columns=pipeline_output.get("columns"),
-                row_count=pipeline_output.get("row_count", 0),
-                question=task.description,
-            )
+            semantic_payload = pipeline_output.get("semantic_validation")
+            if semantic_payload is not None:
+                semantic_val = SemanticValidationResult(**semantic_payload)
+            else:
+                semantic_val = await asyncio.to_thread(
+                    validate_execution_semantics,
+                    sql=last_sql,
+                    data=pipeline_output.get("data"),
+                    columns=pipeline_output.get("columns"),
+                    row_count=pipeline_output.get("row_count", 0),
+                    question=task.description,
+                )
             if not semantic_val.is_valid:
                 # Đồng bộ phán quyết lỗi ngữ nghĩa (SEMANTIC_ERROR) vào audit trail ngay lập tức
                 # Bảo đảm audit trail ghi vết đầy đủ mọi lần lặp vi phạm semantic check (kể cả trước khi retry)
-                log_audit_event(
-                    AuditEvent(
-                        session_id=user_context.session_id,
-                        user_id=user_context.user_id,
-                        role=user_context.role.value
-                        if hasattr(user_context.role, "value")
-                        else str(user_context.role),
-                        question=task.description,
-                        sql=last_sql,
-                        status="SEMANTIC_ERROR",
-                        bytes_scanned=pipeline_output.get("bytes_scanned", 0),
-                        execution_time_ms=pipeline_output.get("execution_time_ms", 0.0),
-                        error_message=semantic_val.actionable_feedback,
+                if semantic_payload is None:
+                    log_audit_event(
+                        AuditEvent(
+                            session_id=user_context.session_id,
+                            user_id=user_context.user_id,
+                            role=user_context.role.value
+                            if hasattr(user_context.role, "value")
+                            else str(user_context.role),
+                            question=task.description,
+                            sql=last_sql,
+                            status="SEMANTIC_ERROR",
+                            bytes_scanned=pipeline_output.get("bytes_scanned", 0),
+                            execution_time_ms=pipeline_output.get(
+                                "execution_time_ms", 0.0
+                            ),
+                            error_message=semantic_val.actionable_feedback,
+                        )
                     )
-                )
 
                 if attempt < effective_max_retries:
                     logger.warning(

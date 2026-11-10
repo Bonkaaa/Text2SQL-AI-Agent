@@ -65,6 +65,7 @@ class QueryResponse(BaseModel):
     session_id: str = Field(description="Mã phiên làm việc")
     status: Literal[
         "COMPLETED",
+        "PARTIAL",
         "SUCCESS",
         "CLARIFICATION_REQUIRED",
         "SECURITY_BLOCKED",

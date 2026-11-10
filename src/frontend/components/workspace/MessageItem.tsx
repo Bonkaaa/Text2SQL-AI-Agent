@@ -49,6 +49,12 @@ export function MessageItem({ message }: MessageItemProps) {
         ) : null}
       </div>
 
+      {queryResponse?.status === "PARTIAL" && (
+        <span className="inline-flex rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-foreground" role="status">
+          {t("workspace.partialResult")}
+        </span>
+      )}
+
       {/* Message Body */}
       <div className="bg-surface-2 border border-line rounded-xl p-3.5 space-y-3 text-xs leading-relaxed">
         {message.isLoading ? (

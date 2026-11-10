@@ -124,7 +124,7 @@ async def evidence_node(state: AnalyticsState) -> dict[str, Any]:
                 "Đã chạm trần ngân sách max_tasks (%d). Buộc dừng thu thập.",
                 plan.max_tasks,
             )
-            evaluation.has_enough_evidence = True
+            evaluation.stop_reason = "BUDGET_EXHAUSTED"
             evaluation.next_task = None
 
     return {
@@ -148,6 +148,7 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
         artifacts=artifacts,
         analysis_goal=analysis_goal,
         session_id=session_id,
+        evaluation=state.get("current_evaluation"),
     )
 
     # Trích xuất primary chart nếu có để giữ tương thích ngược với state.get("visualization")
@@ -164,13 +165,12 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
             }
             break
 
-    has_success = any(a.status == "SUCCESS" for a in artifacts)
-    status = "COMPLETED" if has_success else "FAILED"
-
     return {
-        "status": status,
+        "status": response_package.status,
         "insight": response_package.direct_answer,
         "visualization": primary_viz or state.get("visualization"),
         "response_package": response_package,
-        "error_message": None if has_success else response_package.direct_answer,
+        "error_message": response_package.direct_answer
+        if response_package.status == "FAILED"
+        else None,
     }

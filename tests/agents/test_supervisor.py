@@ -94,7 +94,6 @@ def test_create_text2sql_supervisor_graph_structure(fake_llm):
     node_keys = list(agent.nodes.keys())
     assert "model" in node_keys
     assert "tools" in node_keys
-    assert "TodoListMiddleware.after_model" in node_keys
     assert "ToolCallLimitMiddleware.after_model" in node_keys
     assert "ModelCallLimitMiddleware.after_model" in node_keys
     assert "SkillsMiddleware.before_agent" in node_keys
@@ -103,7 +102,7 @@ def test_create_text2sql_supervisor_graph_structure(fake_llm):
     # Kiểm tra các công cụ đăng ký trong tools node
     tools_node = agent.nodes["tools"]
     tool_names = list(tools_node.bound.tools_by_name.keys())
-    assert "write_todos" in tool_names
+    assert "write_todos" not in tool_names
     assert "task" in tool_names
     # Pure Orchestrator: Supervisor không trực tiếp ôm metadata tools (ủy quyền cho consultation-agent)
     assert "search_tables_and_columns" not in tool_names
@@ -126,8 +125,7 @@ def test_create_text2sql_supervisor_custom_skills_and_memory(fake_llm):
     # Khi skills và memory rỗng, middleware tương ứng không được đưa vào graph
     assert "SkillsMiddleware.before_agent" not in node_keys
     assert "MemoryMiddleware.before_agent" not in node_keys
-    # TodoListMiddleware và Limit Middleware vẫn luôn luôn hoạt động
-    assert "TodoListMiddleware.after_model" in node_keys
+    # Limit Middleware vẫn luôn luôn hoạt động
     assert "ToolCallLimitMiddleware.after_model" in node_keys
     assert "ModelCallLimitMiddleware.after_model" in node_keys
 
@@ -432,10 +430,14 @@ def test_supervisor_delegates_to_consultation_subagent(mock_analyst_user):
 
     fake_model = TaskDelegationFakeChatModel(responses=[""])
     subagents = get_supervisor_subagents(tier1_model=fake_model, tier2_model=fake_model)
-    agent = create_text2sql_supervisor(
-        model=fake_model,
-        subagents=subagents,
-    )
+    from langgraph.checkpoint.memory import MemorySaver
+
+    with patch("src.agents.supervisor.get_chat_model", return_value=fake_model):
+        agent = create_text2sql_supervisor(
+            model=fake_model,
+            subagents=subagents,
+            checkpointer=MemorySaver(),
+        )
 
     config = {"configurable": {"thread_id": "test_thread_delegation_consult"}}
     input_state = {

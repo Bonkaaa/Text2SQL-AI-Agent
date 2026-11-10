@@ -1,4 +1,4 @@
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -219,6 +219,7 @@ class ControlPipelineOutput(TypedDict):
         "BLOCKED_HITL",
         "DB_ERROR",
         "TIMEOUT",
+        "SEMANTIC_ERROR",
     ]
     error_type: str | None
     error_message: str | None
@@ -233,6 +234,7 @@ class ControlPipelineOutput(TypedDict):
     execution_time_ms: float
     hitl_required: bool | None
     hitl_reason: str | None
+    semantic_validation: NotRequired[dict[str, Any]]
 
 
 class ControlState(TypedDict, total=False):
@@ -253,6 +255,7 @@ class ControlState(TypedDict, total=False):
         "BLOCKED_HITL",
         "DB_ERROR",
         "TIMEOUT",
+        "SEMANTIC_ERROR",
     ]
     error_type: str | None
     error_message: str | None

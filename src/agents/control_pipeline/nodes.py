@@ -1,4 +1,5 @@
 import logging
+from dataclasses import asdict
 from typing import Any
 
 from langgraph.types import interrupt
@@ -208,20 +209,47 @@ def execute_node(
         "hitl_reason": state.get("hitl_reason"),
     }
 
+    question = state.get("question")
+    if question is not None:
+        from src.agents.analytics.semantic_validator import validate_execution_semantics
+
+        # Keep verification in the warehouse worker and on the executing connector.
+        semantic = validate_execution_semantics(
+            sql=sql,
+            data=result.data,
+            columns=result.columns,
+            row_count=output["row_count"],
+            question=question,
+            db_connector=connector,
+        )
+        output["semantic_validation"] = asdict(semantic)
+        if not semantic.is_valid:
+            output.update(
+                is_valid=False,
+                status="SEMANTIC_ERROR",
+                error_type=semantic.error_type,
+                error_message=semantic.actionable_feedback,
+                actionable_feedback=semantic.actionable_feedback,
+            )
+
     artifact = QueryArtifact(
         sql=sql,
-        status="SUCCESS",
+        status=output["status"],
         data=result.data or [],
         columns=result.columns or [],
         row_count=len(result.data) if result.data else 0,
         execution_time_ms=result.execution_time_ms,
         tables_used=state.get("tables_used", []),
         columns_used=state.get("columns_used", []),
+        error_message=output["error_message"],
     )
 
     return {
         "execution_result": output,
-        "is_valid": True,
+        "is_valid": output["is_valid"],
+        "status": output["status"],
+        "error_type": output["error_type"],
+        "error_message": output["error_message"],
         "data": result.data,
         "columns": result.columns,
         "query_artifact": artifact,

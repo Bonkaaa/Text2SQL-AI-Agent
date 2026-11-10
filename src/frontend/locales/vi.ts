@@ -1,6 +1,7 @@
 import { TranslationKey } from "./en";
 
 export const vi: Record<TranslationKey, string> = {
+  "workspace.partialResult": "Kết quả một phần",
   // Navigation & Layout
   "nav.workspace": "Không gian làm việc",
   "nav.dashboard": "Bảng điều khiển",

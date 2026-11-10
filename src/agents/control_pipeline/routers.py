@@ -34,8 +34,11 @@ def route_after_hitl(state: ControlState) -> str:
 
 
 def route_after_execute(state: ControlState) -> str:
-    """Định tuyến sau bước thực thi: Sang Audit nếu thành công, sang ERR nếu DB lỗi/timeout."""
+    """Audit execution/semantic verdicts; diagnose warehouse failures separately."""
     execution_result = state.get("execution_result")
-    if execution_result and execution_result.get("is_valid", False):
+    if execution_result and (
+        execution_result.get("is_valid", False)
+        or execution_result.get("status") == "SEMANTIC_ERROR"
+    ):
         return "audit"
     return "err_node"

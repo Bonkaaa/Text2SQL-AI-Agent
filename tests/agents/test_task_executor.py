@@ -8,13 +8,25 @@ Kiểm tra:
 - Wrapper thực thi đồng bộ.
 """
 
-from unittest.mock import AsyncMock, patch
+import asyncio
+import json
+import threading
+from collections.abc import Generator
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import duckdb
 import pytest
+from langgraph.checkpoint.memory import MemorySaver
 
+from src.agents.analytics.semantic_validator import SemanticValidationResult
 from src.agents.analytics.task_executor import (
     aexecute_analysis_task,
     execute_analysis_task,
+)
+from src.agents.control_pipeline.builder import (
+    build_control_pipeline_graph,
+    run_control_pipeline,
 )
 from src.models.artifacts import AnalysisTask, QueryArtifact
 from src.models.rbac import UserContext, UserRole
@@ -23,6 +35,15 @@ from src.models.state import (
     DiagnosticResult,
     SQLGenerationResult,
 )
+from src.utils.db_connector import DuckDBConnector, QueryResult
+
+
+@pytest.fixture(autouse=True)
+def isolate_pending_approvals(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "src.agents.control_pipeline.pending_store.get_pending_approval",
+        MagicMock(return_value=None),
+    )
 
 
 @pytest.fixture
@@ -478,3 +499,223 @@ async def test_execute_task_semantic_error_audit_trail_on_successful_retry(
         audit_event = mock_audit.call_args[0][0]
         assert audit_event.status == "SEMANTIC_ERROR"
         assert "AUTOMOBILE" in audit_event.error_message
+
+
+class RecordingWarehouse(DuckDBConnector):
+    def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
+        super().__init__(connection=connection)
+        self.queries: list[str] = []
+        self.thread_ids: list[int] = []
+
+    def execute_query(self, sql: str, timeout_seconds: int = 30) -> QueryResult:
+        self.queries.append(sql)
+        self.thread_ids.append(threading.get_ident())
+        return super().execute_query(sql, timeout_seconds)
+
+
+@pytest.fixture
+def recording_warehouse() -> Generator[RecordingWarehouse]:
+    connection = duckdb.connect(
+        ":memory:",
+        config={
+            "autoinstall_known_extensions": False,
+            "autoload_known_extensions": False,
+        },
+    )
+    connection.execute(
+        "CREATE TABLE lineitem (l_extendedprice DECIMAL(15,2), "
+        "l_discount DECIMAL(15,2), l_shipdate DATE)"
+    )
+    connection.execute("INSERT INTO lineitem VALUES (100, 0.05, DATE '1995-01-01')")
+    yield RecordingWarehouse(connection)
+    connection.close()
+
+
+@pytest.mark.asyncio
+async def test_semantic_fallback_validation_runs_off_event_loop(
+    sample_user_context: UserContext,
+) -> None:
+    loop_thread = threading.get_ident()
+    validation_threads: list[int] = []
+
+    def validate(**kwargs: Any) -> SemanticValidationResult:
+        validation_threads.append(threading.get_ident())
+        with pytest.raises(RuntimeError):
+            asyncio.get_running_loop()
+        return SemanticValidationResult(is_valid=True)
+
+    with (
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql_direct",
+            new=AsyncMock(
+                return_value=SQLGenerationResult(
+                    sql="SELECT 1 AS n", explanation="Fixture"
+                )
+            ),
+        ),
+        patch(
+            "src.agents.analytics.task_executor.run_control_pipeline",
+            return_value={
+                "is_valid": True,
+                "data": [{"n": 1}],
+                "columns": ["n"],
+                "row_count": 1,
+            },
+        ),
+        patch(
+            "src.agents.analytics.task_executor.validate_execution_semantics",
+            side_effect=validate,
+        ),
+    ):
+        artifact = await aexecute_analysis_task(
+            AnalysisTask(task_id="fallback", description="Count orders"),
+            sample_user_context,
+            mode="DIRECT",
+        )
+    assert artifact.status == "SUCCESS"
+    assert len(validation_threads) == 1
+    assert validation_threads[0] != loop_thread
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("matching_input", [True, False])
+async def test_semantic_probe_uses_executing_warehouse_and_audits_once(
+    matching_input: bool,
+    recording_warehouse: RecordingWarehouse,
+    sample_user_context: UserContext,
+) -> None:
+    loop_thread = threading.get_ident()
+    if not matching_input:
+        recording_warehouse._conn.execute("DELETE FROM lineitem")
+    sql = (
+        "SELECT SUM(NULLIF(l_extendedprice, l_extendedprice) * (1 - l_discount)) AS revenue "
+        "FROM lineitem WHERE l_shipdate = DATE '1995-01-01' ORDER BY revenue"
+    )
+    audit = MagicMock()
+    graph = build_control_pipeline_graph(
+        db_connector=recording_warehouse, audit_logger=audit
+    )
+    with (
+        patch(
+            "src.utils.db_connector.get_duckdb_connector",
+            side_effect=AssertionError("Configured warehouse must not be consulted"),
+        ) as default_warehouse,
+        patch(
+            "src.agents.analytics.task_executor.get_control_pipeline_graph_singleton",
+            return_value=graph,
+        ),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql_direct",
+            new=AsyncMock(
+                return_value=SQLGenerationResult(sql=sql, explanation="Fixture")
+            ),
+        ),
+        patch("src.agents.analytics.task_executor.log_audit_event") as duplicate_audit,
+        patch(
+            "src.agents.control_pipeline.builder.error_diagnostic_node",
+            side_effect=AssertionError(
+                "Semantic errors must not call the diagnostic LLM"
+            ),
+        ),
+    ):
+        artifact = await aexecute_analysis_task(
+            AnalysisTask(task_id="warehouse", description="Revenue for 1995-01-01"),
+            sample_user_context,
+            mode="DIRECT",
+            max_retries=0,
+        )
+    expected_status = "SEMANTIC_ERROR" if matching_input else "SUCCESS"
+    assert artifact.status == expected_status
+    assert len(recording_warehouse.queries) == 2
+    assert all(thread != loop_thread for thread in recording_warehouse.thread_ids)
+    assert "ORDER BY" not in recording_warehouse.queries[1]
+    audit.log_event.assert_called_once()
+    assert audit.log_event.call_args.args[0].status == expected_status
+    duplicate_audit.assert_not_called()
+    default_warehouse.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_pipeline_semantic_verdict_drives_bounded_retry_and_audit(
+    recording_warehouse: RecordingWarehouse,
+    sample_user_context: UserContext,
+) -> None:
+    bad_sql = (
+        "SELECT SUM(NULLIF(l_extendedprice, l_extendedprice) * (1 - l_discount)) AS revenue "
+        "FROM lineitem WHERE l_shipdate = DATE '1995-01-01'"
+    )
+    good_sql = (
+        "SELECT SUM(l_extendedprice * (1 - l_discount)) AS revenue "
+        "FROM lineitem WHERE l_shipdate = DATE '1995-01-01'"
+    )
+    audit = MagicMock()
+    graph = build_control_pipeline_graph(
+        db_connector=recording_warehouse, audit_logger=audit
+    )
+    task = AnalysisTask(task_id="corrected", description="Revenue for 1995-01-01")
+    with (
+        patch(
+            "src.agents.analytics.task_executor.get_control_pipeline_graph_singleton",
+            return_value=graph,
+        ),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql_direct",
+            new=AsyncMock(
+                return_value=SQLGenerationResult(sql=bad_sql, explanation="Fixture")
+            ),
+        ),
+        patch(
+            "src.agents.analytics.task_executor.agenerate_sql",
+            new=AsyncMock(
+                return_value=SQLGenerationResult(sql=good_sql, explanation="Corrected")
+            ),
+        ) as retry,
+        patch("src.agents.analytics.task_executor.log_audit_event") as duplicate_audit,
+        patch(
+            "src.utils.db_connector.get_duckdb_connector",
+            side_effect=AssertionError("Wrong warehouse"),
+        ),
+    ):
+        artifact = await aexecute_analysis_task(
+            task, sample_user_context, mode="DIRECT", max_retries=1
+        )
+    assert artifact.status == "SUCCESS"
+    assert artifact.data == [{"revenue": 95.0}]
+    assert task.retry_count == 1
+    assert retry.await_count == 1
+    assert (
+        retry.call_args.kwargs["error_context"]["error_type"]
+        == "SEMANTIC_NULL_AGGREGATE"
+    )
+    assert [call.args[0].status for call in audit.log_event.call_args_list] == [
+        "SEMANTIC_ERROR",
+        "SUCCESS",
+    ]
+    duplicate_audit.assert_not_called()
+
+
+def test_pipeline_semantic_verdict_is_checkpoint_serializable(
+    recording_warehouse: RecordingWarehouse,
+    sample_user_context: UserContext,
+) -> None:
+    graph = build_control_pipeline_graph(
+        db_connector=recording_warehouse,
+        audit_logger=MagicMock(),
+        checkpointer=MemorySaver(),
+    )
+    output = run_control_pipeline(
+        graph=graph,
+        sql="SELECT SUM(NULLIF(l_extendedprice, l_extendedprice)) AS revenue FROM lineitem",
+        user_context=sample_user_context,
+        session_id=sample_user_context.session_id,
+        question="Revenue in the warehouse",
+    )
+    assert output["status"] == "SEMANTIC_ERROR"
+    assert json.loads(json.dumps(output))["semantic_validation"]["is_valid"] is False
+    snapshot = graph.get_state(
+        {"configurable": {"thread_id": sample_user_context.session_id}}
+    )
+    assert (
+        snapshot.values["execution_result"]["semantic_validation"]
+        == output["semantic_validation"]
+    )

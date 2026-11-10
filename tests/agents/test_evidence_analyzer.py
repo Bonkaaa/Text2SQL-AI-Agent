@@ -105,29 +105,29 @@ async def test_evidence_analyzer_needs_more_evidence_within_budget():
 
 
 @pytest.mark.asyncio
-async def test_evidence_analyzer_budget_exhausted_zero_token():
-    """Kiểm tra khi đã đạt max_tasks, hệ thống lập tức ngắt mà KHÔNG gọi LLM (Zero-Token)."""
+async def test_evidence_analyzer_budget_exhausted_still_evaluates():
     tasks = [
-        AnalysisTask(task_id="task_1", description="Task 1", status="COMPLETED"),
-        AnalysisTask(task_id="task_2", description="Task 2", status="COMPLETED"),
-        AnalysisTask(task_id="task_3", description="Task 3", status="COMPLETED"),
+        AnalysisTask(task_id=f"task_{i}", description=f"Task {i}") for i in range(1, 4)
     ]
     plan = AnalysisPlan(goal="Test budget", tasks=tasks, max_tasks=3)
-
-    mock_model = MagicMock()
-
-    result = await analyze_collected_evidence(
-        question="Câu hỏi phân tích",
-        plan=plan,
-        artifacts=[],
-        model=mock_model,
+    model = MagicMock()
+    model.with_structured_output.return_value.ainvoke = AsyncMock(
+        return_value=EvidenceEvaluation(
+            has_enough_evidence=False,
+            findings_summary="Thiếu quốc gia",
+            next_task=AnalysisTask(task_id="task_4", description="Phân tích quốc gia"),
+        )
     )
-
-    # Đảm bảo kết quả là đã đủ (buộc ngắt)
-    assert result.has_enough_evidence is True
+    result = await analyze_collected_evidence(
+        "Phân tích",
+        plan,
+        [QueryArtifact(task_id="task_1", sql="SELECT 1", status="SUCCESS")],
+        model,
+    )
+    assert result.has_enough_evidence is False
+    assert result.stop_reason == "BUDGET_EXHAUSTED"
     assert result.next_task is None
-    # Đảm bảo KHÔNG gọi LLM
-    mock_model.with_structured_output.assert_not_called()
+    model.with_structured_output.return_value.ainvoke.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -152,12 +152,10 @@ async def test_evidence_analyzer_all_failed_artifacts():
         model=mock_model,
     )
 
-    assert result.has_enough_evidence is True
+    assert result.has_enough_evidence is False
+    assert result.stop_reason == "NO_SUCCESSFUL_QUERIES"
     assert result.next_task is None
-    assert (
-        "thất bại" in result.findings_summary.lower()
-        or "không thành công" in result.findings_summary.lower()
-    )
+    assert result.findings_summary
     mock_model.with_structured_output.assert_not_called()
 
 
@@ -186,5 +184,6 @@ async def test_evidence_analyzer_fallback_on_llm_exception():
         model=mock_model,
     )
 
-    assert result.has_enough_evidence is True
+    assert result.has_enough_evidence is False
+    assert result.stop_reason == "EVALUATION_ERROR"
     assert result.next_task is None

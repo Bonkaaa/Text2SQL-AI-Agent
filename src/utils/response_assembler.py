@@ -251,9 +251,13 @@ def assemble_query_response(
         if not final_answer:
             final_answer = refusal_reason
 
+    if pkg_dump and status_str in {"COMPLETED", "SUCCESS", "PARTIAL", "FAILED"}:
+        status_str = pkg_dump.get("status", status_str)
+
     # Đảm bảo status_str thuộc đúng enum Literal của QueryResponse
     allowed_statuses = {
         "COMPLETED",
+        "PARTIAL",
         "SUCCESS",
         "CLARIFICATION_REQUIRED",
         "SECURITY_BLOCKED",

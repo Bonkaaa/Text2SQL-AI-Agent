@@ -18,7 +18,7 @@ export interface WorkspaceMessage {
   role: "user" | "assistant";
   content: string;
   timestamp: string;
-  status?: "COMPLETED" | "SUCCESS" | "CLARIFICATION_REQUIRED" | "PENDING_APPROVAL" | "SECURITY_BLOCKED" | "ERROR";
+  status?: QueryResponse["status"]; // same contract for live and saved messages
   queryResponse?: QueryResponse;
   isLoading?: boolean;
 }
