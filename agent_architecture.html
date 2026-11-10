@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Agent Architecture Diagram - Text-to-SQL Self-Service Analytics</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: var(--text-main);
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .header { text-align: center; margin-bottom: 25px; max-width: 1100px; }
+    .header h1 { font-size: 24px; color: #38bdf8; margin-bottom: 8px; }
+    .header p { font-size: 14px; color: var(--text-muted); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px;
+      font-weight: 600; margin-top: 8px; background: #1e3a8a; color: #93c5fd;
+    }
+    .arch-container {
+      width: 100%; max-width: 1280px; background: #0f172a; border: 2px solid #334155;
+      border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .top-layout { display: grid; grid-template-columns: 240px 1fr 280px; gap: 20px; margin-bottom: 20px; }
+    .panel { background: #1e293b; border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .panel-header { font-size: 13px; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; }
+    .panel-blue { border-color: #3b82f6; } .panel-blue .panel-header { color: #60a5fa; }
+    .panel-amber { border-color: #f59e0b; } .panel-amber .panel-header { color: #fbbf24; }
+    .panel-red { border-color: #ef4444; } .panel-red .panel-header { color: #f87171; }
+    .panel-purple { border-color: #8b5cf6; } .panel-purple .panel-header { color: #c084fc; }
+    .panel-green { border-color: #10b981; } .panel-green .panel-header { color: #34d399; }
+    .node-box {
+      background: #334155; border: 1px solid #475569; border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .node-box strong { display: block; color: #fff; font-size: 13px; margin-bottom: 3px; }
+    .node-box small { font-size: 11px; color: #cbd5e1; display: block; line-height: 1.3; }
+    .node-box.highlight { background: #1e3a8a; border-color: #60a5fa; }
+    .node-box.warning { background: #78350f; border-color: #f59e0b; }
+    .node-box.danger { background: #450a0a; border-color: #ef4444; }
+    .node-box.success { background: #064e3b; border-color: #10b981; }
+    .workflow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+    .step-col { background: #0f172a; border: 1px dashed #475569; border-radius: 6px; padding: 8px; }
+    .step-tag { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 6px; text-transform: uppercase; }
+    .bottom-layout { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .flow-arrow { text-align: center; color: #38bdf8; font-weight: bold; margin: 4px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>HỆ THỐNG AI AGENT TEXT-TO-SQL SELF-SERVICE ANALYTICS</h1>
+    <p>Kiến Trúc Tác Tử Lai: DeepAgents Pure Orchestrator + LangGraph Deterministic Control Pipeline</p>
+    <div class="badge">Chuẩn Doanh Nghiệp TPC-H 8 Bảng | DuckDB & PostgreSQL | Zero-Regex Pydantic Contracts</div>
+  </div>
+
+  <div class="arch-container">
+    <div class="top-layout">
+      <!-- CỘT 1 -->
+      <div class="panel panel-blue">
+        <div class="panel-header">1. Client & Pre-Flight</div>
+        <div class="node-box">
+          <strong>Người dùng Doanh nghiệp</strong>
+          <small>• Business Analyst (Read-only)<br/>• Admin (Full control, Audit, HITL)</small>
+        </div>
+        <div class="flow-arrow">↓ Câu hỏi tiếng Việt</div>
+        <div class="node-box highlight">
+          <strong>Next.js 14 Workstation UI</strong>
+          <small>• Chat UI (SSE Streaming)<br/>• HITL Modal duyệt chi phí<br/>• Composable Viz (Recharts + KPI)</small>
+        </div>
+        <div class="flow-arrow">↓ POST /api/v1/query/ask</div>
+        <div class="node-box warning">
+          <strong>Pre-flight Gatekeeper</strong>
+          <small>• Tier-1: Regex Filter (Chặn lệnh 0ms)<br/>• Tier-2: Clarification Loop (Hỏi lại nếu câu hỏi mơ hồ)</small>
+        </div>
+      </div>
+
+      <!-- CỘT 2 -->
+      <div class="panel panel-amber">
+        <div class="panel-header">2. Trung Tâm Điều Phối & Phân Tích (DeepAgents + LangGraph)</div>
+        <div class="node-box highlight" style="background: #1e293b; border-color: #f59e0b;">
+          <strong>Master DeepAgents Supervisor (Pure Orchestrator)</strong>
+          <small>• <strong>TodoListMiddleware</strong>: Lập kế hoạch động qua công cụ <code>write_todos</code><br/>
+          • <strong>Skills Tri Thức</strong>: <code>tpch-analytics</code> (Schema 8 bảng, dbt metrics, categorical map)<br/>
+          • <strong>Memory Vận Hành</strong>: Quy ước <code>AGENTS.md</code>; cô lập phiên qua <code>StateBackend</code></small>
+        </div>
+        <div style="font-size: 11px; text-align: center; color: #94a3b8; margin: 6px 0;">Ủy quyền thực thi qua task('analytics-subagent'):</div>
+        <div class="workflow-grid">
+          <div class="step-col">
+            <div class="step-tag">Pha 1: Planning</div>
+            <div class="node-box">
+              <strong>Analysis Planner</strong>
+              <small>Phân rã mục tiêu thành chuỗi Sub-tasks (N ≤ 3)</small>
+            </div>
+          </div>
+          <div class="step-col">
+            <div class="step-tag">Pha 2: Schema</div>
+            <div class="node-box">
+              <strong>Schema Retriever</strong>
+              <small>Semantic Pruning + BFS Graph Traversal + Map giá trị</small>
+            </div>
+          </div>
+          <div class="step-col">
+            <div class="step-tag">Pha 3: SQL Gen</div>
+            <div class="node-box success">
+              <strong>SQL Generator</strong>
+              <small>LLM Tier-1 (CoT, In-Context, DuckDB Dialect)</small>
+            </div>
+          </div>
+          <div class="step-col">
+            <div class="step-tag">Pha 4: Synthesize</div>
+            <div class="node-box">
+              <strong>Evidence & Synth</strong>
+              <small>Evidence Store + Analyzer + Xuất ResponsePackage</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT 3 -->
+      <div class="panel panel-red">
+        <div class="panel-header">3. Hàng Rào An Toàn Tất Định (Control Pipeline)</div>
+        <div style="font-size: 10px; color: #fca5a5; margin-bottom: 6px;">★ Thực thi bằng Code thuần túy (0 LLM Token)</div>
+        <div class="node-box danger">
+          <strong>1. AST Sanitizer (SQLGlot)</strong>
+          <small>Chặn 100% lệnh DDL/DML; Chỉ nhận duy nhất SELECT.</small>
+        </div>
+        <div class="node-box danger">
+          <strong>2. RBAC Policy & Data Masking</strong>
+          <small>Tự động che mờ dữ liệu PII (c_phone, c_acctbal) với Analyst.</small>
+        </div>
+        <div class="node-box danger">
+          <strong>3. Cost Guard (EXPLAIN)</strong>
+          <small>Ước tính dung lượng quét byte dữ liệu dự kiến.</small>
+        </div>
+        <div class="node-box warning">
+          <strong>4. HITL Approval Gate</strong>
+          <small>Ngắt tiến trình (interrupt) nếu chi phí > 30MB để xin duyệt.</small>
+        </div>
+        <div class="node-box success">
+          <strong>5. Warehouse Executor</strong>
+          <small>Thực thi DuckDB | Timeout 30s | LIMIT 1000 dòng.</small>
+        </div>
+        <div class="node-box" style="background:#475569;">
+          <strong>6. Diagnostic & Self-Correction</strong>
+          <small>Chẩn đoán mã lỗi runtime, retry tối đa 3 lần.</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- HÀNG ĐÁY -->
+    <div class="bottom-layout">
+      <div class="panel panel-purple">
+        <div class="panel-header">4. Kho Dữ Liệu Phân Tích (Storage)</div>
+        <div class="node-box">
+          <strong>DuckDB Data Warehouse (TPC-H 8 Bảng)</strong>
+          <small><code>orders</code>, <code>lineitem</code>, <code>customer</code>, <code>part</code>, <code>partsupp</code>, <code>supplier</code>, <code>nation</code>, <code>region</code>.</small>
+        </div>
+      </div>
+      <div class="panel panel-blue">
+        <div class="panel-header">5. Quản Lý Phiên (Memory & State)</div>
+        <div class="node-box highlight">
+          <strong>LangGraph Session Checkpointer (SqliteSaver WAL)</strong>
+          <small>Lưu bền vững lịch sử và trạng thái đồ thị theo <code>thread_id</code>; cô lập dữ liệu người dùng.</small>
+        </div>
+      </div>
+      <div class="panel panel-green">
+        <div class="panel-header">6. Kiểm Toán & Giám Sát (Observability)</div>
+        <div class="node-box success">
+          <strong>Structured Audit Logger (Bảng audit_logs)</strong>
+          <small>Ghi vết 100% câu lệnh: User, Câu hỏi, SQL thực thi, Chi phí byte quét, Trạng thái kiểm duyệt.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

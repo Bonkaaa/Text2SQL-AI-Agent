@@ -1,0 +1,93 @@
+flowchart TB
+    %% ==========================================
+    %% BẢNG MÀU PHÂN ĐỊNH (COLOR PALETTE)
+    %% ==========================================
+    classDef clientStyle fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#0f172a;
+    classDef orchStyle fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#0f172a;
+    classDef agentStyle fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#0f172a;
+    classDef guardStyle fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#0f172a;
+    classDef storeStyle fill:#f5f3ff,stroke:#7c3aed,stroke-width:2px,color:#0f172a;
+    classDef baseStyle fill:#f8fafc,stroke:#475569,stroke-width:1.5px,color:#0f172a;
+
+    %% ==========================================
+    %% 1. TẦNG CLIENT & TIỀN KIỂM (PRE-FLIGHT GATEWAY)
+    %% ==========================================
+    subgraph ClientLayer ["1. TẦNG GIAO DIỆN & TIỀN KIỂM (CLIENT & GATEWAY)"]
+        User["Người dùng Doanh nghiệp<br/>• Business Analyst (Đọc tổng hợp, che PII)<br/>• Admin (Quyền đầy đủ, phê duyệt HITL)"]:::clientStyle
+        UI["Giao diện Điều hành (Next.js 14 Web Workstation)<br/>• Chat UI (SSE Real-time Streaming)<br/>• HITL Modal (Duyệt câu lệnh chi phí cao)<br/>• Composable Viz (KPI Cards, Recharts, Bảng)"]:::clientStyle
+        Gatekeeper["Pre-flight Gatekeeper (Hai lớp bảo vệ)<br/>• Tier-1: Regex Filter (Chặn lệnh DDL/tiêm mã 0ms)<br/>• Tier-2: Clarification Check (Hỏi lại nếu câu hỏi mơ hồ)"]:::clientStyle
+
+        User -->|Đặt câu hỏi tiếng Việt| UI
+        UI -->|HTTP POST /api/v1/query/ask| Gatekeeper
+        Gatekeeper -.->|Câu hỏi thiếu điều kiện| UI
+    end
+
+    %% ==========================================
+    %% 2. BỘ NÃO ĐIỀU PHỐI (DEEP AGENTS SUPERVISOR)
+    %% ==========================================
+    subgraph OrchestrationLayer ["2. TRUNG TÂM ĐIỀU PHỐI (DEEP AGENTS SUPERVISOR)"]
+        Supervisor["Master DeepAgents Supervisor (Pure Orchestrator)<br/>• Quản lý tiến trình động qua TodoListMiddleware (write_todos)<br/>• Nạp cẩm nang vận hành AGENTS.md & SessionContext<br/>• Nạp Skills miền tri thức TPC-H 8 bảng (dbt metrics, categorical values)"]:::orchStyle
+        ConsultAgent["Consultation Agent<br/>(Giải đáp xã giao & Tra cứu lược đồ CSDL)"]:::orchStyle
+
+        Gatekeeper -->|Câu hỏi hợp lệ| Supervisor
+        Supervisor -.->|Ý định FAQ/Tra cứu| ConsultAgent
+        ConsultAgent -.->|Phản hồi trực tiếp| UI
+    end
+
+    %% ==========================================
+    %% 3. QUY TRÌNH SUY LUẬN PHÂN TÍCH (ANALYTICS SUBGRAPH)
+    %% ==========================================
+    subgraph AnalyticsGraph ["3. CHU TRÌNH SUY LUẬN PHÂN TÍCH ĐA TÁC NHÂN (ANALYTICS SUBGRAPH)"]
+        Planner["Pha 1: Analysis Planner<br/>Xác định Mục tiêu + Giả thuyết + Phân rã Sub-tasks (N <= 3)"]:::agentStyle
+        
+        subgraph TaskLoop ["Pha 2: Vòng lặp thực thi từng Sub-task (Task Executor)"]
+            SchemaRetriever["Schema Retriever<br/>• Cắt tỉa lược đồ ngữ nghĩa (Semantic Pruning)<br/>• Thuật toán BFS tìm đường nối bảng ngoại<br/>• Tra cứu danh mục giá trị (Categorical Index)"]:::agentStyle
+            SQLGen["Task SQL Generator (Tier-1 LLM)<br/>• Suy luận Chain-of-Thought (CoT)<br/>• Áp dụng TPC-H Golden Rules (Cột ngày, Doanh thu thuần)<br/>• Hiệu chỉnh câu lệnh theo phản hồi lỗi"]:::agentStyle
+        end
+
+        EvidenceStore["Pha 3: Evidence Store & Analyzer<br/>• Tích lũy kết quả các truy vấn trung gian<br/>• Tính toán độ biến động, tăng trưởng, phát hiện outlier<br/>• Đánh giá mức độ đầy đủ của bằng chứng"]:::agentStyle
+
+        Synthesizer["Pha 4: Response Synthesizer<br/>• Lựa chọn đặc tả giao diện (One-Shot Spec)<br/>• Điền dữ liệu tất định (Data Hydration)<br/>• Đóng gói Pydantic V2 ResponsePackage"]:::agentStyle
+
+        Supervisor -->|Ủy quyền qua task()| Planner
+        Planner --> SchemaRetriever
+        SchemaRetriever --> SQLGen
+        SQLGen -->|Chuyển câu lệnh SQL dự thảo| Guardrails
+        Guardrails -->|Trả tập kết quả dữ liệu| EvidenceStore
+        EvidenceStore -->|Đủ bằng chứng phân tích| Synthesizer
+        EvidenceStore -.->|Cần thêm dữ liệu| SchemaRetriever
+        Synthesizer -->|Dữ liệu định kiểu mạnh| UI
+    end
+
+    %% ==========================================
+    %% 4. HÀNG RÀO KIỂM SOÁT TẤT ĐỊNH (GUARDRAILS)
+    %% ==========================================
+    subgraph Guardrails ["4. HÀNG RÀO AN TOÀN TẤT ĐỊNH (CONTROL PIPELINE - 0 TOKEN LLM)"]
+        AST["1. AST Sanitizer (SQLGlot)<br/>Chặn 100% lệnh DDL/DML, chỉ nhận SELECT"]:::guardStyle
+        RBAC["2. RBAC Policy Guard<br/>Tự động che mờ PII (c_phone, c_acctbal) đối với Analyst"]:::guardStyle
+        CostGuard["3. Cost Guard (EXPLAIN)<br/>Chạy thử trên DuckDB ước tính dung lượng quét"]:::guardStyle
+        HITLGate{"4. HITL Approval Gate<br/>Dung lượng quét > 30MB?"}:::guardStyle
+        Executor[("5. Warehouse Executor (DuckDB)<br/>Timeout 30s | Giới hạn LIMIT 1000 dòng")]:::storeStyle
+        DiagAgent["6. Diagnostic & Self-Correction<br/>Chẩn đoán mã lỗi runtime (Tối đa 3 lần retry)"]:::guardStyle
+
+        AST --> RBAC
+        RBAC --> CostGuard
+        CostGuard --> HITLGate
+        HITLGate -->|Vượt ngưỡng| UI
+        HITLGate -->|An toàn / Đã duyệt| Executor
+        Executor -.->|Phát sinh lỗi thực thi| DiagAgent
+        DiagAgent -->|Phản hồi ngữ cảnh lỗi| SQLGen
+    end
+
+    %% ==========================================
+    %% 5. BỘ NHỚ TRẠNG THÁI & GIÁM SÁT (FOUNDATION)
+    %% ==========================================
+    subgraph FoundationLayer ["5. HẠ TẦNG LƯU TRỮ, BỘ NHỚ VÀ KIỂM TOÁN"]
+        Checkpointer[("LangGraph Session Checkpointer (SqliteSaver WAL)<br/>Lưu trữ bền vững trạng thái hội thoại và đồ thị theo thread_id")]:::baseStyle
+        DataWarehouse[("Kho Dữ Liệu TPC-H (DuckDB / PostgreSQL)<br/>8 Bảng quan hệ: orders, lineitem, customer, part, partsupp, supplier, nation, region")]:::storeStyle
+        AuditLogger[("Audit Logger Service (Bảng audit_logs)<br/>Lưu vết 100% truy vấn: SQL, Người dùng, Chi phí quét, Thời gian thực thi")]:::baseStyle
+    end
+
+    Supervisor -.-> Checkpointer
+    Executor --- DataWarehouse
+    Guardrails -.-> AuditLogger
