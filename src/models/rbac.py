@@ -39,6 +39,18 @@ DEFAULT_DENIED_COLUMNS: dict[UserRole, set[str]] = {
 }
 
 
+def normalize_user_role(value: str) -> UserRole | None:
+    return {
+        "admin": UserRole.ADMIN,
+        "administrator": UserRole.ADMIN,
+        "analyst": UserRole.ANALYST,
+        "data_analyst": UserRole.ANALYST,
+        "businessuser": UserRole.BUSINESS_USER,
+        "business_user": UserRole.BUSINESS_USER,
+        "business": UserRole.BUSINESS_USER,
+    }.get(value.strip().lower())
+
+
 def get_role_permissions(role: UserRole) -> tuple[set[str], set[str]]:
     """Lấy danh sách (bảng_cho_phép, cột_bị_cấm) tương ứng với vai trò."""
     allowed_tables = DEFAULT_ALLOWED_TABLES.get(role, set()).copy()

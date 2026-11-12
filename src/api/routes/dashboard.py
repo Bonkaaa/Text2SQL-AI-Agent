@@ -7,6 +7,7 @@ Tổng hợp số liệu thực tế từ:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Annotated, Any
 
@@ -15,8 +16,9 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.control_pipeline.pending_store import get_pending_store
 from src.api.dependencies import get_current_user_context
-from src.database.models import AuditLog, PendingApprovalRecord
+from src.database.models import AuditLog, Conversation
 from src.database.session import get_async_db
 from src.models.rbac import UserContext
 
@@ -68,11 +70,15 @@ async def get_dashboard_stats(
         avg_time_stmt = avg_time_stmt.where(*base_filter)
     avg_time = (await db.scalar(avg_time_stmt)) or 0.0
 
-    # 2. Thống kê từ bảng pending_approvals
-    pending_stmt = select(func.count(PendingApprovalRecord.approval_id)).where(
-        PendingApprovalRecord.status == "PENDING"
+    owned_sessions = None
+    if not is_admin:
+        session_ids = await db.scalars(
+            select(Conversation.id).where(Conversation.user_id == user_context.user_id)
+        )
+        owned_sessions = set(session_ids)
+    pending_count = await asyncio.to_thread(
+        lambda: get_pending_store().count_pending(owned_sessions)
     )
-    pending_count = (await db.scalar(pending_stmt)) or 0
 
     # 3. Hoạt động gần đây (5 bản ghi mới nhất)
     recent_stmt = select(AuditLog)

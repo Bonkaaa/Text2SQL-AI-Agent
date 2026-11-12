@@ -3,12 +3,13 @@
 Cung cấp:
 - Async Engine và AsyncSessionMaker hỗ trợ Dual-engine (SQLite / PostgreSQL).
 - FastAPI Dependency `get_async_db`.
-- Hàm `init_db()` tự động tạo bảng và nạp 3 tài khoản Persona mẫu khi server khởi động.
+- Hàm `init_db()` tạo bảng và tùy chọn nạp tài khoản Persona mẫu.
 """
 
 from __future__ import annotations
 
 import logging
+import secrets
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
@@ -112,25 +113,30 @@ DEFAULT_PERSONAS = [
     {
         "id": "admin_lead",
         "email": "admin@enterprise.ai",
-        "password": "Admin@2026!",
         "full_name": "Sarah Data Lead",
         "role": "Admin",
     },
     {
         "id": "analyst_alex",
         "email": "analyst@enterprise.ai",
-        "password": "Analyst@2026!",
         "full_name": "Alex Chen",
         "role": "Analyst",
     },
     {
         "id": "business_marcus",
         "email": "business@enterprise.ai",
-        "password": "Business@2026!",
         "full_name": "Marcus Brody",
-        "role": "Business_User",
+        "role": "BusinessUser",
     },
 ]
+
+
+def is_demo_user(user_id: str) -> bool:
+    return any(persona["id"] == user_id for persona in DEFAULT_PERSONAS)
+
+
+def create_demo_user(persona: dict[str, str]) -> User:
+    return User(**persona, hashed_password=hash_password(secrets.token_urlsafe(32)))
 
 
 async def seed_default_personas(session: AsyncSession) -> None:
@@ -144,15 +150,7 @@ async def seed_default_personas(session: AsyncSession) -> None:
 
     logger.info("Đang nạp 3 tài khoản Persona mẫu cho hệ thống...")
     for persona in DEFAULT_PERSONAS:
-        user = User(
-            id=persona["id"],
-            email=persona["email"],
-            hashed_password=hash_password(persona["password"]),
-            full_name=persona["full_name"],
-            role=persona["role"],
-            is_active=True,
-        )
-        session.add(user)
+        session.add(create_demo_user(persona))
 
     await session.commit()
     logger.info(
@@ -167,6 +165,6 @@ async def init_db() -> None:
         await conn.run_sync(Base.metadata.create_all)
     logger.info("Đã đồng bộ hóa bảng Application Database thành công.")
 
-    session_factory = get_session_factory()
-    async with session_factory() as session:
-        await seed_default_personas(session)
+    if get_settings().demo_auth_enabled:
+        async with get_session_factory()() as session:
+            await seed_default_personas(session)

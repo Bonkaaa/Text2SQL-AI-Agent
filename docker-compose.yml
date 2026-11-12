@@ -43,8 +43,8 @@ services:
       - DEBUG=false
       - API_HOST=0.0.0.0
       - API_PORT=8000
-      - ADMIN_API_KEY=${ADMIN_API_KEY:-admin_super_secret_key_prod_2026}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-querypilot_jwt_secret_key_production_2026_min_32_characters}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
+      - ENABLE_DEMO_AUTH=false
       - DATABASE_URL=sqlite+aiosqlite:////app/data/app.db
       - CHECKPOINTS_DB_PATH=/app/data/checkpoints.sqlite
       - DUCKDB_PATH=/app/data/tpch.duckdb

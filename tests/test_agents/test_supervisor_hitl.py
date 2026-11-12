@@ -147,7 +147,7 @@ async def test_arun_supervisor_pending_approval_flow():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_api_returns_pending_approval(monkeypatch):
+async def test_ask_query_api_returns_pending_approval(monkeypatch, api_headers):
     """Kiểm tra endpoint POST /api/v1/query/ask trả về status PENDING_APPROVAL và requires_hitl=True."""
     import uuid
 
@@ -175,6 +175,7 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch):
     ) as client:
         response = await client.post(
             "/api/v1/query/ask",
+            headers=await api_headers("Analyst"),
             json={
                 "question": "Thống kê chi tiết lineitem",
                 "session_id": sess_id,

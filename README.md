@@ -89,7 +89,13 @@ Tạo tệp `.env` từ `.env.example`:
 LLM_PROVIDER=gemini # hoặc ollama
 GEMINI_API_KEY=your_gemini_api_key_here
 DUCKDB_PATH=data/tpch.duckdb
-ENVIRONMENT=development
+APP_ENV=development
+```
+
+Sinh khóa JWT riêng bằng lệnh dưới đây và lưu kết quả vào `JWT_SECRET_KEY` trong `.env` trước khi chạy backend.
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 ### 4. Khởi tạo Cơ sở dữ liệu TPC-H

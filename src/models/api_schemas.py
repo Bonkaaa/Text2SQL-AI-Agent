@@ -3,7 +3,6 @@
 Bao gồm các cấu trúc dữ liệu Request / Response cho:
 - /api/v1/query/ask: Nhận câu hỏi, trả về kết quả hoặc trạng thái cần làm rõ / chờ phê duyệt.
 - /api/v1/query/approve: Nhận quyết định phê duyệt con người (HITL).
-- /api/v1/query/history: Xem lịch sử truy vấn và vết artifacts của phiên.
 - /api/v1/audit/logs: Xem nhật ký audit trail của hệ thống (chỉ dành cho Admin).
 - /health: Trạng thái kết nối dịch vụ.
 """
@@ -13,7 +12,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from src.models.artifacts import ArtifactBundle, QueryArtifact
-from src.models.rbac import UserRole
 
 # ==============================================================================
 # 1. SCHEMAS CHO /api/v1/query/ask
@@ -34,16 +32,9 @@ class AskQueryRequest(BaseModel):
         description="Mã định danh phiên làm việc (nếu để trống hệ thống sẽ tự sinh)",
         examples=["sess_analytics_001"],
     )
-    user_id: str = Field(
-        default="default_user",
-        description="Định danh tài khoản người dùng gửi truy vấn",
-        examples=["analyst_alex"],
-    )
-    role: UserRole = Field(
-        default=UserRole.ANALYST,
-        description="Vai trò người dùng trong hệ thống (ANALYST / ADMIN / BUSINESS_USER)",
-        examples=[UserRole.ANALYST],
-    )
+    user_id: str | None = Field(default=None, deprecated=True)
+    role: str | None = Field(default=None, deprecated=True)
+
     session_token: str | None = Field(
         default=None,
         description="Mã bí mật xác thực quyền sở hữu phiên làm việc (Session Secret Token)",
@@ -248,36 +239,6 @@ class ApprovalResponse(BaseModel):
     columns: list[str] | None = Field(
         default=None,
         description="Danh sách cột dữ liệu trả về",
-    )
-
-
-# ==============================================================================
-# 3. SCHEMAS CHO /api/v1/query/history
-# ==============================================================================
-
-
-class QueryHistoryItem(BaseModel):
-    """Chi tiết một mục lịch sử truy vấn trong phiên."""
-
-    session_id: str = Field(description="Mã phiên")
-    timestamp: str | None = Field(
-        default=None, description="Thời gian thực hiện (ISO 8601)"
-    )
-    status: str | None = Field(default=None, description="Trạng thái hoàn thành")
-    question: str | None = Field(default=None, description="Câu hỏi người dùng")
-    artifacts: list[str] = Field(
-        default_factory=list,
-        description="Danh sách tên các tệp artifacts đã ghi nhận",
-    )
-
-
-class QueryHistoryResponse(BaseModel):
-    """Schema phản hồi danh sách lịch sử truy vấn."""
-
-    session_id: str = Field(description="Mã phiên làm việc")
-    history: list[QueryHistoryItem] = Field(
-        default_factory=list,
-        description="Danh sách các phiên truy vấn đã thực hiện",
     )
 
 

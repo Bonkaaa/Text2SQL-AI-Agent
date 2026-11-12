@@ -22,7 +22,7 @@ def anyio_backend():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_security_blocked():
+async def test_ask_query_security_blocked(api_headers):
     """Kiểm tra API trả về status=SECURITY_BLOCKED khi câu hỏi vi phạm an ninh."""
     import uuid
 
@@ -55,7 +55,9 @@ async def test_ask_query_security_blocked():
                 "session_id": session_id,
                 "role": UserRole.ANALYST.value,
             }
-            response = await client.post("/api/v1/query/ask", json=payload)
+            response = await client.post(
+                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+            )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "SECURITY_BLOCKED"
@@ -67,7 +69,7 @@ async def test_ask_query_security_blocked():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_with_response_package():
+async def test_ask_query_with_response_package(api_headers):
     """Kiểm tra API trả về ResponsePackage và Output Artifacts hoàn chỉnh từ Phase 3."""
     import uuid
 
@@ -138,7 +140,9 @@ async def test_ask_query_with_response_package():
                 "question": "Phân tích doanh thu năm 1995",
                 "session_id": session_id,
             }
-            response = await client.post("/api/v1/query/ask", json=payload)
+            response = await client.post(
+                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+            )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "COMPLETED"

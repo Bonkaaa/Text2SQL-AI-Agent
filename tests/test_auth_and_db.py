@@ -10,10 +10,14 @@ Kiểm tra:
 - Endpoint GET /api/v1/auth/me với Authorization Bearer token.
 """
 
+import secrets
+
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 
 from src.api.main import app
+from src.config import get_settings
 from src.database import (
     User,
     get_async_db,
@@ -21,13 +25,8 @@ from src.database import (
     init_db,
     verify_password,
 )
+from src.database.session import get_session_factory
 from src.services.auth_service import create_access_token, decode_access_token
-
-
-@pytest.fixture(autouse=True)
-async def setup_test_db():
-    """Khởi tạo database và seed dữ liệu trước mỗi test."""
-    await init_db()
 
 
 @pytest.mark.asyncio
@@ -60,25 +59,68 @@ async def test_jwt_token_creation_and_decoding():
 
 
 @pytest.mark.asyncio
-async def test_seed_personas_exist():
-    """Kiểm tra 3 personas mẫu đã được seed tự động."""
-    async for db in get_async_db():
-        from sqlalchemy import select
+async def test_demo_accounts_require_opt_in(monkeypatch, api_db, tmp_path):
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        persona = {"persona_id": "admin_lead"}
+        assert (
+            await client.post("/api/v1/auth/quick-login", json=persona)
+        ).status_code == 404
+        async for db in get_async_db():
+            assert (
+                await db.scalar(select(User.id).where(User.id == "admin_lead")) is None
+            )
+            break
+        monkeypatch.setattr(get_settings(), "enable_demo_auth", True)
+        await init_db()
+        account = await client.post("/api/v1/auth/quick-login", json=persona)
+        assert account.status_code == 200
+        password = secrets.token_urlsafe(24)
+        async with get_session_factory()() as db:
+            user = await db.get(User, persona["persona_id"])
+            assert user is not None
+            user.hashed_password = hash_password(password)
+            await db.commit()
+            email = user.email
 
-        stmt = select(User)
-        result = await db.execute(stmt)
-        users = result.scalars().all()
-
-        user_ids = {u.id for u in users}
-        assert "admin_lead" in user_ids
-        assert "analyst_alex" in user_ids
-        assert "business_marcus" in user_ids
-        break
+        with monkeypatch.context() as production:
+            production.setenv("APP_ENV", "production")
+            production.setenv("ENABLE_DEMO_AUTH", "false")
+            production.setenv("DATABASE_URL", get_settings().database_url)
+            production.setenv("DUCKDB_PATH", str(tmp_path / "tpch.duckdb"))
+            production.setenv(
+                "CHECKPOINTS_DB_PATH", str(tmp_path / "checkpoints.sqlite")
+            )
+            production.setattr(
+                "src.api.main.get_supervisor_agent_singleton", lambda: None
+            )
+            get_settings.cache_clear()
+            try:
+                async with app.router.lifespan_context(app):
+                    assert get_settings().app_env == "production"
+                    headers = {
+                        "Authorization": f"Bearer {account.json()['access_token']}"
+                    }
+                    assert (
+                        await client.get("/api/v1/auth/me", headers=headers)
+                    ).status_code == 401
+                    assert (
+                        await client.post("/api/v1/auth/quick-login", json=persona)
+                    ).status_code == 404
+                    login = await client.post(
+                        "/api/v1/auth/login",
+                        json={"email": email, "password": password},
+                    )
+                    assert login.status_code == 401
+            finally:
+                get_settings.cache_clear()
 
 
 @pytest.mark.asyncio
-async def test_quick_login_endpoint():
+async def test_quick_login_endpoint(monkeypatch, api_db):
     """Kiểm tra API /api/v1/auth/quick-login cho 1-Click Login."""
+    monkeypatch.setattr(get_settings(), "enable_demo_auth", True)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         # 1. Quick login với Admin
@@ -108,11 +150,11 @@ async def test_quick_login_endpoint():
         )
         assert res_biz.status_code == 200
         data_biz = res_biz.json()
-        assert data_biz["user"]["role"] == "Business_User"
+        assert data_biz["user"]["role"] == "BusinessUser"
 
 
 @pytest.mark.asyncio
-async def test_register_and_login_flow():
+async def test_register_and_login_flow(api_db):
     """Kiểm tra luồng đăng ký tài khoản mới và đăng nhập thông thường."""
     import uuid
 
@@ -128,7 +170,6 @@ async def test_register_and_login_flow():
                 "email": test_email,
                 "password": test_password,
                 "full_name": "Test User Analyst",
-                "role": "Analyst",
             },
         )
         assert res_reg.status_code == 201
@@ -143,7 +184,6 @@ async def test_register_and_login_flow():
                 "email": test_email,
                 "password": test_password,
                 "full_name": "Duplicate User",
-                "role": "Analyst",
             },
         )
         assert res_reg_dup.status_code == 400

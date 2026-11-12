@@ -43,7 +43,7 @@ async def test_health_check():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_clear_question_success():
+async def test_ask_query_clear_question_success(api_headers):
     """Kiểm tra Endpoint /api/v1/query/ask xử lý câu hỏi rõ ràng trả về COMPLETED."""
     mock_supervisor_result = {
         "status": "COMPLETED",
@@ -74,7 +74,9 @@ async def test_ask_query_clear_question_success():
                 "session_id": "sess_test_clear",
                 "role": UserRole.ANALYST.value,
             }
-            response = await client.post("/api/v1/query/ask", json=payload)
+            response = await client.post(
+                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+            )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "COMPLETED"
@@ -86,7 +88,7 @@ async def test_ask_query_clear_question_success():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_ambiguous_question_clarification():
+async def test_ask_query_ambiguous_question_clarification(api_headers):
     """Kiểm tra Endpoint /api/v1/query/ask xử lý câu hỏi mơ hồ trả về CLARIFICATION_REQUIRED."""
     mock_supervisor_result = {
         "status": "CLARIFICATION_REQUIRED",
@@ -114,7 +116,9 @@ async def test_ask_query_ambiguous_question_clarification():
                 "question": "Doanh thu thế nào?",
                 "session_id": "sess_test_clarify",
             }
-            response = await client.post("/api/v1/query/ask", json=payload)
+            response = await client.post(
+                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+            )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "CLARIFICATION_REQUIRED"
@@ -128,34 +132,48 @@ async def test_ask_query_ambiguous_question_clarification():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_validation_error_empty_question():
+async def test_ask_query_validation_error_empty_question(api_headers):
     """Kiểm tra validation lỗi 422 Unprocessable Entity khi question rỗng."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
         payload = {"question": ""}
-        response = await client.post("/api/v1/query/ask", json=payload)
+        response = await client.post(
+            "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+        )
         assert response.status_code == 422
 
 
 @pytest.mark.asyncio
-async def test_ask_query_client_role_escalation_blocked():
-    """Kiểm tra Endpoint /api/v1/query/ask chặn người dùng thông thường cố tình leo quyền ADMIN qua body."""
+@pytest.mark.parametrize(
+    ("account_role", "payload_role"), [("Analyst", "Admin"), ("Admin", "Analyst")]
+)
+async def test_ask_query_uses_account_role(api_headers, account_role, payload_role):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        payload = {
-            "question": "Top 5 khách hàng",
-            "role": UserRole.ADMIN.value,
-        }
-        # Gọi không có header X-User-Role (mặc định Analyst) nhưng body lại đòi quyền ADMIN
-        response = await client.post("/api/v1/query/ask", json=payload)
-        assert response.status_code == 403
-        assert "không được phép tự nâng quyền" in response.json()["detail"]
+        with patch(
+            "src.api.routes.query.arun_supervisor",
+            new_callable=AsyncMock,
+            return_value={"status": "COMPLETED"},
+        ) as agent:
+            response = await client.post(
+                "/api/v1/query/ask",
+                headers=await api_headers(account_role),
+                json={
+                    "question": "Doanh thu?",
+                    "role": payload_role,
+                    "user_id": "ignored",
+                },
+            )
+    assert response.status_code == 200
+    context = agent.await_args.kwargs["user_context"]
+    assert context.role.value == account_role
+    assert context.user_id != "ignored"
 
 
 @pytest.mark.asyncio
-async def test_approve_query_unauthorized_non_admin():
+async def test_approve_query_unauthorized_non_admin(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve chặn người dùng không có quyền ADMIN."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -165,13 +183,15 @@ async def test_approve_query_unauthorized_non_admin():
             "approved": True,
         }
         # Gọi không có header Admin (mặc định Analyst)
-        response = await client.post("/api/v1/query/approve", json=payload)
+        response = await client.post(
+            "/api/v1/query/approve", json=payload, headers=await api_headers("Analyst")
+        )
         assert response.status_code == 403
         assert "ADMIN" in response.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_approve_query_success():
+async def test_approve_query_success(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve tiếp nhận quyết định duyệt HITL từ Admin."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -183,7 +203,7 @@ async def test_approve_query_success():
         response = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert response.status_code == 200
         data = response.json()
@@ -196,7 +216,7 @@ async def test_approve_query_success():
 
 
 @pytest.mark.asyncio
-async def test_approve_query_rejection():
+async def test_approve_query_rejection(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve tiếp nhận quyết định từ chối HITL từ Admin."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -209,7 +229,7 @@ async def test_approve_query_rejection():
         response = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert response.status_code == 200
         data = response.json()
@@ -218,7 +238,7 @@ async def test_approve_query_rejection():
 
 
 @pytest.mark.asyncio
-async def test_approve_query_success_with_pending_execution():
+async def test_approve_query_success_with_pending_execution(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve thực thi câu SQL từ PendingApprovalStore khi Admin duyệt."""
     from src.agents.control_pipeline.pending_store import (
         get_pending_approval,
@@ -248,7 +268,7 @@ async def test_approve_query_success_with_pending_execution():
         response = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert response.status_code == 200
         data = response.json()
@@ -264,25 +284,25 @@ async def test_approve_query_success_with_pending_execution():
 
 
 @pytest.mark.asyncio
-async def test_query_history_endpoint():
+@pytest.mark.parametrize("session_id", ["!!!", "sess_hist_001", "sess_hist_002"])
+async def test_query_history_endpoint(session_id):
     """Kiểm tra Endpoint /api/v1/query/history đọc lịch sử phiên truy vấn."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        response = await client.get("/api/v1/query/history?session_id=sess_hist_001")
-        assert response.status_code == 200
-        data = response.json()
-        assert data["session_id"] == "sess_hist_001"
-        assert isinstance(data["history"], list)
+        response = await client.get(
+            "/api/v1/query/history", params={"session_id": session_id}
+        )
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_audit_logs_admin_authorized():
+async def test_audit_logs_admin_authorized(api_headers):
     """Kiểm tra Endpoint /api/v1/audit/logs cho phép người dùng vai trò ADMIN."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        headers = {"X-User-Role": "Admin"}
+        headers = await api_headers("Admin")
         response = await client.get("/api/v1/audit/logs", headers=headers)
         assert response.status_code == 200
         data = response.json()
@@ -292,12 +312,12 @@ async def test_audit_logs_admin_authorized():
 
 
 @pytest.mark.asyncio
-async def test_audit_logs_analyst_forbidden():
+async def test_audit_logs_analyst_forbidden(api_headers):
     """Kiểm tra Endpoint /api/v1/audit/logs chặn người dùng vai trò ANALYST với mã 403."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        headers = {"X-User-Role": "Analyst"}
+        headers = await api_headers("Analyst")
         response = await client.get("/api/v1/audit/logs", headers=headers)
         assert response.status_code == 403
         data = response.json()
@@ -305,40 +325,20 @@ async def test_audit_logs_analyst_forbidden():
 
 
 @pytest.mark.asyncio
-async def test_admin_token_protection_against_header_spoofing(monkeypatch):
-    """Kiểm tra chặn giả mạo X-User-Role: Admin khi server đã cấu hình admin_api_key."""
-    from src.config import get_settings
-
-    settings = get_settings()
-    monkeypatch.setattr(settings, "admin_api_key", "secret_admin_key_999")
-
+async def test_admin_header_cannot_authenticate():
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        # Trường hợp 1: Client chỉ gửi header X-User-Role: Admin (không có token) -> Bị chặn 403
-        payload = {"session_id": "sess_spoof_01", "approved": True}
-        resp_spoofed = await client.post(
-            "/api/v1/query/approve",
-            json=payload,
-            headers={"X-User-Role": "Admin"},
+        response = await client.get(
+            "/api/v1/audit/logs",
+            headers={"X-User-Role": "Admin", "X-Admin-Token": "legacy"},
         )
-        assert resp_spoofed.status_code == 403
-        assert "ADMIN đã được xác thực" in resp_spoofed.json()["detail"]
-
-        # Trường hợp 2: Client gửi đúng X-Admin-Token hợp lệ -> Được chấp thuận 200
-        resp_valid = await client.post(
-            "/api/v1/query/approve",
-            json=payload,
-            headers={
-                "X-User-Role": "Admin",
-                "X-Admin-Token": "secret_admin_key_999",
-            },
-        )
-        assert resp_valid.status_code == 200
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
 @pytest.mark.asyncio
-async def test_session_ownership_cross_user_access_blocked():
+async def test_session_ownership_cross_user_access_blocked(api_headers):
     """Kiểm tra chặn truy cập chéo phiên (session hijacking) giữa 2 người dùng khác nhau."""
     mock_result = {
         "status": "COMPLETED",
@@ -361,7 +361,7 @@ async def test_session_ownership_cross_user_access_blocked():
             resp_alice = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Doanh thu", "session_id": "sess_alice_secret"},
-                headers={"X-User-Id": "alice_id", "X-User-Role": "Analyst"},
+                headers=await api_headers("Analyst"),
             )
             assert resp_alice.status_code == 200
 
@@ -369,37 +369,31 @@ async def test_session_ownership_cross_user_access_blocked():
             resp_bob = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Doanh thu", "session_id": "sess_alice_secret"},
-                headers={"X-User-Id": "bob_id", "X-User-Role": "Analyst"},
+                headers=await api_headers("Analyst"),
             )
             assert resp_bob.status_code == 403
             assert "thuộc quyền sở hữu của người dùng khác" in resp_bob.json()["detail"]
 
 
 def test_production_startup_validation_fail_closed():
-    """Kiểm tra Settings bắt buộc fail-closed khi khởi động môi trường production thiếu admin_api_key."""
     from pydantic import ValidationError
 
     from src.config import Settings
 
-    # Thiếu key ở production -> Ném lỗi
-    with pytest.raises(ValidationError) as exc_info:
-        Settings(app_env="production", admin_api_key=None)
-    assert "admin_api_key bắt buộc phải được cấu hình" in str(exc_info.value)
+    for key in (
+        "",
+        "short",
+        "querypilot_jwt_secret_key_production_2026_min_32_characters",
+    ):
+        with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
+            Settings(app_env="production", jwt_secret_key=key)
 
-    # Key quá ngắn (< 16 ký tự) -> Ném lỗi
-    with pytest.raises(ValidationError) as exc_info2:
-        Settings(app_env="production", admin_api_key="short_key_123")
-    assert "dài tối thiểu 16 ký tự" in str(exc_info2.value)
-
-    # Key hợp lệ (>= 16 ký tự) -> Khởi tạo thành công
-    valid_settings = Settings(
-        app_env="production", admin_api_key="super_secret_production_key_2026"
-    )
-    assert valid_settings.admin_api_key == "super_secret_production_key_2026"
+    with pytest.raises(ValidationError, match="ENABLE_DEMO_AUTH"):
+        Settings(app_env="production", enable_demo_auth=True)
 
 
 @pytest.mark.asyncio
-async def test_approve_idempotent_duplicate_request():
+async def test_approve_idempotent_duplicate_request(api_headers):
     """Kiểm tra tính Idempotent của /approve: gọi lần 2 không chạy lại query, trả ALREADY_APPROVED."""
     from src.agents.control_pipeline.pending_store import (
         clear_all_pending_approvals,
@@ -433,7 +427,7 @@ async def test_approve_idempotent_duplicate_request():
         resp_1 = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert resp_1.status_code == 200
         data_1 = resp_1.json()
@@ -444,7 +438,7 @@ async def test_approve_idempotent_duplicate_request():
         resp_2 = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert resp_2.status_code == 200
         data_2 = resp_2.json()
@@ -454,7 +448,7 @@ async def test_approve_idempotent_duplicate_request():
 
 
 @pytest.mark.asyncio
-async def test_approve_mismatched_session_and_approval_id():
+async def test_approve_mismatched_session_and_approval_id(api_headers):
     """Kiểm tra từ chối yêu cầu /approve khi approval_id không thuộc session_id chỉ định."""
     from src.agents.control_pipeline.pending_store import save_pending_approval
 
@@ -476,14 +470,16 @@ async def test_approve_mismatched_session_and_approval_id():
         response = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers={"X-User-Role": "Admin"},
+            headers=await api_headers("Admin"),
         )
         assert response.status_code == 400
         assert "không khớp với phiên" in response.json()["detail"]
 
 
 @pytest.mark.asyncio
-async def test_session_ownership_anonymous_cannot_hijack_registered_session():
+async def test_session_ownership_anonymous_cannot_hijack_registered_session(
+    api_headers,
+):
     """Kiểm tra anonymous không thể chiếm hoặc truy cập phiên đã được sở hữu bởi user có định danh."""
     mock_result = {
         "status": "COMPLETED",
@@ -506,7 +502,7 @@ async def test_session_ownership_anonymous_cannot_hijack_registered_session():
             resp_alice = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Doanh thu", "session_id": "sess_alice_owned"},
-                headers={"X-User-Id": "alice_registered", "X-User-Role": "Analyst"},
+                headers=await api_headers("Analyst"),
             )
             assert resp_alice.status_code == 200
 
@@ -516,15 +512,12 @@ async def test_session_ownership_anonymous_cannot_hijack_registered_session():
                 json={"question": "Doanh thu", "session_id": "sess_alice_owned"},
                 headers={"X-User-Id": "anonymous_user"},
             )
-            assert resp_anon.status_code == 403
-            assert (
-                "thuộc quyền sở hữu của người dùng khác" in resp_anon.json()["detail"]
-            )
+            assert resp_anon.status_code == 401
 
 
 @pytest.mark.asyncio
-async def test_session_secret_token_anti_spoofing():
-    """Kiểm tra cơ chế Session Secret Token: Kẻ tấn công tự khai trùng User ID vẫn bị từ chối 403 nếu không có token."""
+async def test_session_secret_token_anti_spoofing(api_headers):
+    """Kiểm tra chủ phiên vẫn cần session token khi hỏi tiếp."""
     mock_result = {
         "status": "COMPLETED",
         "question": "Doanh thu năm 1995",
@@ -543,22 +536,23 @@ async def test_session_secret_token_anti_spoofing():
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            # 1. Alice tạo phiên -> nhận session_token trong body và header
+            owner_headers = await api_headers("Analyst")
+            # Alice tạo phiên và nhận session token.
             resp_alice = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Doanh thu", "session_id": "sess_token_guard"},
-                headers={"X-User-Id": "alice_legit", "X-User-Role": "Analyst"},
+                headers=owner_headers,
             )
             assert resp_alice.status_code == 200
             alice_token = resp_alice.json().get("session_token")
             assert alice_token is not None
             assert resp_alice.headers.get("X-Session-Token") == alice_token
 
-            # 2. Kẻ tấn công Eve giả mạo header X-User-Id: alice_legit nhưng không có session_token
+            # 2. Chủ phiên gửi thiếu session token
             resp_eve_no_token = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Đánh cắp dữ liệu", "session_id": "sess_token_guard"},
-                headers={"X-User-Id": "alice_legit", "X-User-Role": "Analyst"},
+                headers=owner_headers,
             )
             assert resp_eve_no_token.status_code == 403
             assert (
@@ -566,13 +560,12 @@ async def test_session_secret_token_anti_spoofing():
                 in resp_eve_no_token.json()["detail"]
             )
 
-            # 3. Kẻ tấn công Eve gửi sai token
+            # 3. Chủ phiên gửi sai token
             resp_eve_bad_token = await client.post(
                 "/api/v1/query/ask",
                 json={"question": "Đánh cắp dữ liệu", "session_id": "sess_token_guard"},
                 headers={
-                    "X-User-Id": "alice_legit",
-                    "X-User-Role": "Analyst",
+                    **owner_headers,
                     "X-Session-Token": "bad_token_guess",
                 },
             )
@@ -586,8 +579,7 @@ async def test_session_secret_token_anti_spoofing():
                     "session_id": "sess_token_guard",
                 },
                 headers={
-                    "X-User-Id": "alice_legit",
-                    "X-User-Role": "Analyst",
+                    **owner_headers,
                     "X-Session-Token": alice_token,
                 },
             )
@@ -595,7 +587,7 @@ async def test_session_secret_token_anti_spoofing():
 
 
 @pytest.mark.asyncio
-async def test_approve_query_unexpected_db_crash_marks_failed():
+async def test_approve_query_unexpected_db_crash_marks_failed(api_headers):
     """Kiểm tra khi DB gặp crash/exception trong lúc execute phê duyệt, status chuyển sang FAILED tránh zombie PROCESSING lock."""
     from src.agents.control_pipeline.pending_store import (
         get_pending_approval,
@@ -630,7 +622,7 @@ async def test_approve_query_unexpected_db_crash_marks_failed():
             response = await client.post(
                 "/api/v1/query/approve",
                 json=payload,
-                headers={"X-User-Role": "Admin"},
+                headers=await api_headers("Admin"),
             )
             assert response.status_code == 200
             data = response.json()

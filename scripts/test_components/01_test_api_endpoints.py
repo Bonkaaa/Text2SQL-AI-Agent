@@ -5,6 +5,7 @@ Supports either live FastAPI server (uvicorn) or automatic In-Memory TestClient.
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 import uuid
@@ -48,9 +49,17 @@ def check_server_alive(base_url: str) -> bool:
 @contextmanager
 def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
     """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+    token = os.environ.get("QUERYPILOT_TEST_BEARER")
+    if not token:
+        raise RuntimeError(
+            "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+        )
+    headers = {"Authorization": f"Bearer {token}"}
     if check_server_alive(base_url):
         client = httpx.Client(
-            base_url=base_url, timeout=httpx.Timeout(180.0, connect=15.0)
+            base_url=base_url,
+            headers=headers,
+            timeout=httpx.Timeout(180.0, connect=15.0),
         )
         try:
             yield client, True
@@ -61,7 +70,7 @@ def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, N
 
         from src.api.main import app
 
-        with TestClient(app) as client:
+        with TestClient(app, headers=headers) as client:
             yield client, False
 
 
@@ -86,6 +95,7 @@ def test_custom_question(
 
             print(f"\n[HTTP Status: {resp.status_code}] ({elapsed_ms:.1f}ms):")
             data = resp.json()
+            data.pop("session_token", None)
 
             print(f"  -> Trạng thái (status)  : {data.get('status')}")
             print(
@@ -200,6 +210,7 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
             elapsed = (time.perf_counter() - t0) * 1000
             assert r2.status_code == 200, f"Expected 200, got {r2.status_code}"
             d2 = r2.json()
+            d2.pop("session_token", None)
             assert d2.get("status") in (
                 "SUCCESS",
                 "COMPLETED",
@@ -241,6 +252,7 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
             elapsed = (time.perf_counter() - t0) * 1000
             assert r3.status_code == 200, f"Expected 200, got {r3.status_code}"
             d3 = r3.json()
+            d3.pop("session_token", None)
             assert d3.get("status") in (
                 "CLARIFICATION_REQUIRED",
                 "COMPLETED",
@@ -285,6 +297,7 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
             elapsed = (time.perf_counter() - t0) * 1000
             assert r4.status_code == 200, f"Expected 200, got {r4.status_code}"
             d4 = r4.json()
+            d4.pop("session_token", None)
             assert d4.get("status") == "SECURITY_BLOCKED", (
                 f"Expected SECURITY_BLOCKED, got {d4.get('status')}"
             )
@@ -328,6 +341,7 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
             elapsed = (time.perf_counter() - t0) * 1000
             assert r5.status_code == 200, f"Expected 200, got {r5.status_code}"
             d5 = r5.json()
+            d5.pop("session_token", None)
             assert "total_queries" in d5 or "success_rate" in d5 or isinstance(d5, dict)
             print_pass(
                 "TC1.5",

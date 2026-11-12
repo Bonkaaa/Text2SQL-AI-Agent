@@ -1,12 +1,15 @@
 """Characterize the current chat-first behavior in the isolated baseline."""
 
+import asyncio
 import secrets
 from collections.abc import AsyncIterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
 import duckdb
+import jwt
 import pytest
 from httpx import ASGITransport, AsyncClient
 from langchain_core.messages import AIMessage
@@ -22,10 +25,12 @@ from src.api.main import app
 from src.api.routes import query
 from src.config import get_settings
 from src.database import init_db
+from src.database.models import User
+from src.database.session import get_session_factory
 from src.models.artifacts import AnalysisTask
 from src.models.rbac import UserContext, UserRole
 from src.models.state import SQLGenerationResult
-from src.services.auth_service import decode_access_token
+from src.services.auth_service import create_access_token, decode_access_token
 from src.utils import db_connector
 from src.utils.audit_logger import get_audit_logger
 from src.utils.session_tracer import SessionTracer
@@ -51,20 +56,16 @@ async def client() -> AsyncIterator[AsyncClient]:
 @pytest.fixture
 def production_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
-    monkeypatch.setattr(settings, "admin_api_key", secrets.token_urlsafe(32))
     monkeypatch.setattr(settings, "app_env", "production")
 
 
-async def register(
-    client: AsyncClient, name: str, role: str = "Analyst"
-) -> dict[str, Any]:
+async def register(client: AsyncClient, name: str) -> dict[str, Any]:
     response = await client.post(
         "/api/v1/auth/register",
         json={
             "email": f"{name}@example.com",
             "password": secrets.token_urlsafe(24),
             "full_name": name,
-            "role": role,
         },
     )
     assert response.status_code == 201
@@ -76,19 +77,87 @@ def bearer(account: dict[str, Any]) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_auth_01_public_registration_can_request_admin(
+async def test_auth_01_public_registration_assigns_analyst(
     client: AsyncClient, production_settings: None
 ) -> None:
-    account = await register(client, "phase0-admin", "Admin")
+    payload = {
+        "email": "phase1-registration@example.com",
+        "password": secrets.token_urlsafe(24),
+        "full_name": "Phase 1",
+    }
+    rejected = await client.post(
+        "/api/v1/auth/register", json={**payload, "role": "Admin"}
+    )
+    assert rejected.status_code == 422
+    for invalid in ({"full_name": "   "}, {"password": "ắ" * 25}):
+        rejected = await client.post(
+            "/api/v1/auth/register", json={**payload, **invalid}
+        )
+        assert rejected.status_code == 422
+        assert payload["password"] not in rejected.text
+        assert "input" not in rejected.json()["detail"][0]
+
+    responses = await asyncio.gather(
+        client.post("/api/v1/auth/register", json=payload),
+        client.post("/api/v1/auth/register", json=payload),
+    )
+    assert sorted(response.status_code for response in responses) == [201, 400]
+    account = next(
+        response.json() for response in responses if response.status_code == 201
+    )
     claims = decode_access_token(account["access_token"])
-    assert claims is not None
-    assert claims["role"] == "Admin"
-    response = await client.get("/api/v1/audit/logs", headers=bearer(account))
-    assert response.status_code == 200
+    assert claims is not None and claims["role"] == "Analyst"
+    profile = await client.get("/api/v1/auth/me", headers=bearer(account))
+    assert profile.json() == account["user"]
+    assert (
+        await client.get("/api/v1/audit/logs", headers=bearer(account))
+    ).status_code == 403
 
 
 @pytest.mark.asyncio
-async def test_auth_03_spoofed_header_can_read_conversation(
+async def test_jwt_uses_current_account_state(client: AsyncClient) -> None:
+    account = await register(client, "phase1-current-role")
+    user_id = account["user"]["id"]
+    email = account["user"]["email"]
+    async with get_session_factory()() as db:
+        user = await db.get(User, user_id)
+        assert user is not None
+        user.role = "Admin"
+        await db.commit()
+        token = create_access_token(user_id, email, "Admin")
+        headers = {"Authorization": f"Bearer {token}"}
+        assert (
+            await client.get("/api/v1/audit/logs", headers=headers)
+        ).status_code == 200
+        user.role = "Business_User"
+        await db.commit()
+        profile = await client.get("/api/v1/auth/me", headers=headers)
+        assert profile.json()["role"] == "BusinessUser"
+        assert (
+            await client.get("/api/v1/audit/logs", headers=headers)
+        ).status_code == 403
+        settings = get_settings()
+        for claims in ({"sub": user_id}, {"exp": 2_000_000_000}):
+            incomplete = jwt.encode(
+                claims, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
+            )
+            missing = await client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {incomplete}"}
+            )
+            assert missing.status_code == 401
+        expired = create_access_token(user_id, email, "Admin", timedelta(seconds=-1))
+        assert (
+            await client.get(
+                "/api/v1/auth/me", headers={"Authorization": f"Bearer {expired}"}
+            )
+        ).status_code == 401
+        user.is_active = False
+        await db.commit()
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_auth_03_spoofed_header_cannot_read_conversation(
     client: AsyncClient, production_settings: None
 ) -> None:
     account_a = await register(client, "phase0-owner-a")
@@ -101,16 +170,20 @@ async def test_auth_03_spoofed_header_can_read_conversation(
     assert (await client.get(url, headers=bearer(account_a))).status_code == 200
     assert (await client.get(url, headers=bearer(account_b))).status_code == 404
     spoofed = await client.get(url, headers={"X-User-Id": account_a["user"]["id"]})
-    assert spoofed.status_code == 200
-    assert spoofed.json()["id"] == created.json()["id"]
+    assert spoofed.status_code == 401
 
 
 @pytest.mark.asyncio
 async def test_chat_01_new_and_reopened_conversations_need_session_token(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    tracer = Mock()
     agent = AsyncMock(
-        return_value={"status": "COMPLETED", "final_answer": "Kết quả thử."}
+        return_value={
+            "status": "COMPLETED",
+            "final_answer": "Kết quả thử.",
+            "tracer": tracer,
+        }
     )
     monkeypatch.setattr(query, "arun_supervisor", agent)
     headers = bearer(await register(client, "phase0-chat"))
@@ -130,23 +203,52 @@ async def test_chat_01_new_and_reopened_conversations_need_session_token(
     implicit = await client.post(ask, headers=headers, json=payload)
     assert implicit.status_code == 200
     session_id = implicit.json()["session_id"]
+    other = await register(client, "phase1-other-owner")
+    blocked = await client.post(
+        ask,
+        headers=bearer(other),
+        json={
+            **payload,
+            "session_id": session_id,
+            "session_token": implicit.json()["session_token"],
+        },
+    )
+    assert blocked.status_code == 403
+    async with get_session_factory()() as db:
+        other_user = await db.get(User, other["user"]["id"])
+        assert other_user is not None
+        other_user.role = "Admin"
+        await db.commit()
+    blocked_admin = await client.post(
+        ask,
+        headers=bearer(other),
+        json={
+            **payload,
+            "session_id": session_id,
+            "session_token": implicit.json()["session_token"],
+        },
+    )
+    assert blocked_admin.status_code == 403
     loaded = await client.get(f"/api/v1/conversations/{session_id}", headers=headers)
     assert loaded.status_code == 200
     assert [message["sender"] for message in loaded.json()["messages"]] == [
         "user",
         "assistant",
     ]
+    assert "session_token" not in loaded.json()["messages"][1]["metadata_json"]
     reopened = await client.post(
         ask, headers=headers, json={**payload, "session_id": session_id}
     )
     assert reopened.status_code == 403
     assert "Session Token" in reopened.json()["detail"]
     agent.assert_awaited_once()
+    trace_payload = tracer.log_artifact.call_args.args[1]
+    assert "session_token" not in trace_payload
 
 
 @pytest.mark.asyncio
 async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, api_headers
 ) -> None:
     task = AnalysisTask(
         task_id="phase0-task", plan_id="phase0-plan", description="Đếm vùng"
@@ -182,7 +284,7 @@ async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
             "approval_id": pending.approval_id,
             "approved": True,
         }
-        headers = {"X-User-Role": "Admin"}
+        headers = await api_headers("Admin")
         for expected in ("SUCCESS", "ALREADY_APPROVED"):
             response = await client.post(
                 "/api/v1/query/approve", json=payload, headers=headers
@@ -203,7 +305,7 @@ async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
 
 @pytest.mark.asyncio
 async def test_hitl_checkpoint_resume_and_acknowledgement_without_checkpoint(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, api_headers
 ) -> None:
     execute = Mock()
 
@@ -216,7 +318,7 @@ async def test_hitl_checkpoint_resume_and_acknowledgement_without_checkpoint(
     builder.add_node("gate", gate)
     builder.add_edge(START, "gate")
     builder.add_edge("gate", END)
-    headers = {"X-User-Role": "Admin"}
+    headers = await api_headers("Admin")
     url = "/api/v1/query/approve"
     async with AsyncSqliteSaver.from_conn_string(
         get_settings().checkpoints_db_path
