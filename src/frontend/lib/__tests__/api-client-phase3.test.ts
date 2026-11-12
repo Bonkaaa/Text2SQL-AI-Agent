@@ -37,12 +37,12 @@ describe("API Client Phase 3 Extensions", () => {
       json: async () => ({ id: "u1", email: "u@ai.com", role: "Analyst" }),
     });
 
-    await getCurrentUser();
+    await getCurrentUser("test_token_123");
     const [, options] = (global.fetch as any).mock.calls[0];
     expect(options.headers["Authorization"]).toBe("Bearer test_token_123");
   });
 
-  it("should call quickLoginUser and store token", async () => {
+  it("returns the quick-login token for the caller to verify and store", async () => {
     const mockAuthRes = {
       access_token: "jwt_quick_456",
       token_type: "bearer",
@@ -56,7 +56,7 @@ describe("API Client Phase 3 Extensions", () => {
 
     const res = await quickLoginUser("analyst");
     expect(res).toEqual(mockAuthRes);
-    expect(getAuthToken()).toBe("jwt_quick_456");
+    expect(getAuthToken()).toBeNull();
 
     const [url, options] = (global.fetch as any).mock.calls[0];
     expect(url).toContain("/api/v1/auth/quick-login");

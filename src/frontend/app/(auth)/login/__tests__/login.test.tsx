@@ -1,70 +1,63 @@
-import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import LoginPage from "../page";
 import { AuthProvider } from "@/context/AuthContext";
+import { clearAuthToken, getAuthToken } from "@/lib/api-client";
 
-const mockPush = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-}));
+const navigate = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: navigate }) }));
 
-describe("SaaS Login Page & Persona Switcher (TDD Suite 4)", () => {
+describe("Login and registration", () => {
+  const fetchMock = vi.fn();
+
   beforeEach(() => {
-    mockPush.mockClear();
-    localStorage.clear();
+    window.history.replaceState(null, "", "/login");
+    navigate.mockClear();
+    fetchMock.mockReset();
+    clearAuthToken();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  function submit() {
+    fireEvent.change(screen.getByLabelText("Work Email"), { target: { value: "user@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test password" } });
+    fireEvent.click(screen.getByRole("button", { name: /sign in to workspace|create account/i }));
+  }
+
+  it.each([
+    ["/login", "/workspace"],
+    ["/login?from=%2Fhistory%3Fq%3Dorders", "/history?q=orders"],
+    ["/login?from=%2F%09%2F%5B", "/workspace"],
+  ])("registers without a role and redirects safely from %s", async (url, destination) => {
+    window.history.replaceState(null, "", url);
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+      access_token: "server-token",
+      user: { id: "user", role: "Analyst", full_name: "Example User", email: "user@example.com" },
+    }), { status: 201 }));
+    render(<AuthProvider><LoginPage /></AuthProvider>);
+    expect(screen.queryByText(/1-Click Demo Persona/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Register Account" }));
+    fireEvent.change(screen.getByLabelText("Full Name"), { target: { value: "Example User" } });
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    submit();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(destination));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      email: "user@example.com", password: "test password", full_name: "Example User",
+    });
+    expect(getAuthToken()).toBe("server-token");
   });
 
-  it("should render split-screen branding and quick persona options", () => {
-    render(
-      <AuthProvider>
-        <LoginPage />
-      </AuthProvider>
-    );
-
-    expect(screen.getAllByText(/QueryPilot/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Welcome to QueryPilot/i)).toBeInTheDocument();
-    expect(screen.getByText(/Alex Chen/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sarah Data Lead/i)).toBeInTheDocument();
-  });
-
-  it("should log in with Analyst persona and redirect to workspace", () => {
-    render(
-      <AuthProvider>
-        <LoginPage />
-      </AuthProvider>
-    );
-
-    const analystBtn = screen.getByRole("button", { name: /Alex Chen/i });
-    fireEvent.click(analystBtn);
-
-    const submitBtn = screen.getByRole("button", { name: /Sign in to Workspace/i });
-    fireEvent.click(submitBtn);
-
-    expect(mockPush).toHaveBeenCalledWith("/workspace");
-
-    const saved = JSON.parse(localStorage.getItem("querypilot_auth_user") || "{}");
-    expect(saved.role).toBe("Analyst");
-  });
-
-  it("should select Admin persona, update preview, and save Admin role", () => {
-    render(
-      <AuthProvider>
-        <LoginPage />
-      </AuthProvider>
-    );
-
-    const adminBtn = screen.getByRole("button", { name: /Sarah Data Lead/i });
-    fireEvent.click(adminBtn);
-
-    const submitBtn = screen.getByRole("button", { name: /Sign in to Workspace/i });
-    fireEvent.click(submitBtn);
-
-    expect(mockPush).toHaveBeenCalledWith("/workspace");
-
-    const saved = JSON.parse(localStorage.getItem("querypilot_auth_user") || "{}");
-    expect(saved.role).toBe("Admin");
+  it.each([401, null])("keeps the form open on login failure (%s)", async (status) => {
+    if (status) {
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ detail: "Invalid login" }), { status }));
+    } else {
+      fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    }
+    render(<AuthProvider><LoginPage /></AuthProvider>);
+    submit();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(getAuthToken()).toBeNull();
   });
 });

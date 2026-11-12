@@ -1,6 +1,13 @@
 import { TranslationKey } from "./en";
 
 export const vi: Record<TranslationKey, string> = {
+  "auth.connectionError": "Không thể kết nối QueryPilot. Vui lòng thử lại.",
+  "auth.retry": "Thử lại",
+  "auth.invalidCredentials": "Email hoặc mật khẩu không chính xác.",
+  "auth.locked": "Tài khoản này đã bị khóa.",
+  "auth.duplicateEmail": "Email này đã được đăng ký.",
+  "auth.demoUnavailable": "Đăng nhập demo không khả dụng.",
+  "auth.checking": "Đang kiểm tra phiên đăng nhập…",
   "workspace.partialResult": "Kết quả một phần",
   // Navigation & Layout
   "nav.workspace": "Không gian làm việc",

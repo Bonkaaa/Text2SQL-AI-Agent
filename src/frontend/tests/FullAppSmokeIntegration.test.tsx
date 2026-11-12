@@ -37,7 +37,7 @@ describe("Full Application Smoke Integration (TDD Suite 5)", () => {
     );
 
     expect(screen.getByText(/Welcome to QueryPilot/i)).toBeInTheDocument();
-    expect(screen.getByText(/1-Click Demo Persona/i)).toBeInTheDocument();
+    expect(screen.queryByText(/1-Click Demo Persona/i)).not.toBeInTheDocument();
   });
 
   it("2. should render Workspace page without errors", () => {

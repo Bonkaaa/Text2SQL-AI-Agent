@@ -1,4 +1,11 @@
 export const en = {
+  "auth.connectionError": "Could not connect to QueryPilot. Try again.",
+  "auth.retry": "Try again",
+  "auth.invalidCredentials": "Incorrect email or password.",
+  "auth.locked": "This account is locked.",
+  "auth.duplicateEmail": "This email is already registered.",
+  "auth.demoUnavailable": "Demo sign-in is unavailable.",
+  "auth.checking": "Checking your session…",
   "workspace.partialResult": "Partial result",
   // Navigation & Layout
   "nav.workspace": "Workspace",

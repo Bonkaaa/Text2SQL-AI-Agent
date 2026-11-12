@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { QueryResponse, UserRole } from "@/types/api";
+import { QueryResponse } from "@/types/api";
 import {
   askQuery,
   approveQuery,
@@ -157,7 +157,7 @@ export function useWorkspace() {
     setIsDrawerOpen((prev) => !prev);
   }, []);
 
-  const submitQuery = useCallback(async (question: string, role: UserRole = "Analyst") => {
+  const submitQuery = useCallback(async (question: string) => {
     if (!question.trim()) return;
 
     const userMsgId = `msg_user_${Date.now()}`;
@@ -189,7 +189,6 @@ export function useWorkspace() {
           question,
           session_id: sessionIdRef.current,
           session_token: sessionTokenRef.current || undefined,
-          role,
         },
         sessionTokenRef.current || undefined
       );
@@ -263,7 +262,7 @@ export function useWorkspace() {
   }, [refreshConversations]);
 
   const approveHitl = useCallback(
-    async (approved: boolean, reason?: string, adminToken?: string) => {
+    async (approved: boolean, reason?: string) => {
       setIsApproving(true);
       setError(null);
       try {
@@ -273,8 +272,7 @@ export function useWorkspace() {
             session_token: sessionTokenRef.current || undefined,
             approved,
             rejection_reason: reason,
-          },
-          adminToken
+          }
         );
 
         setMessages((prev) => {
