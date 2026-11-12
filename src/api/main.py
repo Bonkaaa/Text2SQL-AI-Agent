@@ -16,8 +16,10 @@ from typing import Any
 
 import duckdb
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from src.agents.supervisor import (
@@ -68,7 +70,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
         logger.warning("Cảnh báo khi khởi tạo DuckDB trong lifespan: %s", exc)
 
     try:
-        # Khởi tạo Application Database và nạp 3 tài khoản Persona mẫu
+        # Khởi tạo Application Database và seed persona khi bật demo
         await init_db()
         logger.info("Khởi tạo Application Database (SQLAlchemy 2.0 Async) thành công.")
     except Exception as exc:  # noqa: BLE001
@@ -131,6 +133,23 @@ app.add_middleware(
 # ==============================================================================
 # 3. GLOBAL EXCEPTION HANDLERS
 # ==============================================================================
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> Response:
+    if request.url.path.startswith(f"{settings.api_prefix}/auth/"):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {key: error[key] for key in ("type", "loc", "msg")}
+                    for error in exc.errors()
+                ]
+            },
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.exception_handler(Exception)

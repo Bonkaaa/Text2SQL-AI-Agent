@@ -1,13 +1,12 @@
 """Dependency Injection Providers cho FastAPI Gateway (Component 5.1).
 
 Quản lý:
-- Phân quyền người dùng RBAC (UserContext) dựa trên JWT Bearer Token hoặc Request Headers.
+- Phân quyền người dùng RBAC (UserContext) dựa trên JWT Bearer Token.
 - Kiểm tra vai trò quản trị viên (Admin Guard) bảo vệ các endpoints nhạy cảm.
 - Cung cấp singleton DuckDBConnector, AuditLogger và Checkpointer dùng chung.
 """
 
 import logging
-import secrets
 from collections.abc import Generator
 from typing import Annotated
 
@@ -16,7 +15,9 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from src.agents.supervisor import get_default_checkpointer
 from src.config import get_settings
-from src.models.rbac import UserContext, UserRole
+from src.database.models import User
+from src.database.session import get_session_factory, is_demo_user
+from src.models.rbac import UserContext, UserRole, normalize_user_role
 from src.services.auth_service import decode_access_token
 from src.utils.audit_logger import get_audit_logger
 from src.utils.db_connector import DuckDBConnector
@@ -54,85 +55,39 @@ def get_duckdb_connector() -> Generator[DuckDBConnector]:
     yield _shared_duckdb_connector
 
 
-def get_current_user_context(
-    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
-    x_user_id: Annotated[str | None, Header(alias="X-User-Id")] = None,
-    x_user_role: Annotated[str | None, Header(alias="X-User-Role")] = None,
+async def get_authenticated_user(
+    authorization: Annotated[str | None, Header()] = None,
+) -> tuple[User, UserRole]:
+    """Kiểm tra JWT và tải quyền hiện tại của tài khoản."""
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() == "bearer" and token.strip():
+        payload = decode_access_token(token.strip())
+        if payload is not None:
+            async with get_session_factory()() as db:
+                user = await db.get(User, payload["sub"])
+            if user and user.is_active:
+                role = normalize_user_role(user.role)
+                if role is not None and (
+                    get_settings().demo_auth_enabled or not is_demo_user(user.id)
+                ):
+                    return user, role
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+async def get_current_user_context(
+    account: Annotated[tuple[User, UserRole], Depends(get_authenticated_user)],
     x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
-    x_admin_token: Annotated[str | None, Header(alias="X-Admin-Token")] = None,
     x_session_token: Annotated[str | None, Header(alias="X-Session-Token")] = None,
 ) -> UserContext:
-    """Trích xuất ngữ cảnh người dùng UserContext từ JWT Bearer Token hoặc Request Headers.
-
-    Ưu tiên:
-    1. Authorization: Bearer <token> (JWT giải mã trích xuất user_id và role).
-    2. Fallback sang Headers (X-User-Id, X-User-Role, X-Admin-Token).
-
-    Returns:
-        UserContext: Ngữ cảnh phân quyền RBAC và giới hạn chi phí.
-    """
-    settings = get_settings()
-    session_id = x_session_id or "default_session"
-
-    # 1. Kiểm tra JWT Bearer Token
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split("Bearer ", 1)[1].strip()
-        payload = decode_access_token(token)
-        if payload is not None:
-            jwt_user_id = payload.get("sub") or "authenticated_user"
-            raw_role = str(payload.get("role") or "").strip().lower()
-
-            if raw_role in ["admin", "administrator"]:
-                role = UserRole.ADMIN
-            elif raw_role in ["business_user", "business"]:
-                role = UserRole.BUSINESS_USER
-            else:
-                role = UserRole.ANALYST
-
-            return UserContext(
-                user_id=jwt_user_id,
-                session_id=session_id,
-                role=role,
-                session_token=x_session_token,
-            )
-        else:
-            logger.warning("Token Bearer không hợp lệ hoặc đã hết hạn.")
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Xác thực thất bại: Access Token không hợp lệ hoặc đã hết hạn.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-    # 2. Fallback sang Custom Headers (Legacy / Testing mode)
-    user_id = x_user_id or "anonymous_user"
-    role = UserRole.ANALYST
-
-    if x_user_role:
-        normalized_role = x_user_role.strip().lower()
-        if normalized_role in ["admin", "administrator"]:
-            if settings.admin_api_key:
-                if x_admin_token and secrets.compare_digest(
-                    x_admin_token, settings.admin_api_key
-                ):
-                    role = UserRole.ADMIN
-                else:
-                    logger.warning(
-                        "Từ chối quyền ADMIN cho user '%s': X-Admin-Token không hợp lệ hoặc thiếu.",
-                        user_id,
-                    )
-                    role = UserRole.ANALYST
-            elif settings.app_env != "production":
-                role = UserRole.ADMIN
-            else:
-                role = UserRole.ANALYST
-        elif normalized_role in ["analyst", "data_analyst"]:
-            role = UserRole.ANALYST
-        elif normalized_role in ["business_user", "business"]:
-            role = UserRole.BUSINESS_USER
-
+    user, role = account
     return UserContext(
-        user_id=user_id,
-        session_id=session_id,
+        user_id=user.id,
+        session_id=x_session_id or "default_session",
         role=role,
         session_token=x_session_token,
     )

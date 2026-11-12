@@ -64,8 +64,10 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "exp"]},
         )
-        return payload
+        subject = payload["sub"]
+        return payload if isinstance(subject, str) and subject.strip() else None
     except jwt.ExpiredSignatureError:
         logger.warning("JWT Token đã hết hạn.")
         return None

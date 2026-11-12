@@ -235,6 +235,20 @@ class SQLitePendingApprovalStore:
                 conn.commit()
                 return True, "", stored_token
 
+            # Nếu khác chủ sở hữu
+            if owner_user_id != user_id:
+                logger.warning(
+                    "Từ chối truy cập phiên %s của user %s cho user %s",
+                    session_id,
+                    owner_user_id,
+                    user_id,
+                )
+                return (
+                    False,
+                    f"Phiên làm việc '{session_id}' thuộc quyền sở hữu của người dùng khác. Bạn không có quyền truy cập.",
+                    None,
+                )
+
             # Đảm bảo phiên luôn có session_token
             if not stored_token:
                 stored_token = secrets.token_urlsafe(32)
@@ -245,21 +259,17 @@ class SQLitePendingApprovalStore:
                 conn.commit()
 
             # Xác thực Session Token
-            if session_token and secrets.compare_digest(session_token, stored_token):
+            if (
+                session_token
+                and session_token.isascii()
+                and secrets.compare_digest(session_token, stored_token)
+            ):
                 conn.execute(
                     "UPDATE session_ownership SET last_accessed_at = ? WHERE session_id = ?",
                     (now, session_id),
                 )
                 conn.commit()
                 return True, "", stored_token
-
-            # Nếu khác chủ sở hữu
-            if owner_user_id != user_id:
-                return (
-                    False,
-                    f"Phiên làm việc '{session_id}' thuộc quyền sở hữu của người dùng khác. Bạn không có quyền truy cập.",
-                    None,
-                )
 
             # Nếu là anonymous session của cùng user mà thiếu token (ví dụ client reload hoặc dev mode),
             # cho phép khôi phục và cấp phát lại stored_token cho client
@@ -373,6 +383,20 @@ class SQLitePendingApprovalStore:
                 return None
 
             return self._row_to_model(row)
+
+    def count_pending(self, session_ids: set[str] | None = None) -> int:
+        with self._connection() as conn:
+            if session_ids is None:
+                return conn.execute(
+                    "SELECT COUNT(*) FROM pending_approvals WHERE status = 'PENDING'"
+                ).fetchone()[0]
+
+            # ponytail: group pending rows for the demo workload without SQLite bind limits.
+            rows = conn.execute(
+                "SELECT session_id, COUNT(*) AS total FROM pending_approvals "
+                "WHERE status = 'PENDING' GROUP BY session_id"
+            )
+            return sum(row["total"] for row in rows if row["session_id"] in session_ids)
 
     def consume(self, approval_id: str) -> bool:
         """Atomic consume: đánh dấu approval đã được hydrate vào analysis task, chống tái sử dụng stale result."""

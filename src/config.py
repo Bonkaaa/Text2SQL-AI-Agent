@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
         case_sensitive=False,
     )
 
@@ -33,15 +34,8 @@ class Settings(BaseSettings):
     api_host: str = Field(default="0.0.0.0", description="Host lắng nghe của FastAPI")
     api_port: int = Field(default=8000, description="Port chạy server")
     api_prefix: str = Field(default="/api/v1", description="Prefix đường dẫn API")
-    admin_api_key: str | None = Field(
-        default=None,
-        description="Mã khóa API bí mật bảo vệ quyền ADMIN server-side (X-Admin-Token)",
-    )
-    # --- JWT Authentication ---
-    jwt_secret_key: str = Field(
-        default="dev_super_secret_jwt_key_2026_change_in_prod",
-        description="Mã khóa bí mật ký JWT Token",
-    )
+    enable_demo_auth: bool = False
+    jwt_secret_key: str = Field(repr=False, description="Khóa ký JWT từ môi trường")
     jwt_algorithm: str = Field(default="HS256", description="Thuật toán mã hóa JWT")
     jwt_access_token_expire_minutes: int = Field(
         default=1440,
@@ -121,15 +115,27 @@ class Settings(BaseSettings):
             self.tier2_model = default_t2
         return self
 
+    @property
+    def demo_auth_enabled(self) -> bool:
+        return self.enable_demo_auth and self.app_env in {"development", "testing"}
+
     @model_validator(mode="after")
     def validate_production_security(self) -> Self:
-        """Đảm bảo bảo mật nghiêm ngặt trong môi trường production (Fail-closed at startup)."""
-        if self.app_env == "production" and (
-            not self.admin_api_key or len(self.admin_api_key.strip()) < 16
-        ):
-            raise ValueError(
-                "admin_api_key bắt buộc phải được cấu hình và dài tối thiểu 16 ký tự trong môi trường production."
-            )
+        key = self.jwt_secret_key.strip()
+        if not key:
+            raise ValueError("JWT_SECRET_KEY phải được cấp từ môi trường.")
+        if self.app_env == "production":
+            if self.enable_demo_auth:
+                raise ValueError("ENABLE_DEMO_AUTH phải tắt trong production.")
+            # Những giá trị mẫu từng có trong settings và Docker Compose.
+            legacy_keys = {
+                "dev_super_secret_jwt_key_2026_change_in_prod",
+                "querypilot_jwt_secret_key_production_2026_min_32_characters",
+            }
+            if len(key.encode("utf-8")) < 32 or key in legacy_keys:
+                raise ValueError(
+                    "JWT_SECRET_KEY production phải dùng khóa riêng từ 32 byte."
+                )
         return self
 
     llm_temperature: float = Field(

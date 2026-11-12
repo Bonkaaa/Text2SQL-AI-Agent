@@ -24,7 +24,7 @@ router = APIRouter(prefix="/audit", tags=["Audit"])
     summary="Truy xuất nhật ký kiểm toán hệ thống (Yêu cầu quyền ADMIN)",
     description=(
         "Đọc danh sách các sự kiện kiểm toán JSONL từ AuditLogger. "
-        "Bắt buộc người dùng phải có header X-User-Role: Admin, nếu không sẽ bị trả về mã 403 Forbidden."
+        "Yêu cầu JWT Bearer của tài khoản Admin đang hoạt động."
     ),
 )
 async def get_audit_logs(

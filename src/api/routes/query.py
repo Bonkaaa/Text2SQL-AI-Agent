@@ -3,16 +3,14 @@
 Bao gồm:
 - POST /ask: Tiếp nhận câu hỏi, điều phối Deep Agent Supervisor, trả về kết quả hoặc yêu cầu làm rõ / chờ duyệt.
 - POST /approve: Tiếp nhận quyết định phê duyệt Human-in-the-loop (HITL).
-- GET /history: Truy xuất lịch sử các phiên và tệp artifacts đã sinh.
 """
 
 import logging
 import time
 import uuid
-from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from langgraph.types import Command
 
 from src.agents.supervisor import arun_supervisor
@@ -23,15 +21,15 @@ from src.api.dependencies import (
 )
 from src.api.routes.dashboard import DashboardStatsResponse, get_dashboard_stats
 from src.config import get_settings
+from src.database.models import Conversation
+from src.database.session import get_session_factory
 from src.models.api_schemas import (
     ApprovalRequest,
     ApprovalResponse,
     AskQueryRequest,
-    QueryHistoryItem,
-    QueryHistoryResponse,
     QueryResponse,
 )
-from src.models.rbac import UserContext, UserRole
+from src.models.rbac import UserContext
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +40,6 @@ def verify_session_ownership(
     session_id: str,
     user_id: str,
     session_token: str | None = None,
-    is_admin: bool = False,
 ) -> str | None:
     """Xác minh quyền sở hữu phiên làm việc trong SQLite bền vững, chống can thiệp chéo phiên."""
     from src.agents.control_pipeline.pending_store import register_or_verify_session
@@ -51,7 +48,6 @@ def verify_session_ownership(
         session_id=session_id,
         user_id=user_id,
         session_token=session_token,
-        is_admin=is_admin,
     )
     if not is_allowed:
         raise HTTPException(
@@ -72,27 +68,10 @@ async def record_query_turn(
         from sqlalchemy import select
         from sqlalchemy.exc import SQLAlchemyError
 
-        from src.database.models import Conversation, Message, User, utc_now
-        from src.database.session import get_session_factory
+        from src.database.models import Message, utc_now
 
         session_factory = get_session_factory()
         async with session_factory() as session:
-            # 1. Đảm bảo User tồn tại (nếu là user id động từ test)
-            u_stmt = select(User).where(User.id == user_id)
-            u_res = await session.execute(u_stmt)
-            if not u_res.scalars().first():
-                session.add(
-                    User(
-                        id=user_id,
-                        email=f"{user_id}@enterprise.ai",
-                        hashed_password="placeholder_hash",
-                        full_name=user_id,
-                        role="Analyst",
-                    )
-                )
-                await session.flush()
-
-            # 2. Đảm bảo Conversation tồn tại & kiểm tra quyền sở hữu chống hijacking
             conv_stmt = select(Conversation).where(Conversation.id == session_id)
             c_res = await session.execute(conv_stmt)
             conv = c_res.scalars().first()
@@ -140,7 +119,9 @@ async def record_query_turn(
                 sender="assistant",
                 content=asst_content or "Kết quả phân tích đã được hiển thị.",
                 status=query_response.status,
-                metadata_json=query_response.model_dump(mode="json"),
+                metadata_json=query_response.model_dump(
+                    mode="json", exclude={"session_token"}
+                ),
             )
             session.add(asst_msg)
 
@@ -173,40 +154,29 @@ async def ask_query(
     # 1. Xác định Session ID & User Context
     active_session_id = request.session_id or f"sess_{uuid.uuid4().hex[:8]}"
 
-    # Chống leo quyền (Role Escalation Protection - ISSUE-01):
-    # Server-side UserContext từ authentication dependency là căn cứ xác thực duy nhất.
-    authenticated_role = user_context.role
-    if request.role and request.role != authenticated_role:
-        if authenticated_role != UserRole.ADMIN:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Tài khoản vai trò '{authenticated_role.value}' không được phép tự nâng quyền thành '{request.role.value}'.",
-            )
-        effective_role = request.role
-    else:
-        effective_role = authenticated_role
-
-    provided_session_token = request.session_token or user_context.session_token
+    async with get_session_factory()() as db:
+        conversation = await db.get(Conversation, active_session_id)
+    if conversation is not None and conversation.user_id != user_context.user_id:
+        logger.warning(
+            "Từ chối truy cập phiên %s cho user %s",
+            active_session_id,
+            user_context.user_id,
+        )
+        raise HTTPException(
+            status_code=403, detail="Phiên thuộc quyền sở hữu của người dùng khác."
+        )
 
     active_user = UserContext(
-        user_id=user_context.user_id
-        if user_context.user_id != "anonymous_user"
-        else request.user_id,
+        user_id=user_context.user_id,
         session_id=active_session_id,
-        role=effective_role,
-        session_token=provided_session_token,
+        role=user_context.role,
     )
-
-    # Ràng buộc quyền sở hữu phiên làm việc (Session Ownership Protection)
-    # Xác thực chống giả mạo danh tính qua Session Secret Token (ISSUE-1)
     active_session_token = verify_session_ownership(
         session_id=active_session_id,
         user_id=active_user.user_id,
-        session_token=active_user.session_token,
-        is_admin=(active_user.role == UserRole.ADMIN),
+        session_token=request.session_token or user_context.session_token,
     )
     if active_session_token:
-        active_user.session_token = active_session_token
         response.headers["X-Session-Token"] = active_session_token
 
     logger.info(
@@ -241,7 +211,8 @@ async def ask_query(
     tracer = result.get("tracer")
     if tracer:
         tracer.log_artifact(
-            "query_response.json", query_response.model_dump(mode="json")
+            "query_response.json",
+            query_response.model_dump(mode="json", exclude={"session_token"}),
         )
 
     # Tự động lưu vết cuộc trò chuyện và tin nhắn vào Application Database
@@ -281,7 +252,6 @@ async def approve_query(
         get_pending_approval,
         resolve_pending_approval,
     )
-    from src.config import get_settings
 
     # 1. Tra cứu và xác thực tính nhất quán giữa approval_id và session_id (ISSUE-E)
     target_approval_id = request.approval_id
@@ -547,43 +517,6 @@ async def approve_query(
             status="ERROR",
             message=f"Lỗi khi xử lý phê duyệt: {exc}",
         )
-
-
-@router.get(
-    "/history",
-    response_model=QueryHistoryResponse,
-    summary="Lấy danh sách lịch sử truy vấn của phiên",
-)
-async def get_query_history(
-    session_id: str = Query(..., description="Mã phiên cần xem lịch sử"),
-) -> QueryHistoryResponse:
-    """Truy xuất danh sách các tệp artifact và lịch sử thực thi của phiên làm việc."""
-    settings = get_settings()
-    trace_base_dir = Path(settings.trace_output_dir)
-
-    history_items: list[QueryHistoryItem] = []
-    if trace_base_dir.exists():
-        # Tìm các thư mục có hậu tố chứa session_id[:8]
-        safe_id = "".join(c for c in session_id if c.isalnum() or c in "-_")[:8]
-        matched_dirs = [
-            d for d in trace_base_dir.iterdir() if d.is_dir() and safe_id in d.name
-        ]
-
-        for sdir in matched_dirs:
-            artifacts = [f.name for f in sdir.iterdir() if f.is_file()]
-            history_items.append(
-                QueryHistoryItem(
-                    session_id=session_id,
-                    timestamp=sdir.name.split("_")[0] if "_" in sdir.name else None,
-                    status="LOGGED",
-                    artifacts=artifacts,
-                )
-            )
-
-    return QueryHistoryResponse(
-        session_id=session_id,
-        history=history_items,
-    )
 
 
 @router.get(

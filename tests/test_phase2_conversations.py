@@ -17,7 +17,6 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from src.api.main import app
 from src.database import init_db
-from src.services.auth_service import create_access_token
 
 
 @pytest.fixture(autouse=True)
@@ -64,16 +63,11 @@ def test_sqlite_checkpointer_persistence(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_conversations_crud_api():
+async def test_conversations_crud_api(api_headers):
     """Kiểm tra đầy đủ vòng đời CRUD của API /api/v1/conversations."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        token = create_access_token(
-            user_id="analyst_alex",
-            email="analyst@enterprise.ai",
-            role="Analyst",
-        )
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = await api_headers("Analyst")
 
         # 1. Tạo cuộc trò chuyện mới
         conv_title = "Phân tích doanh số quý 3"
@@ -131,26 +125,18 @@ async def test_conversations_crud_api():
 
 
 @pytest.mark.asyncio
-async def test_conversation_ownership_isolation():
+async def test_conversation_ownership_isolation(api_headers):
     """Kiểm tra User B không thể truy cập hoặc thao tác trên cuộc trò chuyện của User A."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        token_a = create_access_token(
-            user_id="user_a_id",
-            email="usera@enterprise.ai",
-            role="Analyst",
-        )
-        token_b = create_access_token(
-            user_id="user_b_id",
-            email="userb@enterprise.ai",
-            role="Analyst",
-        )
+        headers_a = await api_headers("Analyst")
+        headers_b = await api_headers("Analyst")
 
         # User A tạo cuộc trò chuyện
         res_create = await client.post(
             "/api/v1/conversations",
             json={"title": "Bí mật kinh doanh của User A"},
-            headers={"Authorization": f"Bearer {token_a}"},
+            headers=headers_a,
         )
         assert res_create.status_code == 201
         conv_id = res_create.json()["id"]
@@ -158,7 +144,7 @@ async def test_conversation_ownership_isolation():
         # User B cố gắng đọc cuộc trò chuyện của User A -> Phải trả về 404
         res_read_b = await client.get(
             f"/api/v1/conversations/{conv_id}",
-            headers={"Authorization": f"Bearer {token_b}"},
+            headers=headers_b,
         )
         assert res_read_b.status_code == 404
 
@@ -166,14 +152,14 @@ async def test_conversation_ownership_isolation():
         res_patch_b = await client.patch(
             f"/api/v1/conversations/{conv_id}",
             json={"title": "Hacked title"},
-            headers={"Authorization": f"Bearer {token_b}"},
+            headers=headers_b,
         )
         assert res_patch_b.status_code == 404
 
         # User B cố gắng xóa cuộc trò chuyện của User A -> Phải trả về 404
         res_del_b = await client.delete(
             f"/api/v1/conversations/{conv_id}",
-            headers={"Authorization": f"Bearer {token_b}"},
+            headers=headers_b,
         )
         assert res_del_b.status_code == 404
 
@@ -181,6 +167,7 @@ async def test_conversation_ownership_isolation():
 @pytest.mark.asyncio
 async def test_auto_record_query_to_conversation(
     monkeypatch: pytest.MonkeyPatch,
+    api_headers,
 ) -> None:
     """Kiểm tra luồng gọi /api/v1/query/ask tự động lưu Conversation và Messages vào database."""
     monkeypatch.setattr(
@@ -189,13 +176,7 @@ async def test_auto_record_query_to_conversation(
     )
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        user_id = f"analyst_{uuid.uuid4().hex[:6]}"
-        token = create_access_token(
-            user_id=user_id,
-            email=f"{user_id}@enterprise.ai",
-            role="Analyst",
-        )
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = await api_headers("Analyst")
         session_id = f"sess_test_{uuid.uuid4().hex[:8]}"
 
         # Gửi câu hỏi qua /ask

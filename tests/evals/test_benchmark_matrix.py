@@ -271,18 +271,16 @@ async def test_benchmark_multi_step_scenario():
 
 
 @pytest.mark.asyncio
-async def test_role_matrix_api_endpoint_ask_admin_vs_analyst():
+async def test_role_matrix_api_endpoint_ask_admin_vs_analyst(api_headers):
     """Kiểm tra Endpoint /api/v1/query/ask: Analyst truy vấn PII bị chặn (BLOCKED_RBAC / FAILED), Admin thành công."""
     import uuid
 
     from httpx import ASGITransport, AsyncClient
 
     from src.api.main import app
-    from src.config import get_settings
 
     analyst_session_id = f"sess_analyst_pii_{uuid.uuid4().hex[:8]}"
     admin_session_id = f"sess_admin_pii_{uuid.uuid4().hex[:8]}"
-    settings = get_settings()
 
     analyst_result = {
         "status": "FAILED",
@@ -330,7 +328,7 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst():
                     "question": "Lấy số điện thoại và địa chỉ khách hàng",
                     "session_id": analyst_session_id,
                 },
-                headers={"X-User-Role": "Analyst", "X-User-Id": "analyst_1"},
+                headers=await api_headers("Analyst"),
             )
             assert analyst_res.status_code == 200
             analyst_data = analyst_res.json()
@@ -343,13 +341,6 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst():
 
             # 2. Admin gửi yêu cầu truy vấn PII
             mock_supervisor.return_value = admin_result
-            admin_headers = {
-                "X-User-Role": "Admin",
-                "X-User-Id": "admin_1",
-            }
-            if settings.admin_api_key:
-                admin_headers["X-Admin-Token"] = settings.admin_api_key
-
             admin_res = await client.post(
                 "/api/v1/query/ask",
                 json={
@@ -357,7 +348,7 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst():
                     "session_id": admin_session_id,
                     "role": "Admin",
                 },
-                headers=admin_headers,
+                headers=await api_headers("Admin"),
             )
             assert admin_res.status_code == 200
             admin_data = admin_res.json()

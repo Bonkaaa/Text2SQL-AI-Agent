@@ -3,38 +3,18 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from src.agents.control_pipeline.pending_store import save_pending_approval
 from src.api.main import app
-from src.database.models import AuditLog, PendingApprovalRecord
+from src.database.models import AuditLog
 from src.database.session import get_session_factory
-from src.services.auth_service import create_access_token
-
-
-@pytest.fixture
-def analyst_token() -> str:
-    """Tạo JWT token cho Analyst Alex."""
-    return create_access_token(
-        user_id="analyst_alex",
-        email="analyst@enterprise.ai",
-        role="Analyst",
-    )
-
-
-@pytest.fixture
-def admin_token() -> str:
-    """Tạo JWT token cho Admin Sarah."""
-    return create_access_token(
-        user_id="admin_lead",
-        email="admin@enterprise.ai",
-        role="Admin",
-    )
 
 
 @pytest.mark.asyncio
-async def test_saved_queries_crud(analyst_token: str):
+async def test_saved_queries_crud(api_headers):
     """Kiểm tra toàn bộ luồng CRUD cho /saved-queries."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        headers = {"Authorization": f"Bearer {analyst_token}"}
+        headers = await api_headers("Analyst")
 
         # 1. Danh sách ban đầu (có thể rỗng hoặc chứa dữ liệu cũ của user)
         res_list = await client.get("/api/v1/saved-queries", headers=headers)
@@ -78,14 +58,25 @@ async def test_saved_queries_crud(analyst_token: str):
 
 
 @pytest.mark.asyncio
-async def test_dashboard_stats(analyst_token: str):
+async def test_dashboard_stats(api_headers):
     """Kiểm tra API /dashboard/stats tổng hợp số liệu thực từ database."""
+    headers = await api_headers("Analyst")
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        owner = (await client.get("/api/v1/auth/me", headers=headers)).json()["id"]
+        conversation = await client.post(
+            "/api/v1/conversations", headers=headers, json={"title": "Dashboard"}
+        )
+        assert conversation.status_code == 201
+        session_id = conversation.json()["id"]
+
     session_factory = get_session_factory()
     async with session_factory() as db:
         # Seed test audit log & pending approval
         audit = AuditLog(
-            user_id="analyst_alex",
-            session_id="dash_sess_1",
+            user_id=owner,
+            session_id=session_id,
             question="Doanh thu test",
             sql="SELECT 1",
             status="SUCCESS",
@@ -93,23 +84,12 @@ async def test_dashboard_stats(analyst_token: str):
             execution_time_ms=120.5,
         )
         db.add(audit)
-        import uuid
-
-        appr_id = f"appr_test_{uuid.uuid4().hex[:8]}"
-        pending = PendingApprovalRecord(
-            approval_id=appr_id,
-            session_id="dash_sess_1",
-            sql="DROP TABLE test",
-            reason="High cost query",
-            estimated_bytes=100000000,
-            status="PENDING",
-        )
-        db.add(pending)
         await db.commit()
+
+    save_pending_approval(session_id=session_id, sql="SELECT 1", estimated_bytes=100)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        headers = {"Authorization": f"Bearer {analyst_token}"}
         res = await client.get("/api/v1/dashboard/stats", headers=headers)
         assert res.status_code == 200
         data = res.json()
@@ -118,4 +98,9 @@ async def test_dashboard_stats(analyst_token: str):
         assert "bytes_scanned" in data
         assert "pending_approvals" in data
         assert data["total_queries"] >= 1
-        assert data["pending_approvals"] >= 1
+        assert data["pending_approvals"] == 1
+        other = await client.get(
+            "/api/v1/query/metrics", headers=await api_headers("Analyst")
+        )
+        assert other.status_code == 200
+        assert other.json()["pending_approvals"] == 0

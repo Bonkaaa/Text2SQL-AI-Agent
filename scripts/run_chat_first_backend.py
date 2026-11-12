@@ -14,6 +14,12 @@ GROUPS = {
         "tests/test_auth_and_db.py",
         "tests/test_phase2_conversations.py",
         "tests/test_api.py",
+        "tests/test_api_v4.py",
+        "tests/agents/test_analysis_completeness.py",
+        "tests/test_saved_queries_and_dashboard.py",
+        "tests/test_agents/test_supervisor_hitl.py",
+        "tests/core/test_config.py",
+        "tests/evals/test_benchmark_matrix.py::test_role_matrix_api_endpoint_ask_admin_vs_analyst",
         "tests/test_chat_first_baseline.py",
     ),
     "hitl": (

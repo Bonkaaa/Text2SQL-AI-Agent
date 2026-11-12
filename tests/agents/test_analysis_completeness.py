@@ -285,7 +285,7 @@ async def test_partial_survives_api_and_persisted_history(
 
     from src.api.dependencies import get_current_user_context
     from src.api.main import app
-    from src.database.models import Base
+    from src.database.models import Base, User
 
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as connection:
@@ -305,6 +305,16 @@ async def test_partial_survives_api_and_persisted_history(
     context = UserContext(
         user_id="partial-test", session_id="partial-api", role=UserRole.ANALYST
     )
+    async with async_sessionmaker(engine)() as db:
+        db.add(
+            User(
+                id=context.user_id,
+                email="partial@example.com",
+                full_name="Partial Test",
+                hashed_password="unused",
+            )
+        )
+        await db.commit()
     package = ResponsePackage(
         session_id=context.session_id, status="PARTIAL", direct_answer="Thiếu quốc gia."
     )

@@ -148,7 +148,15 @@ async def get_conversation(
             sender=msg.sender,
             content=msg.content,
             status=msg.status,
-            metadata_json=msg.metadata_json,
+            metadata_json=(
+                {
+                    key: value
+                    for key, value in msg.metadata_json.items()
+                    if key != "session_token"
+                }
+                if msg.metadata_json is not None
+                else None
+            ),
             created_at=msg.created_at.isoformat(),
         )
         for msg in conv.messages
