@@ -1,6 +1,6 @@
 # Phase 0 · Môi trường kiểm thử và đường cơ sở
 
-Kế hoạch áp dụng cho QueryPilot trên nhánh `feature/audit-frontend-backend`, tách từ `feature/tpc-h` tại `865421f`. Các thay đổi đã có được chia thành năm commit theo phần Analytics, bộ kiểm thử agent, sơ đồ kiến trúc, Graphify và lộ trình chat. Cấu hình VS Code riêng của máy và các tệp làm việc cục bộ được giữ trong cây làm việc. [Kế hoạch tổng](../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-0--môi-trường-kiểm-thử-và-đường-cơ-sở) · [ADR-0004](../decisions/0004-chat-first-self-service-mvp.md)
+Kế hoạch áp dụng cho QueryPilot trên nhánh `feature/audit-frontend-backend`, tách từ `feature/tpc-h` tại `865421f`. Các thay đổi đã có được chia thành năm commit theo phần Analytics, bộ kiểm thử agent, sơ đồ kiến trúc, Graphify và lộ trình chat. Cấu hình VS Code riêng của máy và các tệp làm việc cục bộ được giữ trong cây làm việc. [Kế hoạch tổng](../../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-0--môi-trường-kiểm-thử-và-đường-cơ-sở) · [ADR-0004](../../decisions/0004-chat-first-self-service-mvp.md)
 
 ## Thiết lập
 
@@ -24,4 +24,4 @@ Mỗi ca tái hiện kiểm đúng dấu hiệu lỗi đã quan sát. Phase sở
 
 ## Cổng nghiệm thu
 
-Chạy Ruff, hai nhóm backend, type-check và Vitest. Chạy lại backend từ thư mục tạm mới và so sánh kết quả từng ca. Ghi hành vi, số liệu và giới hạn kiểm thử trong [biên bản baseline](PHASE_0_BASELINE.md). Cập nhật Graphify sau thay đổi code và tách commit Phase 0 khỏi năm commit nền.
+Chạy Ruff, hai nhóm backend, type-check và Vitest. Chạy lại backend từ thư mục tạm mới và so sánh kết quả từng ca. Ghi hành vi, số liệu và giới hạn kiểm thử trong [biên bản baseline](../reports/PHASE_0_BASELINE.md). Cập nhật Graphify sau thay đổi code và tách commit Phase 0 khỏi năm commit nền.

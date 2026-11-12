@@ -1,6 +1,6 @@
 # Biên bản baseline Phase 0
 
-Ngày 2026-11-10. Nhánh `feature/audit-frontend-backend`, commit nền cuối `765f435`. Năm commit nền gồm `33cb46c` (Analytics), `1dde0a2` (bộ kiểm thử agent), `406b7b0` (sơ đồ), `6f49514` (Graphify) và `765f435` (rà soát và lộ trình chat). Nhánh nguồn `feature/tpc-h` trỏ tới `865421f`. [Kế hoạch Phase 0](PHASE_0_IMPLEMENTATION_PLAN.md)
+Ngày 2026-11-10. Nhánh `feature/audit-frontend-backend`, commit nền cuối `765f435`. Năm commit nền gồm `33cb46c` (Analytics), `1dde0a2` (bộ kiểm thử agent), `406b7b0` (sơ đồ), `6f49514` (Graphify) và `765f435` (rà soát và lộ trình chat). Nhánh nguồn `feature/tpc-h` trỏ tới `865421f`. [Kế hoạch Phase 0](../plans/PHASE_0_IMPLEMENTATION_PLAN.md)
 
 ## Lệnh chạy lại và kết quả
 
@@ -44,7 +44,7 @@ Các ca tái hiện khóa dấu hiệu lỗi hiện tại. Phase sửa lỗi chu
 | Resume checkpoint | Khi không tìm được pending record theo request, Gateway tìm checkpoint theo `thread_id`, rồi gọi `Command(resume=...)` nếu có. Lifespan hiện dùng `AsyncSqliteSaver`. Gateway còn có nhánh đọc đồng bộ khi thiếu shared saver. | Ca ASGI gắn một graph thử có `interrupt` vào `AsyncSqliteSaver` trên file SQLite tạm. Resume đúng thread gọi node sau interrupt một lần. ID thiếu checkpoint vẫn nhận `SUCCESS`, với bộ đếm thực thi bằng 0. |
 | Nạp kết quả đã duyệt | Khi task executor gặp lại đúng session, plan, task và hash câu hỏi, nó đọc bản ghi `APPROVED` chưa consume, đánh dấu `consumed` và trả artifact từ kết quả đã lưu. | Ca pending gọi lại task executor. Artifact lấy dữ liệu đã duyệt, bản ghi được consume, bộ đếm gọi sinh SQL và Control Pipeline giữ ở 1, bộ đếm thực thi DuckDB giữ ở 1. |
 
-Phase 4 cần giữ liên kết giữa request, thread và đúng task. Chọn một đường có quyền thực thi cho mỗi quyết định để tránh trùng SQL khi pending record và checkpoint cùng có mặt. Giữ phân biệt lease xử lý hiện có với thời hạn xác nhận 900 giây của ADR. [Gateway](../../src/api/routes/query.py#L264) · [Task executor](../../src/agents/analytics/task_executor.py#L95)
+Phase 4 cần giữ liên kết giữa request, thread và đúng task. Chọn một đường có quyền thực thi cho mỗi quyết định để tránh trùng SQL khi pending record và checkpoint cùng có mặt. Giữ phân biệt lease xử lý hiện có với thời hạn xác nhận 900 giây của ADR. [Gateway](../../../src/api/routes/query.py#L264) · [Task executor](../../../src/agents/analytics/task_executor.py#L95)
 
 ## Chạy ứng dụng local với dữ liệu thử
 
