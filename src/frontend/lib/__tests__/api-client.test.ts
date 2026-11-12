@@ -31,8 +31,6 @@ describe("API Client Module", () => {
     const req: AskQueryRequest = {
       question: "Top 10 products",
       session_id: "sess_123",
-      user_id: "analyst_alex",
-      role: "Analyst",
     };
 
     const result = await askQuery(req);
@@ -44,9 +42,8 @@ describe("API Client Module", () => {
     expect(url).toContain("/api/v1/query/ask");
     expect(options.method).toBe("POST");
     expect(options.headers["Content-Type"]).toBe("application/json");
-    expect(options.headers["X-User-Role"]).toBe("Analyst");
-    expect(options.headers["X-User-Id"]).toBe("analyst_alex");
-    expect(options.headers["X-Session-Id"]).toBe("sess_123");
+    expect(options.headers["X-User-Role"]).toBeUndefined();
+    expect(options.headers["X-User-Id"]).toBeUndefined();
   });
 
   it("should handle CLARIFICATION_REQUIRED response properly", async () => {
@@ -87,7 +84,7 @@ describe("API Client Module", () => {
     );
   });
 
-  it("should send approval request with Admin role and X-Admin-Token when approved", async () => {
+  it("does not send a client-selected role or Admin token", async () => {
     const mockApproveResponse = {
       session_id: "sess_hitl",
       approved: true,
@@ -107,14 +104,14 @@ describe("API Client Module", () => {
       approved: true,
     };
 
-    const result = await approveQuery(req, "admin-secret-token");
+    const result = await approveQuery(req);
 
     expect(result.approved).toBe(true);
     expect(result.status).toBe("SUCCESS");
 
     const [url, options] = (global.fetch as any).mock.calls[0];
     expect(url).toContain("/api/v1/query/approve");
-    expect(options.headers["X-User-Role"]).toBe("Admin");
-    expect(options.headers["X-Admin-Token"]).toBe("admin-secret-token");
+    expect(options.headers["X-User-Role"]).toBeUndefined();
+    expect(options.headers["X-Admin-Token"]).toBeUndefined();
   });
 });

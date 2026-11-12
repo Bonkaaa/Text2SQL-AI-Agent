@@ -1,100 +1,84 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Sparkles,
-  User,
   Shield,
-  Briefcase,
-  Check,
   ArrowRight,
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { useAuth, PersonaType, PRESET_PERSONAS } from "@/context/AuthContext";
-import { getAuthToken } from "@/lib/api-client";
+import { useAuth, PersonaType } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api-client";
+import { useLanguage } from "@/context/LanguageContext";
+
+const demoEnabled = process.env.NODE_ENV === "development"
+  && process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === "true";
+
+const personas = [
+  { id: "analyst", label: "Analyst" },
+  { id: "admin", label: "Admin" },
+  { id: "business", label: "Business User" },
+] as const;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isAuthenticated, login, loginWithCredentials, register } = useAuth();
-  const [selectedPersona, setSelectedPersona] = useState<PersonaType>("analyst");
+  const { status, restoreSession, login, loginWithCredentials, register } = useAuth();
+  const { t } = useLanguage();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [fullName, setFullName] = useState("Alex Chen");
-  const [email, setEmail] = useState(PRESET_PERSONAS.analyst.email);
-  const [password, setPassword] = useState("••••••••••••");
-  const [role, setRole] = useState("Analyst");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const getRedirectTarget = (): string => {
-    if (typeof window !== "undefined") {
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const from = new URLSearchParams(window.location.search).get("from");
+    let destination = "/workspace";
+    if (from && /^\/(?![\/\\])/.test(from)) {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const from = params.get("from");
-        if (from && from.startsWith("/")) {
-          return from;
+        const target = new URL(from, window.location.origin);
+        if (target.origin === window.location.origin && !target.pathname.startsWith("//")
+          && target.pathname !== "/" && target.pathname !== "/login") {
+          destination = target.pathname + target.search;
         }
       } catch {
-        // ignore
+        // Keep the default destination for malformed links.
       }
     }
-    return "/workspace";
-  };
+    router.replace(destination);
+  }, [status, router]);
 
-  React.useEffect(() => {
-    // Chỉ tự động chuyển hướng khi vừa nạp trang nếu đã có token đăng nhập từ trước
-    const existingToken = getAuthToken();
-    if (existingToken) {
-      const target = getRedirectTarget();
-      if (typeof router.replace === "function") {
-        router.replace(target);
-      } else if (typeof router.push === "function") {
-        router.push(target);
-      }
-    }
-  }, [router]);
-
-  const handleSelectPersona = (persona: PersonaType) => {
-    setSelectedPersona(persona);
-    setEmail(PRESET_PERSONAS[persona].email);
-    setFullName(PRESET_PERSONAS[persona].name);
-    setPassword("••••••••••••");
+  async function submit(persona?: PersonaType) {
     setErrorMessage(null);
-  };
+    setIsLoading(true);
+    try {
+      if (persona) await login(persona);
+      else if (isSignUp) {
+        await register({ email: email.trim(), password, full_name: fullName.trim() });
+      } else await loginWithCredentials(email.trim(), password);
+    } catch (error) {
+      const authMessages: Partial<Record<number, string>> = {
+        401: "auth.invalidCredentials",
+        403: "auth.locked",
+        ...(isSignUp ? { 400: "auth.duplicateEmail" } : {}),
+        ...(persona ? { 404: "auth.demoUnavailable" } : {}),
+      };
+      setErrorMessage(error instanceof ApiError
+        ? t(authMessages[error.status] || "", error.message)
+        : t("auth.connectionError"));
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    const target = getRedirectTarget();
-
-    if (isSignUp) {
-      setIsLoading(true);
-      register({
-        email: email.trim(),
-        password,
-        full_name: fullName.trim(),
-        role,
-      })
-        .then(() => router.push(target))
-        .catch((err: any) => setErrorMessage(err.message || "Đăng ký thất bại."))
-        .finally(() => setIsLoading(false));
-      return;
+    } finally {
+      setIsLoading(false);
     }
+  }
 
-    if (password !== "••••••••••••") {
-      setIsLoading(true);
-      loginWithCredentials(email.trim(), password)
-        .then(() => router.push(target))
-        .catch((err: any) => setErrorMessage(err.message || "Đăng nhập thất bại."))
-        .finally(() => setIsLoading(false));
-      return;
-    }
-
-    // 1-Click demo persona: điều hướng đồng bộ ngay lập tức
-    login(selectedPersona);
-    router.push(target);
-  };
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit();
+  }
 
   return (
     <div className="min-h-screen flex items-stretch">
@@ -169,95 +153,28 @@ export default function LoginPage() {
               Welcome to QueryPilot
             </h2>
             <p className="text-xs text-muted leading-relaxed">
-              Sign in to access self-service analytics workspace or select a demo role below.
+              Sign in to access your analytics workspace.
             </p>
           </div>
 
-          {/* Quick Demo Personas */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted block">
-              1-Click Demo Persona
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {/* Analyst */}
-              <button
-                type="button"
-                onClick={() => handleSelectPersona("analyst")}
-                className={`p-2.5 rounded-xl text-left border transition-all ${
-                  selectedPersona === "analyst"
-                    ? "bg-surface border-primary ring-2 ring-primary/20 shadow-sm"
-                    : "bg-surface-2 border-line hover:bg-surface text-muted"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="p-1 rounded-md bg-primary-soft text-primary">
-                    <User className="w-3 h-3" />
-                  </div>
-                  {selectedPersona === "analyst" && (
-                    <Check className="w-3 h-3 text-primary" />
-                  )}
-                </div>
-                <strong className="text-[11px] font-bold text-foreground block truncate">
-                  Alex Chen
-                </strong>
-                <span className="text-[9px] text-muted block truncate">
-                  Analyst
-                </span>
-              </button>
-
-              {/* Admin */}
-              <button
-                type="button"
-                onClick={() => handleSelectPersona("admin")}
-                className={`p-2.5 rounded-xl text-left border transition-all ${
-                  selectedPersona === "admin"
-                    ? "bg-surface border-primary ring-2 ring-primary/20 shadow-sm"
-                    : "bg-surface-2 border-line hover:bg-surface text-muted"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="p-1 rounded-md bg-emerald-soft text-emerald">
-                    <Shield className="w-3 h-3" />
-                  </div>
-                  {selectedPersona === "admin" && (
-                    <Check className="w-3 h-3 text-emerald" />
-                  )}
-                </div>
-                <strong className="text-[11px] font-bold text-foreground block truncate">
-                  Sarah Data Lead
-                </strong>
-                <span className="text-[9px] text-muted block truncate">
-                  Admin
-                </span>
-              </button>
-
-              {/* Business User */}
-              <button
-                type="button"
-                onClick={() => handleSelectPersona("business")}
-                className={`p-2.5 rounded-xl text-left border transition-all ${
-                  selectedPersona === "business"
-                    ? "bg-surface border-primary ring-2 ring-primary/20 shadow-sm"
-                    : "bg-surface-2 border-line hover:bg-surface text-muted"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="p-1 rounded-md bg-amber-soft text-amber">
-                    <Briefcase className="w-3 h-3" />
-                  </div>
-                  {selectedPersona === "business" && (
-                    <Check className="w-3 h-3 text-amber" />
-                  )}
-                </div>
-                <strong className="text-[11px] font-bold text-foreground block truncate">
-                  Marcus Brody
-                </strong>
-                <span className="text-[9px] text-muted block truncate">
-                  Business
-                </span>
-              </button>
+          {demoEnabled && !isSignUp && (
+            <div className="space-y-2">
+              <span className="text-xs font-bold text-muted">1-Click Demo Persona</span>
+              <div className="grid grid-cols-3 gap-2">
+                {personas.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={isLoading || status === "checking"}
+                    onClick={() => void submit(id)}
+                    className="rounded-xl border border-line p-2 text-xs hover:bg-surface"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Mode Tabs: Sign In / Register */}
           <div className="flex border-b border-line text-xs font-bold">
@@ -292,8 +209,14 @@ export default function LoginPage() {
           </div>
 
           {/* Error Alert */}
+          {status === "unavailable" && (
+            <div className="text-xs">
+              <p role="alert">{t("auth.connectionError")}</p>
+              <button type="button" onClick={restoreSession} disabled={isLoading} className="text-primary underline">{t("auth.retry")}</button>
+            </div>
+          )}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-soft border border-rose/30 text-rose text-xs flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-rose-soft border border-rose/30 text-rose text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
@@ -303,10 +226,12 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {isSignUp && (
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-foreground block">
+                <label htmlFor="full-name" className="text-[11px] font-bold text-foreground block">
                   Full Name
                 </label>
                 <input
+                  id="full-name"
+                  autoComplete="name"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -318,10 +243,12 @@ export default function LoginPage() {
             )}
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-foreground block">
+              <label htmlFor="email" className="text-[11px] font-bold text-foreground block">
                 Work Email
               </label>
               <input
+                id="email"
+                autoComplete="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -332,14 +259,13 @@ export default function LoginPage() {
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-foreground">
+                <label htmlFor="password" className="text-[11px] font-bold text-foreground">
                   Password
                 </label>
-                {!isSignUp && (
-                  <span className="text-[10px] text-muted">Demo mode (bypassed)</span>
-                )}
               </div>
               <input
+                id="password"
+                autoComplete={isSignUp ? "new-password" : "current-password"}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -348,26 +274,9 @@ export default function LoginPage() {
               />
             </div>
 
-            {isSignUp && (
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-foreground block">
-                  Assigned Role
-                </label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2 rounded-xl border border-line bg-surface text-foreground focus:outline-none focus:border-primary shadow-xs"
-                >
-                  <option value="Analyst">Analyst (Data Analysis & SQL)</option>
-                  <option value="Business_User">Business User (High-level insights)</option>
-                  <option value="Admin">Admin (Full Warehouse & HITL)</option>
-                </select>
-              </div>
-            )}
-
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || status === "checking"}
               className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-strong text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm disabled:opacity-60"
             >
               {isLoading ? (

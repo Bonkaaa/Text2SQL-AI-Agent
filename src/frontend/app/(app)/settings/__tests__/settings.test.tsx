@@ -1,28 +1,31 @@
 import React from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { clearAuthToken, setAuthToken } from "@/lib/api-client";
 import SettingsPage from "../page";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 describe("Workspace Settings Page (TDD Suite 4)", () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it("should display current user profile from useAuth", () => {
-    render(
-      <AuthProvider>
-        <SettingsPage />
-      </AuthProvider>
-    );
-
-    expect(
-      screen.getByRole("heading", { name: /Analyst Profile/i })
-    ).toBeInTheDocument();
-    // Default preset persona is Alex Chen / Analyst
-    expect(screen.getByDisplayValue("Alex Chen")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("alex.chen@enterprise.ai")).toBeInTheDocument();
-    expect(screen.getByText("Analyst")).toBeInTheDocument();
+  it("should display the verified user profile", async () => {
+    setAuthToken("session");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "test", full_name: "Test Analyst", email: "analyst@example.com", role: "Analyst",
+    }))));
+    function SettingsAfterAuthentication() {
+      return useAuth().isAuthenticated ? <SettingsPage /> : null;
+    }
+    try {
+      render(<AuthProvider><SettingsAfterAuthentication /></AuthProvider>);
+      expect(await screen.findByDisplayValue("Test Analyst")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("analyst@example.com")).toBeInTheDocument();
+    } finally {
+      clearAuthToken();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("should toggle governance safety settings and developer telemetry", () => {

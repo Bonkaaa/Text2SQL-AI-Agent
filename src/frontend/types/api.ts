@@ -1,10 +1,8 @@
-export type UserRole = "Analyst" | "Admin" | "Business_User";
+export type UserRole = "Analyst" | "Admin" | "BusinessUser";
 
 export interface AskQueryRequest {
   question: string;
   session_id?: string;
-  user_id?: string;
-  role?: UserRole;
   session_token?: string;
 }
 
