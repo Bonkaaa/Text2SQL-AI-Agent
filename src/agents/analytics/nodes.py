@@ -80,6 +80,24 @@ async def executor_node(state: AnalyticsState) -> dict[str, Any]:
         )
         current_artifacts.append(artifact)
         task.query_artifact = artifact
+        if artifact.status == "BLOCKED_HITL" and user_context.turn_id:
+            from src.agents.control_pipeline.pending_store import get_pending_store
+
+            task.status = "BLOCKED_HITL"
+            store = get_pending_store()
+            pending = store.get(approval_id=artifact.approval_id)
+            if pending is None:
+                raise RuntimeError("Missing pending approval for analytics task")
+            pending.snapshot = {
+                "question": state.get("question", ""),
+                "analysis_mode": analysis_mode,
+                "plan": plan.model_dump(mode="json"),
+                "artifacts": [
+                    item.model_dump(mode="json") for item in current_artifacts
+                ],
+            }
+            store.save(pending)
+            break
         task.status = "COMPLETED" if artifact.status == "SUCCESS" else "FAILED"
 
     return {

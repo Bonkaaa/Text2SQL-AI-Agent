@@ -4,7 +4,6 @@ from typing import Any
 
 from langgraph.types import interrupt
 
-from src.agents.control_pipeline.hitl_evaluator import evaluate_query_risk
 from src.config import get_settings
 from src.models.artifacts import QueryArtifact
 from src.models.state import ControlPipelineOutput, ControlState
@@ -85,11 +84,10 @@ def cost_guard_node(
     user_context = state.get("user_context")
     connector = db_connector or get_duckdb_connector()
 
-    max_budget = (
-        user_context.max_cost_bytes
-        if user_context
-        else get_settings().max_bytes_scanned
-    )
+    settings = get_settings()
+    max_budget = settings.max_bytes_scanned
+    if user_context:
+        max_budget = min(max_budget, user_context.max_cost_bytes)
 
     estimate = connector.estimate_query_cost(sql=sql, max_budget_bytes=max_budget)
 
@@ -102,29 +100,26 @@ def cost_guard_node(
             "error_message": estimate.syntax_or_schema_error,
         }
 
-    if not estimate.is_within_budget:
+    if not estimate.is_within_budget or not 0 <= estimate.estimated_bytes <= max_budget:
         return {
             "cost_valid": False,
-            "estimated_bytes": estimate.estimated_bytes,
             "status": "BLOCKED_COST",
             "error_type": "EXCEEDED_COST_LIMIT",
             "error_message": estimate.explanation
             or "Chi phí quét dữ liệu của truy vấn vượt quá ngân sách cho phép.",
         }
 
-    # Đánh giá rủi ro truy vấn đa tiêu chí cho enterprise database
-    is_hitl, hitl_reason, _ = evaluate_query_risk(
-        sql=sql,
-        estimate=estimate,
-        tables_used=state.get("tables_used", []),
-        user_context=user_context,
+    is_hitl = settings.hitl_enabled and (
+        estimate.estimated_bytes >= max_budget * settings.hitl_budget_ratio_threshold
+        or (estimate.estimated_rows or 0) >= settings.hitl_rows_threshold
     )
 
     return {
         "cost_valid": True,
         "estimated_bytes": estimate.estimated_bytes,
-        "hitl_required": is_hitl or state.get("hitl_required", False),
-        "hitl_reason": hitl_reason if is_hitl else None,
+        "estimated_rows": estimate.estimated_rows,
+        "hitl_required": is_hitl,
+        "hitl_reason": "Ước tính tài nguyên chạm ngưỡng cảnh báo." if is_hitl else None,
     }
 
 
@@ -134,7 +129,10 @@ def hitl_gate_node(state: ControlState) -> dict[str, Any]:
     if not state.get("hitl_required", False):
         return {"hitl_approved": True}
 
-    if state.get("hitl_approved") is True:
+    if (
+        state.get("approved_sql") is not None
+        and state["approved_sql"] == state.get("sql")
+    ) or state.get("hitl_approved") is True:
         return {"hitl_approved": True}
 
     # Kích hoạt tạm dừng phiên chờ người dùng phản hồi
@@ -210,7 +208,7 @@ def execute_node(
     }
 
     question = state.get("question")
-    if question is not None:
+    if question is not None and state.get("approved_sql") is None:
         from src.agents.analytics.semantic_validator import validate_execution_semantics
 
         # Keep verification in the warehouse worker and on the executing connector.
@@ -331,6 +329,9 @@ def audit_node(
 
     event = AuditEvent(
         session_id=state.get("session_id", "anonymous"),
+        turn_id=user_context.turn_id if user_context else None,
+        task_id=user_context.task_id if user_context else None,
+        approval_id=user_context.approval_id if user_context else None,
         user_id=user_context.user_id if user_context else "unknown",
         role=user_context.role.value if user_context else "Analyst",
         question=state.get("question") or state.get("sql", ""),

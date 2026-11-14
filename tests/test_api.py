@@ -10,6 +10,7 @@ Tuân thủ quy trình TDD:
 
 import asyncio
 import sqlite3
+import uuid
 from collections.abc import Generator
 from contextlib import nullcontext
 from typing import Any
@@ -69,18 +70,24 @@ async def test_ask_query_clear_question_success(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
+            session_id = created.json()["id"]
             payload = {
+                "turn_id": str(uuid.uuid4()),
                 "question": "Top 5 khách hàng chi tiêu lớn nhất",
-                "session_id": "sess_test_clear",
+                "session_id": session_id,
                 "role": UserRole.ANALYST.value,
             }
             response = await client.post(
-                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+                "/api/v1/query/ask", json=payload, headers=headers
             )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "COMPLETED"
-            assert data["session_id"] == "sess_test_clear"
+            assert data["session_id"] == session_id
             assert data["is_ambiguous"] is False
             assert "Customer#001" in data["final_answer"]
             assert len(data["data"]) == 2
@@ -112,12 +119,18 @@ async def test_ask_query_ambiguous_question_clarification(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
+            session_id = created.json()["id"]
             payload = {
+                "turn_id": str(uuid.uuid4()),
                 "question": "Doanh thu thế nào?",
-                "session_id": "sess_test_clarify",
+                "session_id": session_id,
             }
             response = await client.post(
-                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+                "/api/v1/query/ask", json=payload, headers=headers
             )
             assert response.status_code == 200
             data = response.json()
@@ -157,11 +170,17 @@ async def test_ask_query_uses_account_role(api_headers, account_role, payload_ro
             new_callable=AsyncMock,
             return_value={"status": "COMPLETED"},
         ) as agent:
+            headers = await api_headers(account_role)
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
             response = await client.post(
                 "/api/v1/query/ask",
-                headers=await api_headers(account_role),
+                headers=headers,
                 json={
                     "question": "Doanh thu?",
+                    "session_id": created.json()["id"],
+                    "turn_id": str(uuid.uuid4()),
                     "role": payload_role,
                     "user_id": "ignored",
                 },
@@ -173,7 +192,7 @@ async def test_ask_query_uses_account_role(api_headers, account_role, payload_ro
 
 
 @pytest.mark.asyncio
-async def test_approve_query_unauthorized_non_admin(api_headers):
+async def test_approve_query_requires_turn_and_approval_ids(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve chặn người dùng không có quyền ADMIN."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
@@ -186,18 +205,19 @@ async def test_approve_query_unauthorized_non_admin(api_headers):
         response = await client.post(
             "/api/v1/query/approve", json=payload, headers=await api_headers("Analyst")
         )
-        assert response.status_code == 403
-        assert "ADMIN" in response.json()["detail"]
+        assert response.status_code == 422
 
 
 @pytest.mark.asyncio
-async def test_approve_query_success(api_headers):
+async def test_approve_missing_conversation_success(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve tiếp nhận quyết định duyệt HITL từ Admin."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
         payload = {
             "session_id": "sess_hitl_001",
+            "turn_id": "00000000-0000-0000-0000-000000000001",
+            "approval_id": "missing",
             "approved": True,
         }
         response = await client.post(
@@ -205,24 +225,19 @@ async def test_approve_query_success(api_headers):
             json=payload,
             headers=await api_headers("Admin"),
         )
-        assert response.status_code == 200
-        data = response.json()
-        assert data["approved"] is True
-        assert data["session_id"] == "sess_hitl_001"
-        assert (
-            "tiếp nhận" in data["message"].lower()
-            or "thành công" in data["message"].lower()
-        )
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_approve_query_rejection(api_headers):
+async def test_approve_missing_conversation_rejection(api_headers):
     """Kiểm tra Endpoint /api/v1/query/approve tiếp nhận quyết định từ chối HITL từ Admin."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
         payload = {
             "session_id": "sess_hitl_002",
+            "turn_id": "00000000-0000-0000-0000-000000000001",
+            "approval_id": "missing",
             "approved": False,
             "rejection_reason": "Chi phí quét vượt ngân sách dự toán",
         }
@@ -231,14 +246,13 @@ async def test_approve_query_rejection(api_headers):
             json=payload,
             headers=await api_headers("Admin"),
         )
-        assert response.status_code == 200
-        data = response.json()
-        assert data["approved"] is False
-        assert "từ chối" in data["message"].lower()
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_approve_query_success_with_pending_execution(api_headers):
+async def test_approve_query_success_with_pending_execution(
+    api_headers, bind_pending_turn
+):
     """Kiểm tra Endpoint /api/v1/query/approve thực thi câu SQL từ PendingApprovalStore khi Admin duyệt."""
     from src.agents.control_pipeline.pending_store import (
         get_pending_approval,
@@ -251,7 +265,7 @@ async def test_approve_query_success_with_pending_execution(api_headers):
         session_id="sess_hitl_exec",
         role=UserRole.ANALYST,
     )
-    save_pending_approval(
+    saved = save_pending_approval(
         session_id="sess_hitl_exec",
         sql="SELECT c_custkey FROM customer LIMIT 2",
         estimated_bytes=50000,
@@ -261,20 +275,29 @@ async def test_approve_query_success_with_pending_execution(api_headers):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
+        owner_headers = await bind_pending_turn(saved)
         payload = {
             "session_id": "sess_hitl_exec",
+            "approval_id": saved.approval_id,
+            "turn_id": saved.turn_id,
             "approved": True,
         }
-        response = await client.post(
+        other = await client.post(
             "/api/v1/query/approve",
             json=payload,
             headers=await api_headers("Admin"),
+        )
+        assert other.status_code == 404
+        response = await client.post(
+            "/api/v1/query/approve",
+            json=payload,
+            headers=owner_headers,
         )
         assert response.status_code == 200
         data = response.json()
         assert data["approved"] is True
         assert data["session_id"] == "sess_hitl_exec"
-        assert "thực thi thành công" in data["message"]
+        assert data["status"] == "SUCCESS"
         assert len(data["data"]) == 2
 
         # Kiểm tra trạng thái pending đã chuyển thành APPROVED
@@ -357,22 +380,33 @@ async def test_session_ownership_cross_user_access_blocked(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            # Alice tạo phiên
+            owner_headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=owner_headers, json={}
+            )
+            session_id = created.json()["id"]
             resp_alice = await client.post(
                 "/api/v1/query/ask",
-                json={"question": "Doanh thu", "session_id": "sess_alice_secret"},
-                headers=await api_headers("Analyst"),
+                json={
+                    "question": "Doanh thu",
+                    "session_id": session_id,
+                    "turn_id": str(uuid.uuid4()),
+                },
+                headers=owner_headers,
             )
             assert resp_alice.status_code == 200
 
             # Bob cố tình can thiệp vào phiên của Alice
             resp_bob = await client.post(
                 "/api/v1/query/ask",
-                json={"question": "Doanh thu", "session_id": "sess_alice_secret"},
+                json={
+                    "question": "Doanh thu",
+                    "session_id": session_id,
+                    "turn_id": str(uuid.uuid4()),
+                },
                 headers=await api_headers("Analyst"),
             )
-            assert resp_bob.status_code == 403
-            assert "thuộc quyền sở hữu của người dùng khác" in resp_bob.json()["detail"]
+            assert resp_bob.status_code == 404
 
 
 def test_production_startup_validation_fail_closed():
@@ -393,7 +427,7 @@ def test_production_startup_validation_fail_closed():
 
 
 @pytest.mark.asyncio
-async def test_approve_idempotent_duplicate_request(api_headers):
+async def test_approve_idempotent_duplicate_request(api_headers, bind_pending_turn):
     """Kiểm tra tính Idempotent của /approve: gọi lần 2 không chạy lại query, trả ALREADY_APPROVED."""
     from src.agents.control_pipeline.pending_store import (
         clear_all_pending_approvals,
@@ -417,9 +451,11 @@ async def test_approve_idempotent_duplicate_request(api_headers):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
+        owner_headers = await bind_pending_turn(saved)
         payload = {
             "session_id": "sess_idempotent_test",
             "approval_id": saved.approval_id,
+            "turn_id": saved.turn_id,
             "approved": True,
         }
 
@@ -427,7 +463,7 @@ async def test_approve_idempotent_duplicate_request(api_headers):
         resp_1 = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers=await api_headers("Admin"),
+            headers=owner_headers,
         )
         assert resp_1.status_code == 200
         data_1 = resp_1.json()
@@ -438,13 +474,109 @@ async def test_approve_idempotent_duplicate_request(api_headers):
         resp_2 = await client.post(
             "/api/v1/query/approve",
             json=payload,
-            headers=await api_headers("Admin"),
+            headers=owner_headers,
         )
         assert resp_2.status_code == 200
         data_2 = resp_2.json()
-        assert data_2["status"] == "ALREADY_APPROVED"
+        assert data_2["status"] == "SUCCESS"
         assert data_2["data"] == data_1["data"]
-        assert "trước đó" in data_2["message"]
+        assert data_2["turn"] == data_1["turn"]
+
+
+@pytest.mark.asyncio
+async def test_resource_approval_expiry_and_cancel(monkeypatch, bind_pending_turn):
+    from src.agents.control_pipeline.pending_store import (
+        PendingApproval,
+        get_pending_store,
+    )
+
+    store = get_pending_store()
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for offset, expected in [(899.999, "REJECTED"), (900, "EXPIRED")]:
+            pending = PendingApproval(
+                session_id=f"expiry-{offset}",
+                sql="SELECT 1",
+                created_at=1000,
+            )
+            headers = await bind_pending_turn(pending)
+            monkeypatch.setattr("time.time", lambda offset=offset: 1000 + offset)
+            payload = {
+                "session_id": pending.session_id,
+                "turn_id": pending.turn_id,
+                "approval_id": pending.approval_id,
+                "approved": False,
+            }
+            for decision in [False, True]:
+                response = await client.post(
+                    "/api/v1/query/approve",
+                    headers=headers,
+                    json={**payload, "approved": decision},
+                )
+                assert response.status_code == 200
+                assert response.json()["status"] == expected
+                assert response.json()["approved"] is False
+            detail = await client.get(
+                f"/api/v1/conversations/{pending.session_id}",
+                headers=headers,
+            )
+            assert detail.json()["active_turn_id"] is None
+            assert store.get(approval_id=pending.approval_id).status == expected
+            monkeypatch.undo()
+
+
+@pytest.mark.asyncio
+async def test_resource_approval_concurrent_cancel_observes_claim(
+    monkeypatch,
+    bind_pending_turn,
+):
+    from src.agents.control_pipeline.pending_store import (
+        PendingApproval,
+        get_pending_store,
+    )
+
+    pending = PendingApproval(session_id="concurrent-approval", sql="SELECT 1")
+    headers = await bind_pending_turn(pending)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def execute_once(claim, _context):
+        started.set()
+        await release.wait()
+        assert get_pending_store().transition_chat(
+            claim, "FAILED", result={"status": "DB_ERROR", "approved": True}
+        )
+
+    monkeypatch.setattr("src.api.routes.query.continue_approval", execute_once)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        payload = {
+            "session_id": pending.session_id,
+            "turn_id": pending.turn_id,
+            "approval_id": pending.approval_id,
+        }
+        approved = asyncio.create_task(
+            client.post(
+                "/api/v1/query/approve",
+                headers=headers,
+                json={**payload, "approved": True},
+            )
+        )
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            cancelled = await client.post(
+                "/api/v1/query/approve",
+                headers=headers,
+                json={**payload, "approved": False},
+            )
+            assert cancelled.json()["status"] == "PROCESSING"
+            assert cancelled.json()["approved"] is True
+        finally:
+            release.set()
+            response = await approved
+        assert response.json()["status"] == "DB_ERROR"
 
 
 @pytest.mark.asyncio
@@ -465,6 +597,7 @@ async def test_approve_mismatched_session_and_approval_id(api_headers):
         payload = {
             "session_id": "sess_spoofed_beta",
             "approval_id": saved.approval_id,
+            "turn_id": "00000000-0000-0000-0000-000000000001",
             "approved": True,
         }
         response = await client.post(
@@ -472,8 +605,7 @@ async def test_approve_mismatched_session_and_approval_id(api_headers):
             json=payload,
             headers=await api_headers("Admin"),
         )
-        assert response.status_code == 400
-        assert "không khớp với phiên" in response.json()["detail"]
+        assert response.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -498,96 +630,69 @@ async def test_session_ownership_anonymous_cannot_hijack_registered_session(
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            # Alice tạo phiên
+            owner_headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=owner_headers, json={}
+            )
+            session_id = created.json()["id"]
             resp_alice = await client.post(
                 "/api/v1/query/ask",
-                json={"question": "Doanh thu", "session_id": "sess_alice_owned"},
-                headers=await api_headers("Analyst"),
+                json={
+                    "question": "Doanh thu",
+                    "session_id": session_id,
+                    "turn_id": str(uuid.uuid4()),
+                },
+                headers=owner_headers,
             )
             assert resp_alice.status_code == 200
 
             # Anonymous cố gắng truy cập phiên của Alice
             resp_anon = await client.post(
                 "/api/v1/query/ask",
-                json={"question": "Doanh thu", "session_id": "sess_alice_owned"},
+                json={
+                    "question": "Doanh thu",
+                    "session_id": session_id,
+                    "turn_id": str(uuid.uuid4()),
+                },
                 headers={"X-User-Id": "anonymous_user"},
             )
             assert resp_anon.status_code == 401
 
 
 @pytest.mark.asyncio
-async def test_session_secret_token_anti_spoofing(api_headers):
-    """Kiểm tra chủ phiên vẫn cần session token khi hỏi tiếp."""
-    mock_result = {
-        "status": "COMPLETED",
-        "question": "Doanh thu năm 1995",
-        "session_id": "sess_token_guard",
-        "final_answer": "Doanh thu là 1M USD.",
-        "sql": "SELECT 1000000",
-        "data": [{"revenue": 1000000}],
-        "columns": ["revenue"],
-    }
-
+async def test_session_token_is_ignored_and_not_returned(api_headers):
     with patch(
         "src.api.routes.query.arun_supervisor",
         new_callable=AsyncMock,
-        return_value=mock_result,
+        return_value={"status": "COMPLETED"},
     ):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
-            owner_headers = await api_headers("Analyst")
-            # Alice tạo phiên và nhận session token.
-            resp_alice = await client.post(
-                "/api/v1/query/ask",
-                json={"question": "Doanh thu", "session_id": "sess_token_guard"},
-                headers=owner_headers,
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
             )
-            assert resp_alice.status_code == 200
-            alice_token = resp_alice.json().get("session_token")
-            assert alice_token is not None
-            assert resp_alice.headers.get("X-Session-Token") == alice_token
-
-            # 2. Chủ phiên gửi thiếu session token
-            resp_eve_no_token = await client.post(
-                "/api/v1/query/ask",
-                json={"question": "Đánh cắp dữ liệu", "session_id": "sess_token_guard"},
-                headers=owner_headers,
-            )
-            assert resp_eve_no_token.status_code == 403
-            assert (
-                "Session Token không hợp lệ hoặc thiếu"
-                in resp_eve_no_token.json()["detail"]
-            )
-
-            # 3. Chủ phiên gửi sai token
-            resp_eve_bad_token = await client.post(
-                "/api/v1/query/ask",
-                json={"question": "Đánh cắp dữ liệu", "session_id": "sess_token_guard"},
-                headers={
-                    **owner_headers,
-                    "X-Session-Token": "bad_token_guess",
-                },
-            )
-            assert resp_eve_bad_token.status_code == 403
-
-            # 4. Alice gửi đúng token -> Thành công
-            resp_alice_turn2 = await client.post(
-                "/api/v1/query/ask",
-                json={
-                    "question": "Tiếp tục phân tích",
-                    "session_id": "sess_token_guard",
-                },
-                headers={
-                    **owner_headers,
-                    "X-Session-Token": alice_token,
-                },
-            )
-            assert resp_alice_turn2.status_code == 200
+            for legacy_token in (None, "obsolete"):
+                response = await client.post(
+                    "/api/v1/query/ask",
+                    headers=headers,
+                    json={
+                        "session_id": created.json()["id"],
+                        "turn_id": str(uuid.uuid4()),
+                        "question": "Doanh thu",
+                        "session_token": legacy_token,
+                    },
+                )
+                assert response.status_code == 200
+                assert "session_token" not in response.json()
+                assert "X-Session-Token" not in response.headers
 
 
 @pytest.mark.asyncio
-async def test_approve_query_unexpected_db_crash_marks_failed(api_headers):
+async def test_approve_query_unexpected_db_crash_marks_failed(
+    api_headers, bind_pending_turn
+):
     """Kiểm tra khi DB gặp crash/exception trong lúc execute phê duyệt, status chuyển sang FAILED tránh zombie PROCESSING lock."""
     from src.agents.control_pipeline.pending_store import (
         get_pending_approval,
@@ -602,7 +707,7 @@ async def test_approve_query_unexpected_db_crash_marks_failed(api_headers):
     )
     appr = save_pending_approval(
         session_id="sess_crash_test",
-        sql="SELECT crash_now()",
+        sql="SELECT c_custkey FROM customer LIMIT 1",
         estimated_bytes=50000,
         user_context=user_context,
     )
@@ -614,26 +719,28 @@ async def test_approve_query_unexpected_db_crash_marks_failed(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            owner_headers = await bind_pending_turn(appr)
             payload = {
                 "session_id": "sess_crash_test",
                 "approval_id": appr.approval_id,
+                "turn_id": appr.turn_id,
                 "approved": True,
             }
             response = await client.post(
                 "/api/v1/query/approve",
                 json=payload,
-                headers=await api_headers("Admin"),
+                headers=owner_headers,
             )
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "FAILED"
-            assert "Lỗi khi thực thi truy vấn sau phê duyệt" in data["message"]
+            assert "Lỗi khi thực thi truy vấn" in data["message"]
 
             # Kiểm tra trạng thái pending trong DB đã được cập nhật FAILED, không kẹt PROCESSING
             saved = get_pending_approval("sess_crash_test")
             assert saved is not None
             assert saved.status == "FAILED"
-            assert "out of memory" in (saved.rejection_reason or "")
+            assert saved.execution_result["status"] == "FAILED"
 
 
 @pytest.fixture

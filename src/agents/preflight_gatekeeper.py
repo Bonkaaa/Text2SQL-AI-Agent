@@ -120,6 +120,7 @@ def evaluate_input_preflight_regex(
 def evaluate_input_preflight(
     question: str,
     llm: BaseChatModel | None = None,
+    clarification_context: tuple[str, str] | None = None,
 ) -> PreflightDecision:
     """Đánh giá toàn diện an toàn và độ rõ ràng của câu hỏi qua 2 tầng kiểm duyệt.
 
@@ -158,8 +159,15 @@ def evaluate_input_preflight(
     # Bước 3: Tier 2 - Gọi LLM với Structured Output (InputPreflightEvaluation)
     try:
         structured_llm = chat_model.with_structured_output(InputPreflightEvaluation)
+        contextual_question = cleaned_question
+        if clarification_context:
+            original, follow_up = clarification_context
+            contextual_question = (
+                f"Câu hỏi trước: {original}\nCâu hỏi làm rõ: {follow_up}\n"
+                f"Tin nhắn mới cần đánh giá: {cleaned_question}"
+            )
         messages = PREFLIGHT_GATEKEEPER_PROMPT.format_messages(
-            question=cleaned_question
+            question=contextual_question
         )
         eval_result = structured_llm.invoke(messages)
 

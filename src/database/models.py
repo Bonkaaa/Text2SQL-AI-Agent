@@ -100,6 +100,7 @@ class Conversation(Base):
     title: Mapped[str] = mapped_column(
         String(255), default="Cuộc trò chuyện mới", nullable=False
     )
+    title_is_manual: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False, index=True
     )
@@ -113,7 +114,7 @@ class Conversation(Base):
         "Message",
         back_populates="conversation",
         cascade="all, delete-orphan",
-        order_by="Message.created_at",
+        order_by="(Message.created_at, Message.sender.desc(), Message.id)",
     )
 
 
@@ -134,6 +135,7 @@ class Message(Base):
     sender: Mapped[str] = mapped_column(
         String(20), nullable=False
     )  # "user" | "assistant"
+    turn_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="COMPLETED", nullable=False)
     # Lưu toàn bộ QueryResponse payload (SQL, recharts_config, tables, kpis...)
@@ -236,6 +238,13 @@ Index(
     "idx_conversation_user_time", Conversation.user_id, Conversation.created_at.desc()
 )
 Index("idx_message_conv_time", Message.conversation_id, Message.created_at.asc())
+Index(
+    "uq_messages_conversation_turn_sender",
+    Message.conversation_id,
+    Message.turn_id,
+    Message.sender,
+    unique=True,
+)
 Index("idx_audit_status_time", AuditLog.status, AuditLog.created_at.desc())
 Index(
     "idx_pending_approval_status",

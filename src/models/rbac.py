@@ -63,6 +63,9 @@ class UserContext(BaseModel):
 
     user_id: str = Field(description="ID người dùng")
     session_id: str = Field(description="ID phiên làm việc (thread_id)")
+    turn_id: str | None = None
+    task_id: str | None = None
+    approval_id: str | None = None
     role: UserRole = Field(default=UserRole.ANALYST, description="Vai trò người dùng")
     session_token: str | None = Field(
         default=None,

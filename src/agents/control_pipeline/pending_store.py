@@ -45,11 +45,18 @@ def _get_default_db_path() -> Path:
 DEFAULT_DB_PATH = _get_default_db_path()
 
 
+APPROVAL_TTL_SECONDS = 900
+
+
 class PendingApproval(BaseModel):
     """Thông tin chi tiết một truy vấn đang chờ phê duyệt từ quản trị viên."""
 
     approval_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     session_id: str
+    turn_id: str | None = None
+    source_approval_id: str | None = None
+    snapshot: dict[str, Any] | None = None
+    estimated_rows: int | None = None
     sql: str
     task_id: str | None = None
     plan_id: str | None = None
@@ -182,6 +189,10 @@ class SQLitePendingApprovalStore:
         _add_col("pending_approvals", "consumed_at", "REAL")
         _add_col("pending_approvals", "processing_started_at", "REAL")
         _add_col("pending_approvals", "processing_owner", "TEXT")
+        _add_col("pending_approvals", "turn_id", "TEXT")
+        _add_col("pending_approvals", "source_approval_id", "TEXT")
+        _add_col("pending_approvals", "snapshot", "TEXT")
+        _add_col("pending_approvals", "estimated_rows", "INTEGER")
 
     def register_or_verify_session(
         self,
@@ -189,6 +200,8 @@ class SQLitePendingApprovalStore:
         user_id: str,
         session_token: str | None = None,
         is_admin: bool = False,
+        *,
+        authenticated_owner: bool = False,
     ) -> tuple[bool, str, str | None]:
         """Xác minh hoặc đăng ký quyền sở hữu phiên trong SQLite bền vững kèm Session Secret Token.
 
@@ -259,7 +272,7 @@ class SQLitePendingApprovalStore:
                 conn.commit()
 
             # Xác thực Session Token
-            if (
+            if authenticated_owner or (
                 session_token
                 and session_token.isascii()
                 and secrets.compare_digest(session_token, stored_token)
@@ -313,8 +326,9 @@ class SQLitePendingApprovalStore:
                     approval_id, session_id, task_id, plan_id, question_hash, sql, reason,
                     estimated_bytes, tables_used, user_context, status,
                     created_at, rejection_reason, execution_result,
-                    consumed, consumed_at, processing_started_at, processing_owner
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    consumed, consumed_at, processing_started_at, processing_owner,
+                    turn_id, snapshot, estimated_rows, source_approval_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     approval.approval_id,
@@ -335,6 +349,10 @@ class SQLitePendingApprovalStore:
                     approval.consumed_at,
                     approval.processing_started_at,
                     approval.processing_owner,
+                    approval.turn_id,
+                    json.dumps(approval.snapshot) if approval.snapshot else None,
+                    approval.estimated_rows,
+                    approval.source_approval_id,
                 ),
             )
             conn.commit()
@@ -398,6 +416,30 @@ class SQLitePendingApprovalStore:
             )
             return sum(row["total"] for row in rows if row["session_id"] in session_ids)
 
+    def pending_for_turn(
+        self, session_id: str, started: float
+    ) -> list[PendingApproval]:
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM pending_approvals WHERE session_id = ? AND status = 'PENDING' "
+                "AND created_at >= ? ORDER BY created_at, approval_id",
+                (session_id, started),
+            )
+            return [self._row_to_model(row) for row in rows]
+
+    def chat_pending(
+        self, session_id: str, turn_id: str, source: str | None = None
+    ) -> PendingApproval | None:
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM pending_approvals WHERE session_id = ? AND turn_id = ? "
+                "AND status = 'PENDING' AND snapshot IS NOT NULL "
+                "AND source_approval_id IS ? "
+                "ORDER BY created_at DESC, approval_id DESC LIMIT 1",
+                (session_id, turn_id, source),
+            ).fetchone()
+            return self._row_to_model(row) if row else None
+
     def consume(self, approval_id: str) -> bool:
         """Atomic consume: đánh dấu approval đã được hydrate vào analysis task, chống tái sử dụng stale result."""
         now = time.time()
@@ -408,6 +450,43 @@ class SQLitePendingApprovalStore:
             )
             conn.commit()
             return cursor.rowcount > 0
+
+    def transition_chat(
+        self,
+        approval: PendingApproval,
+        status: str,
+        *,
+        worker: str | None = None,
+        result: dict[str, Any] | None = None,
+    ) -> bool:
+        now = time.time()
+        with self._lock, self._connection() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE pending_approvals SET status = ?, execution_result = ?,
+                    processing_owner = ?, processing_started_at = ?
+                WHERE approval_id = ? AND session_id = ? AND turn_id = ?
+                    AND status = ? AND processing_owner IS ?
+                    AND (status != 'PENDING' OR
+                         ((created_at + ?) <= ?) = ?)
+                """,
+                (
+                    status,
+                    json.dumps(result) if result is not None else None,
+                    worker,
+                    now if worker else None,
+                    approval.approval_id,
+                    approval.session_id,
+                    approval.turn_id,
+                    approval.status,
+                    approval.processing_owner,
+                    APPROVAL_TTL_SECONDS,
+                    now,
+                    status == "EXPIRED",
+                ),
+            )
+            conn.commit()
+            return cursor.rowcount == 1
 
     def claim_for_processing(
         self,
@@ -449,6 +528,8 @@ class SQLitePendingApprovalStore:
             if approval.status == "FAILED":
                 return False, approval, "ALREADY_FAILED"
 
+            if approval.turn_id:
+                return False, approval, "IN_PROGRESS"
             if approval.status == "PROCESSING":
                 started_at = approval.processing_started_at or 0
                 if now - started_at > effective_lease:
@@ -580,6 +661,10 @@ class SQLitePendingApprovalStore:
         return PendingApproval(
             approval_id=row["approval_id"],
             session_id=row["session_id"],
+            turn_id=row["turn_id"],
+            source_approval_id=row["source_approval_id"],
+            snapshot=json.loads(row["snapshot"]) if row["snapshot"] else None,
+            estimated_rows=row["estimated_rows"],
             task_id=row["task_id"] if "task_id" in keys else None,
             plan_id=row["plan_id"] if "plan_id" in keys else None,
             question_hash=row["question_hash"] if "question_hash" in keys else None,

@@ -38,6 +38,7 @@ from langchain.agents.middleware import (
     ModelCallLimitMiddleware,
     SummarizationMiddleware,
     ToolCallLimitMiddleware,
+    before_model,
 )
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
@@ -45,6 +46,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 
 # Singleton Persistent Checkpointer lưu trữ trạng thái phiên làm việc bền vững trên đĩa
 _shared_supervisor_checkpointer: BaseCheckpointSaver | None = None
@@ -217,6 +219,25 @@ def get_supervisor_subagents(
 # ==============================================================================
 
 
+@before_model(can_jump_to=["end"])
+async def stop_for_resource_confirmation(
+    state: dict[str, Any], runtime: Runtime[UserContext]
+) -> dict[str, Any] | None:
+    from src.agents.control_pipeline.pending_store import get_pending_store
+
+    context = runtime.context
+    if (
+        isinstance(context, UserContext)
+        and context.turn_id
+        and get_pending_store().chat_pending(context.session_id, context.turn_id)
+    ):
+        return {
+            "jump_to": "end",
+            "messages": [AIMessage(content="Truy vấn cần xác nhận tài nguyên.")],
+        }
+    return None
+
+
 def create_text2sql_supervisor(
     model: str | BaseChatModel | None = None,
     tools: list[Any] | None = None,
@@ -286,6 +307,9 @@ def create_text2sql_supervisor(
             exit_behavior="end",
         ),
     ]
+    # Chat requests use the async Supervisor. Keep the sync graph callable.
+    if isinstance(checkpointer, AsyncSqliteSaver):
+        active_middleware.append(stop_for_resource_confirmation)
 
     # Context Window Guardrail: Tự động tóm tắt tin nhắn cũ khi vượt ngưỡng
     if settings.enable_context_summarization:
@@ -781,6 +805,7 @@ async def arun_supervisor(
     skip_clarification: bool = False,
     clarification_llm: BaseChatModel | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
+    clarification_context: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """Thực thi câu hỏi phân tích qua Deep Agent Supervisor (Bất đồng bộ - Async).
 
@@ -838,6 +863,11 @@ async def arun_supervisor(
                 evaluate_input_preflight,
                 question=question,
                 llm=clarification_llm,
+                **(
+                    {"clarification_context": clarification_context}
+                    if clarification_context
+                    else {}
+                ),
             )
 
         active_tracer.log_artifact("01_preflight_decision.json", preflight.model_dump())
@@ -918,8 +948,17 @@ async def arun_supervisor(
 
     # 2. Invoke Agent bất đồng bộ qua ainvoke
     config = {"configurable": {"thread_id": active_thread_id}}
+    current_message = HumanMessage(content=question, id=uuid.uuid4().hex)
+    input_messages = [current_message]
+    if clarification_context:
+        original, follow_up = clarification_context
+        input_messages = [
+            HumanMessage(content=original),
+            AIMessage(content=follow_up),
+            current_message,
+        ]
     input_state = {
-        "messages": [HumanMessage(content=question)],
+        "messages": input_messages,
         "user_context": active_user_context,
         "session_id": active_session_id,
     }
@@ -978,6 +1017,23 @@ async def arun_supervisor(
                 active_tracer.log_artifact(fname, fcontent)
 
         # Chốt chặn kiểm tra Human-in-the-loop (HITL Approval Gate):
+        current_index = next(
+            (
+                index
+                for index, message in enumerate(messages)
+                if getattr(message, "id", None) == current_message.id
+            ),
+            next(
+                (
+                    index
+                    for index in range(len(messages) - 1, -1, -1)
+                    if isinstance(messages[index], HumanMessage)
+                    and messages[index].content == question
+                ),
+                len(messages),
+            ),
+        )
+        messages = messages[current_index:]
         is_hitl, hitl_reason, hitl_sql, hitl_bytes = check_hitl_pending(messages)
         if is_hitl:
             logger.info(

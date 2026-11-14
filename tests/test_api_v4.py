@@ -50,13 +50,19 @@ async def test_ask_query_security_blocked(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
+            session_id = created.json()["id"]
             payload = {
+                "turn_id": str(uuid.uuid4()),
                 "question": "DROP TABLE customer;",
                 "session_id": session_id,
                 "role": UserRole.ANALYST.value,
             }
             response = await client.post(
-                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+                "/api/v1/query/ask", json=payload, headers=headers
             )
             assert response.status_code == 200
             data = response.json()
@@ -136,12 +142,18 @@ async def test_ask_query_with_response_package(api_headers):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
+            session_id = created.json()["id"]
             payload = {
+                "turn_id": str(uuid.uuid4()),
                 "question": "Phân tích doanh thu năm 1995",
                 "session_id": session_id,
             }
             response = await client.post(
-                "/api/v1/query/ask", json=payload, headers=await api_headers("Analyst")
+                "/api/v1/query/ask", json=payload, headers=headers
             )
             assert response.status_code == 200
             data = response.json()

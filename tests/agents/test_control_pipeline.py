@@ -231,9 +231,14 @@ def test_pipeline_query_timeout(
 
 
 def test_pipeline_hitl_approval_flow(
-    shared_tpch_connector: DuckDBConnector, temp_audit_logger: AuditLogger
+    shared_tpch_connector: DuckDBConnector,
+    temp_audit_logger: AuditLogger,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     """Kiểm tra cơ chế Human-in-the-loop (HITL) qua LangGraph interrupt()."""
+    from src.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "hitl_rows_threshold", 1)
     checkpointer = MemorySaver()
     graph = build_control_pipeline_graph(
         db_connector=shared_tpch_connector,
@@ -277,9 +282,14 @@ def test_pipeline_hitl_approval_flow(
 
 
 def test_pipeline_hitl_rejection_flow(
-    shared_tpch_connector: DuckDBConnector, temp_audit_logger: AuditLogger
+    shared_tpch_connector: DuckDBConnector,
+    temp_audit_logger: AuditLogger,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     """Kiểm tra kịch bản người dùng từ chối (hitl_approved = False) -> BLOCKED_HITL."""
+    from src.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "hitl_rows_threshold", 1)
     checkpointer = MemorySaver()
     graph = build_control_pipeline_graph(
         db_connector=shared_tpch_connector,

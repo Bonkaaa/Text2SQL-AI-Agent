@@ -20,6 +20,7 @@ def assemble_query_response(
     elapsed_ms: float,
     user_context: UserContext | None = None,
     session_token: str | None = None,
+    pending_since: float | None = None,
 ) -> QueryResponse:
     """Lắp ráp kết quả của Deep Agent Supervisor thành schema QueryResponse chuẩn.
 
@@ -183,7 +184,17 @@ def assemble_query_response(
     # 5. Kiểm tra trạng thái tạm dừng chờ duyệt HITL (PendingApprovalStore)
     from src.agents.control_pipeline.pending_store import get_pending_approval
 
-    pending_app = get_pending_approval(session_id)
+    pending_app = (
+        get_pending_approval(session_id)
+        if pending_since is None
+        else (get_pending_approval(session_id, status="PENDING"))
+    )
+    if (
+        pending_app
+        and pending_since is not None
+        and pending_app.created_at < pending_since
+    ):
+        pending_app = None
     requires_hitl = (
         (status_str == "PENDING_APPROVAL")
         or bool(result.get("hitl_required", False))
@@ -197,7 +208,7 @@ def assemble_query_response(
         if not sql:
             sql = pending_app.sql
 
-    if not requires_hitl and messages:
+    if not requires_hitl and messages and pending_since is None:
         for msg in reversed(messages):
             c_text = str(getattr(msg, "content", ""))
             if (

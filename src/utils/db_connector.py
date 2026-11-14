@@ -119,9 +119,13 @@ class DuckDBConnector(BaseWarehouseConnector):
             explain_query = f"EXPLAIN (FORMAT JSON) {sql}"
             res = self._conn.execute(explain_query).fetchall()
 
-            if res and len(res) > 0 and len(res[0]) > 1:
+            if not res or len(res[0]) < 2:
+                raise ValueError("Missing DuckDB EXPLAIN plan")
+            if res:
                 plan_json_str = res[0][1]
                 plan_data = json.loads(plan_json_str)
+                if not isinstance(plan_data, list) or not plan_data:
+                    raise ValueError("Invalid DuckDB EXPLAIN plan")
 
                 # Hàm đệ quy duyệt qua cây kế hoạch tìm các node SCAN
                 def traverse_plan(node: dict[str, Any]) -> None:
@@ -129,17 +133,17 @@ class DuckDBConnector(BaseWarehouseConnector):
                     node_name = node.get("name", "")
                     extra_info = node.get("extra_info", {})
 
-                    if "SCAN" in node_name:
+                    if "SCAN" in node_name and node_name.strip() != "DUMMY_SCAN":
                         table_name = extra_info.get("Table", "unknown_table")
                         projections = extra_info.get("Projections", [])
-                        cardinality_str = extra_info.get("Estimated Cardinality", "0")
+                        cardinality = int(extra_info["Estimated Cardinality"])
+                        if cardinality < 0:
+                            raise ValueError("Negative DuckDB scan cardinality")
 
-                        try:
-                            cardinality = int(cardinality_str)
-                        except (ValueError, TypeError):
-                            cardinality = 1000
-
-                        num_cols = len(projections) if projections else 5
+                        num_cols = (
+                            len(projections) if isinstance(projections, list) else 1
+                        )
+                        num_cols = num_cols or 5
                         # Dung lượng quét ước tính = số dòng x số cột thực tế được scan x kích thước ô trung bình
                         bytes_for_scan = (
                             cardinality * num_cols * AVG_BYTES_PER_COLUMN_CELL
@@ -157,7 +161,7 @@ class DuckDBConnector(BaseWarehouseConnector):
                 for root_node in plan_data:
                     traverse_plan(root_node)
 
-        except duckdb.Error as exc:
+        except (duckdb.Error, ValueError, TypeError, KeyError, AttributeError) as exc:
             # Phân biệt lỗi cú pháp/schema (Binder/Catalog/Parser Error) với lỗi ước lượng chi phí
             err_str = str(exc)
             exc_type = type(exc).__name__

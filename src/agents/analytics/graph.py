@@ -28,9 +28,14 @@ from src.agents.analytics.nodes import (
 )
 from src.models.rbac import UserContext, UserRole
 from src.models.state import AnalyticsState
-from src.utils.session_context import get_current_session_id, save_session_analytics
+from src.utils.session_context import (
+    current_chat_user,
+    get_current_session_id,
+    save_session_analytics,
+)
 
 logger = logging.getLogger(__name__)
+_active_chat_analytics: set[tuple[str, str]] = set()
 
 
 def should_continue(state: AnalyticsState) -> Literal["executor", "presentation"]:
@@ -192,8 +197,19 @@ def route_after_router(state: AnalyticsState) -> Literal["executor", "planner"]:
     return "planner"
 
 
-def route_after_executor(state: AnalyticsState) -> Literal["evidence", "presentation"]:
+def route_after_executor(
+    state: AnalyticsState,
+) -> Literal["evidence", "presentation", "pending"]:
     """Điều hướng sau Executor Node: DIRECT nhảy thẳng presentation; MULTI_STEP qua evidence."""
+    if (
+        any(
+            artifact.status == "BLOCKED_HITL" and artifact.approval_id
+            for artifact in state.get("artifacts", [])
+        )
+        and (context := state.get("user_context"))
+        and context.turn_id
+    ):
+        return "pending"
     if state.get("analysis_mode") == "DIRECT":
         return "presentation"
     return "evidence"
@@ -220,7 +236,11 @@ def build_analytics_graph(
     workflow.add_node("presentation", presentation_node)
 
     # 2. Khai báo các cạnh chuyển trạng thái có điều kiện (Fast-Path DIRECT vs MULTI_STEP)
-    workflow.add_edge(START, "router")
+    workflow.add_conditional_edges(
+        START,
+        lambda state: "executor" if state.get("plan") else "router",
+        {"executor": "executor", "router": "router"},
+    )
     workflow.add_conditional_edges(
         "router",
         route_after_router,
@@ -236,6 +256,7 @@ def build_analytics_graph(
         {
             "presentation": "presentation",
             "evidence": "evidence",
+            "pending": END,
         },
     )
 
@@ -280,7 +301,7 @@ def create_analytics_subagent_runnable(
         if not question:
             question = state.get("description", "")
 
-        user_context = state.get("user_context")
+        user_context = current_chat_user.get() or state.get("user_context")
         session_id = (
             state.get("session_id") or get_current_session_id() or "default_session"
         )
@@ -292,6 +313,22 @@ def create_analytics_subagent_runnable(
                 role=UserRole.ANALYST,
             )
 
+        chat_key = None
+        if user_context.turn_id:
+            from src.agents.control_pipeline.pending_store import get_pending_store
+
+            chat_key = (session_id, user_context.turn_id)
+            if chat_key in _active_chat_analytics or get_pending_store().chat_pending(
+                *chat_key
+            ):
+                return {
+                    **state,
+                    "messages": [
+                        AIMessage(content="Truy vấn đang chờ xác nhận tài nguyên.")
+                    ],
+                }
+            _active_chat_analytics.add(chat_key)
+
         input_data = {
             "question": question or "",
             "user_context": user_context,
@@ -299,7 +336,11 @@ def create_analytics_subagent_runnable(
             "artifacts": [],
         }
 
-        output = await active_graph.ainvoke(input_data)
+        try:
+            output = await active_graph.ainvoke(input_data)
+        finally:
+            if chat_key:
+                _active_chat_analytics.discard(chat_key)
 
         # 2. Trích xuất primary SQL và data cho backward compatibility & ground truth
         artifacts = output.get("artifacts", []) or []
@@ -327,21 +368,31 @@ def create_analytics_subagent_runnable(
 
         detailed = getattr(response_package, "detailed_insight", None)
         if detailed and isinstance(detailed, list):
-            summary_parts.append("Chi tiết phân tích:\n" + "\n".join(f"- {item}" for item in detailed))
+            summary_parts.append(
+                "Chi tiết phân tích:\n" + "\n".join(f"- {item}" for item in detailed)
+            )
 
         # ponytail: nạp bảng Markdown dữ liệu thật (tối đa 10 dòng) để triệt tiêu ảo giác Supervisor
         if primary_data and isinstance(primary_data, list) and primary_columns:
             cols = [str(c) for c in primary_columns]
-            table_lines = ["\nDữ liệu thực tế từ database:", "| " + " | ".join(cols) + " |", "| " + " | ".join(["---"] * len(cols)) + " |"]
+            table_lines = [
+                "\nDữ liệu thực tế từ database:",
+                "| " + " | ".join(cols) + " |",
+                "| " + " | ".join(["---"] * len(cols)) + " |",
+            ]
             for row in primary_data[:10]:
                 formatted_cells: list[str] = []
                 for c in cols:
-                    raw_val = row.get(c, "") if isinstance(row, dict) else getattr(row, c, "")
+                    raw_val = (
+                        row.get(c, "") if isinstance(row, dict) else getattr(row, c, "")
+                    )
                     if raw_val is None:
                         formatted_cells.append("-")
                     else:
                         val_str = str(raw_val).strip()
-                        formatted_cells.append(val_str.replace("|", "/") if "|" in val_str else val_str)
+                        formatted_cells.append(
+                            val_str.replace("|", "/") if "|" in val_str else val_str
+                        )
                 table_lines.append("| " + " | ".join(formatted_cells) + " |")
             if len(primary_data) > 10:
                 table_lines.append(f"... (và còn {len(primary_data) - 10} dòng nữa)")

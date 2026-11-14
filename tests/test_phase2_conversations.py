@@ -7,7 +7,11 @@ Bao gồm:
 4. Kiểm tra Hook tự động lưu câu hỏi và câu trả lời vào bảng Messages sau khi gọi /api/v1/query/ask.
 """
 
+import asyncio
+import json
 import sqlite3
+import subprocess
+import sys
 import uuid
 from unittest.mock import AsyncMock
 
@@ -177,7 +181,9 @@ async def test_auto_record_query_to_conversation(
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         headers = await api_headers("Analyst")
-        session_id = f"sess_test_{uuid.uuid4().hex[:8]}"
+        session_id = (
+            await client.post("/api/v1/conversations", headers=headers, json={})
+        ).json()["id"]
 
         # Gửi câu hỏi qua /ask
         question_text = "Câu hỏi test tự động lưu lịch sử hội thoại"
@@ -185,6 +191,7 @@ async def test_auto_record_query_to_conversation(
             "/api/v1/query/ask",
             json={
                 "question": question_text,
+                "turn_id": str(uuid.uuid4()),
                 "session_id": session_id,
             },
             headers=headers,
@@ -211,3 +218,275 @@ async def test_auto_record_query_to_conversation(
         assert asst_msg["sender"] == "assistant"
         assert asst_msg["metadata_json"] is not None
         assert "status" in asst_msg["metadata_json"]
+
+
+@pytest.mark.asyncio
+async def test_turn_admission_delete_and_retry(
+    api_headers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def supervisor(question: str, **_: object) -> dict:
+        if question == "Đợi A":
+            entered.set()
+            await release.wait()
+        return {"status": "COMPLETED", "final_answer": question}
+
+    agent = AsyncMock(side_effect=supervisor)
+    monkeypatch.setattr("src.api.routes.query.arun_supervisor", agent)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        headers = await api_headers("Analyst")
+        create = "/api/v1/conversations"
+        session_a = (await client.post(create, headers=headers, json={})).json()["id"]
+        session_b = (await client.post(create, headers=headers, json={})).json()["id"]
+        payload_a = {
+            "session_id": session_a,
+            "turn_id": str(uuid.uuid4()),
+            "question": "Đợi A",
+        }
+        payload_b = {
+            "session_id": session_b,
+            "turn_id": str(uuid.uuid4()),
+            "question": "Trả B",
+        }
+        path_a = f"{create}/{session_a}"
+        ask = "/api/v1/query/ask"
+        task = asyncio.create_task(client.post(ask, headers=headers, json=payload_a))
+        try:
+            await asyncio.wait_for(entered.wait(), 5)
+            detail = await client.get(path_a, headers=headers)
+            assert detail.json()["active_turn_id"] == payload_a["turn_id"]
+            assert detail.json()["messages"][-1]["status"] == "RUNNING"
+            for turn_id in (payload_a["turn_id"], str(uuid.uuid4())):
+                busy = await client.post(
+                    ask, headers=headers, json={**payload_a, "turn_id": turn_id}
+                )
+                assert busy.status_code == 409
+            assert (await client.delete(path_a, headers=headers)).status_code == 409
+            answer_b = await client.post(ask, headers=headers, json=payload_b)
+            assert answer_b.json()["final_answer"] == "Trả B"
+        finally:
+            release.set()
+            answer_a = await task
+        assert answer_a.json()["final_answer"] == "Đợi A"
+        assert (
+            await client.post(ask, headers=headers, json=payload_a)
+        ).json() == answer_a.json()
+        conflict = await client.post(
+            ask, headers=headers, json={**payload_a, "question": "Câu khác"}
+        )
+        assert conflict.json()["detail"]["code"] == "TURN_ID_CONFLICT"
+        assert (await client.delete(path_a, headers=headers)).status_code == 200
+        assert (
+            await client.post(ask, headers=headers, json=payload_a)
+        ).status_code == 404
+        assert agent.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_recover_running_turn_and_continue_clarification(
+    api_headers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.config import get_settings
+    from src.database.models import Message
+    from src.database.session import get_session_factory
+
+    agent = AsyncMock(
+        side_effect=[
+            {"status": "CLARIFICATION_REQUIRED", "clarification_question": "Năm nào?"},
+            {"status": "COMPLETED", "final_answer": "Doanh thu 1995"},
+        ]
+    )
+    monkeypatch.setattr("src.api.routes.query.arun_supervisor", agent)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        headers = await api_headers("Analyst")
+        created = await client.post("/api/v1/conversations", headers=headers, json={})
+        session_id = created.json()["id"]
+        stale = str(uuid.uuid4())
+        async with get_session_factory()() as db:
+            db.add_all(
+                [
+                    Message(
+                        conversation_id=session_id,
+                        sender="user",
+                        turn_id=stale,
+                        content="Câu cũ",
+                    ),
+                    Message(
+                        conversation_id=session_id,
+                        sender="assistant",
+                        turn_id=stale,
+                        content="",
+                        status="RUNNING",
+                        metadata_json={"question": "Câu cũ"},
+                    ),
+                ]
+            )
+            await db.commit()
+        path = f"/api/v1/conversations/{session_id}"
+        restarted = await asyncio.to_thread(
+            subprocess.run,
+            [
+                sys.executable,
+                "-B",
+                "-c",
+                """
+import asyncio
+import json
+import sys
+from httpx import ASGITransport, AsyncClient
+from src.api.main import app
+from src.config import get_settings
+
+async def recover():
+    db_url, path, headers = json.load(sys.stdin)
+    get_settings().database_url = db_url
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get(path, headers=headers)
+        response.raise_for_status()
+        print(response.json()["messages"][-1]["status"])
+
+asyncio.run(recover())
+""",
+            ],
+            input=json.dumps([get_settings().database_url, path, headers]),
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        assert restarted.stdout.strip() == "ERROR"
+        detail = (await client.get(path, headers=headers)).json()
+        assert detail["active_turn_id"] is None
+        assert detail["messages"][-1]["status"] == "ERROR"
+        ask = "/api/v1/query/ask"
+        for question, expected in [
+            ("Doanh thu?", "CLARIFICATION_REQUIRED"),
+            ("1995", "COMPLETED"),
+        ]:
+            response = await client.post(
+                ask,
+                headers=headers,
+                json={
+                    "session_id": session_id,
+                    "turn_id": str(uuid.uuid4()),
+                    "question": question,
+                },
+            )
+            assert response.json()["status"] == expected
+        assert agent.await_args.kwargs["clarification_context"] == (
+            "Doanh thu?",
+            "Năm nào?",
+        )
+
+
+def test_conversation_schema_upgrade_is_repeatable() -> None:
+    from sqlalchemy import create_engine, inspect
+
+    from src.database.session import upgrade_conversation_schema
+
+    with create_engine("sqlite://").begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE conversations (id TEXT PRIMARY KEY, title TEXT)"
+        )
+        conn.exec_driver_sql(
+            "CREATE TABLE messages (id TEXT PRIMARY KEY, conversation_id TEXT, sender TEXT)"
+        )
+        conn.exec_driver_sql("INSERT INTO conversations VALUES ('old', 'Tên cũ')")
+        conn.exec_driver_sql(
+            "INSERT INTO messages VALUES ('old_message', 'old', 'user')"
+        )
+        for _ in range(2):
+            upgrade_conversation_schema(conn)
+        assert conn.exec_driver_sql(
+            "SELECT title, title_is_manual FROM conversations"
+        ).one() == ("Tên cũ", None)
+        assert conn.exec_driver_sql("SELECT id, turn_id FROM messages").one() == (
+            "old_message",
+            None,
+        )
+        assert inspect(conn).get_indexes("messages")[0]["unique"]
+
+
+@pytest.mark.asyncio
+async def test_failed_result_commit_is_visible_and_never_reexecutes(
+    api_headers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from src.database.models import Message
+
+    agent = AsyncMock(return_value={"status": "COMPLETED", "final_answer": "Đã chạy"})
+    monkeypatch.setattr("src.api.routes.query.arun_supervisor", agent)
+    commit = AsyncSession.commit
+
+    async def fail_result(db: AsyncSession) -> None:
+        if any(
+            isinstance(row, Message) and row.status == "COMPLETED" for row in db.dirty
+        ):
+            raise OperationalError(
+                "commit", {}, RuntimeError("simulated database outage")
+            )
+        await commit(db)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        headers = await api_headers("Analyst")
+        created = await client.post("/api/v1/conversations", headers=headers, json={})
+        payload = {
+            "session_id": created.json()["id"],
+            "turn_id": str(uuid.uuid4()),
+            "question": "Đếm số vùng",
+        }
+        monkeypatch.setattr(AsyncSession, "commit", fail_result)
+        url = "/api/v1/query/ask"
+        result = await client.post(url, headers=headers, json=payload)
+        assert result.status_code == 503
+        assert result.json()["detail"]["turn_id"] == payload["turn_id"]
+        monkeypatch.setattr(AsyncSession, "commit", commit)
+        retry = await client.post(url, headers=headers, json=payload)
+        assert retry.json()["status"] == "ERROR"
+        agent.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_conversation_pagination_stays_scoped(api_headers) -> None:
+    from src.database.models import Conversation
+    from src.database.session import get_session_factory
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        headers = await api_headers("Analyst")
+        other = await api_headers("Analyst")
+        url = "/api/v1/conversations"
+        created = await client.post(
+            url, headers=headers, json={"title": "Tên thủ công"}
+        )
+        private = await client.post(url, headers=other, json={})
+        async with get_session_factory()() as db:
+            first = await db.get(Conversation, created.json()["id"])
+            db.add_all(
+                [
+                    Conversation(user_id=first.user_id, title=f"Hội thoại {i}")
+                    for i in range(50)
+                ]
+            )
+            await db.commit()
+        page_one = (await client.get(url, headers=headers)).json()
+        page_two = (
+            await client.get(url, params={"offset": 50}, headers=headers)
+        ).json()
+        ids = {item["id"] for item in page_one + page_two}
+        assert (len(page_one), len(page_two), len(ids)) == (50, 1, 51)
+        assert private.json()["id"] not in ids
+        assert (
+            await client.get(url, params={"limit": 101}, headers=headers)
+        ).status_code == 422

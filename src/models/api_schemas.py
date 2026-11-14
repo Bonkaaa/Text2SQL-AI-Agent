@@ -8,8 +8,9 @@ Bao gồm các cấu trúc dữ liệu Request / Response cho:
 """
 
 from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from src.models.artifacts import ArtifactBundle, QueryArtifact
 
@@ -27,11 +28,16 @@ class AskQueryRequest(BaseModel):
         description="Câu hỏi ngôn ngữ tự nhiên về dữ liệu kinh doanh / TPC-H",
         examples=["Top 5 khách hàng có tổng chi tiêu cao nhất năm 1995"],
     )
-    session_id: str | None = Field(
-        default=None,
-        description="Mã định danh phiên làm việc (nếu để trống hệ thống sẽ tự sinh)",
-        examples=["sess_analytics_001"],
-    )
+    session_id: str = Field(min_length=1, max_length=64)
+    turn_id: UUID
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, question: str) -> str:
+        if not question.strip():
+            raise ValueError("Câu hỏi không được để trống.")
+        return question.strip()
+
     user_id: str | None = Field(default=None, deprecated=True)
     role: str | None = Field(default=None, deprecated=True)
 
@@ -40,6 +46,18 @@ class AskQueryRequest(BaseModel):
         description="Mã bí mật xác thực quyền sở hữu phiên làm việc (Session Secret Token)",
         examples=["k9e3_abc123..."],
     )
+
+
+class ApprovalPreview(BaseModel):
+    approval_id: str
+    session_id: str
+    turn_id: UUID
+    task_id: str
+    reason: str | None = None
+    sql_preview: str
+    estimated_bytes: int | None = None
+    estimated_rows: int | None = None
+    expires_at: str
 
 
 class QueryResponse(BaseModel):
@@ -54,6 +72,10 @@ class QueryResponse(BaseModel):
     """
 
     session_id: str = Field(description="Mã phiên làm việc")
+    turn_id: UUID | None = None
+    approval_id: str | None = None
+    approval: ApprovalPreview | None = None
+    is_partial: bool = False
     status: Literal[
         "COMPLETED",
         "PARTIAL",
@@ -61,6 +83,9 @@ class QueryResponse(BaseModel):
         "CLARIFICATION_REQUIRED",
         "SECURITY_BLOCKED",
         "PENDING_APPROVAL",
+        "PROCESSING_APPROVAL",
+        "CANCELLED",
+        "EXPIRED",
         "ERROR",
     ] = Field(description="Trạng thái kết quả xử lý")
     question: str = Field(description="Câu hỏi gốc của người dùng")
@@ -198,13 +223,14 @@ class ApprovalRequest(BaseModel):
         ...,
         description="Mã phiên đang tạm dừng tại chốt chặn interrupt()",
     )
+    turn_id: UUID
     task_id: str | None = Field(
         default=None,
         description="Mã nhiệm vụ phân tích cụ thể (tùy chọn)",
     )
-    approval_id: str | None = Field(
-        default=None,
-        description="Mã phê duyệt duy nhất (tùy chọn)",
+    approval_id: str = Field(
+        min_length=1,
+        description="Mã phê duyệt duy nhất",
     )
     session_token: str | None = Field(
         default=None,
@@ -224,6 +250,9 @@ class ApprovalResponse(BaseModel):
     """Schema phản hồi kết quả sau khi gửi quyết định duyệt."""
 
     session_id: str = Field(description="Mã phiên làm việc")
+    turn_id: UUID | None = None
+    task_id: str | None = None
+    turn: QueryResponse | None = None
     approval_id: str | None = Field(default=None, description="Mã phê duyệt duy nhất")
     approved: bool = Field(description="Quyết định đã được tiếp nhận")
     status: str = Field(description="Trạng thái thực thi sau phê duyệt")

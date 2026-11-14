@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import bcrypt
-from sqlalchemy import select
+from sqlalchemy import Connection, inspect, select
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -158,11 +158,26 @@ async def seed_default_personas(session: AsyncSession) -> None:
     )
 
 
+def upgrade_conversation_schema(conn: Connection) -> None:
+    """Add the Phase 2 columns to databases created before this release."""
+    for table, column, data_type in (
+        ("messages", "turn_id", "VARCHAR(36)"),
+        ("conversations", "title_is_manual", "BOOLEAN"),
+    ):
+        if column not in {entry["name"] for entry in inspect(conn).get_columns(table)}:
+            conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {data_type}")
+    conn.exec_driver_sql(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_messages_conversation_turn_sender "
+        "ON messages (conversation_id, turn_id, sender)"
+    )
+
+
 async def init_db() -> None:
     """Tự động tạo bảng và nạp dữ liệu mẫu khi ứng dụng khởi động."""
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(upgrade_conversation_schema)
     logger.info("Đã đồng bộ hóa bảng Application Database thành công.")
 
     if get_settings().demo_auth_enabled:

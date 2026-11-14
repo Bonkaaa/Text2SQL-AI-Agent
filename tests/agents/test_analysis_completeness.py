@@ -296,9 +296,6 @@ async def test_partial_survives_api_and_persisted_history(
         async_sessionmaker(engine, expire_on_commit=False),
     )
     monkeypatch.setattr(
-        "src.api.routes.query.verify_session_ownership", lambda **kw: "test-token"
-    )
-    monkeypatch.setattr(
         "src.agents.control_pipeline.pending_store.get_pending_approval",
         lambda *a, **kw: None,
     )
@@ -333,13 +330,21 @@ async def test_partial_survives_api_and_persisted_history(
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:
+            from uuid import uuid4
+
+            created = await client.post("/api/v1/conversations", json={})
+            session_id = created.json()["id"]
             response = await client.post(
                 "/api/v1/query/ask",
-                json={"question": "Revenue", "session_id": context.session_id},
+                json={
+                    "question": "Revenue",
+                    "session_id": session_id,
+                    "turn_id": str(uuid4()),
+                },
             )
             assert response.status_code == 200
             assert response.json()["status"] == "PARTIAL"
-            history = await client.get(f"/api/v1/conversations/{context.session_id}")
+            history = await client.get(f"/api/v1/conversations/{session_id}")
             assert history.status_code == 200
             saved = history.json()["messages"][-1]
             assert saved["status"] == saved["metadata_json"]["status"] == "PARTIAL"
