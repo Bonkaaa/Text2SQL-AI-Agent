@@ -3,9 +3,12 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import { Search, HelpCircle, Bell } from "lucide-react";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 
-export function AppHeader() {
+export function AppHeader({ chat = false, leading }: { chat?: boolean; leading?: React.ReactNode } = {}) {
+  const { logout } = useAuth();
   const pathname = usePathname();
   const { t } = useLanguage();
 
@@ -30,6 +33,12 @@ export function AppHeader() {
 
   const currentTitle = getPageTitle(pathname);
 
+  if (chat) return (
+    <header className="flex min-h-14 items-center gap-2 border-b border-line bg-surface px-4">
+      {leading}<strong className="mr-auto">QueryPilot</strong><LanguageSwitcher />
+      <button type="button" onClick={logout} className="px-2 py-2 text-sm">{t("workspace.signOut")}</button>
+    </header>
+  );
   return (
     <header className="h-16 px-4 md:px-8 bg-surface/90 backdrop-blur-sm border-b border-line flex items-center justify-between gap-4 sticky top-0 z-10 shrink-0">
       {/* Breadcrumb */}

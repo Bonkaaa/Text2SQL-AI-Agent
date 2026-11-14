@@ -3,15 +3,21 @@ import { Send, Database, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface QueryComposerProps {
-  onSubmit: (question: string) => void;
+  onSubmit: (question: string) => void | Promise<boolean>;
   isLoading: boolean;
+  disabled?: boolean;
   placeholder?: string;
+  draft?: string;
+  onDraftChange?: (value: string) => void;
 }
 
 export function QueryComposer({
   onSubmit,
   isLoading,
+  disabled = false,
   placeholder,
+  draft,
+  onDraftChange,
 }: QueryComposerProps) {
   const { t } = useLanguage();
   const effectivePlaceholder =
@@ -20,25 +26,36 @@ export function QueryComposer({
       "workspace.composerPlaceholder",
       "Ask a question about your data (e.g., Top 5 customers by revenue in ASIA in 1995?)..."
     );
-  const [input, setInput] = useState("");
+  const [localInput, setInput] = useState("");
+  const input = draft ?? localInput;
+  const latestDraft = useRef(input);
+  latestDraft.current = input;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const submitting = useRef(false);
+  const submit = async () => {
+    if (!input.trim() || isLoading || disabled || submitting.current) return;
+    submitting.current = true;
+    try {
+      const draft = input;
+      if (await onSubmit(draft.trim()) !== false) {
+        if (onDraftChange && latestDraft.current === draft) onDraftChange("");
+        else if (!onDraftChange) setInput((current) => current === draft ? "" : current);
+      }
+    } finally {
+      submitting.current = false;
+    }
+  };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      if (input.trim() && !isLoading) {
-        onSubmit(input.trim());
-        setInput("");
-      }
+      void submit();
     }
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (input.trim() && !isLoading) {
-      onSubmit(input.trim());
-      setInput("");
-    }
+    void submit();
   };
 
   return (
@@ -50,12 +67,12 @@ export function QueryComposer({
         <textarea
           ref={textareaRef}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => (onDraftChange || setInput)(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isLoading}
           rows={2}
           placeholder={effectivePlaceholder}
-          aria-label="Ask a question about your data"
+          aria-label={t("workspace.inputLabel")}
           className="w-full bg-transparent border-0 outline-none resize-none text-xs text-foreground placeholder:text-faint leading-relaxed disabled:opacity-50"
         />
 
@@ -63,7 +80,7 @@ export function QueryComposer({
           <div className="flex items-center gap-2 text-[10px] text-muted">
             <span className="inline-flex items-center gap-1 font-semibold">
               <Database className="w-3 h-3 text-primary" />
-              TPC-H Analytics · DuckDB
+              TPC-H
             </span>
             <span>·</span>
             <span className="text-faint">{t("workspace.enterToSend")}</span>
@@ -71,8 +88,8 @@ export function QueryComposer({
 
           <button
             type="submit"
-            disabled={!input.trim() || isLoading}
-            aria-label="Send query"
+            disabled={!input.trim() || isLoading || disabled}
+            aria-label={t("workspace.sendLabel")}
             className="w-7 h-7 rounded-lg bg-primary hover:bg-primary-strong text-white grid place-items-center transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isLoading ? (
