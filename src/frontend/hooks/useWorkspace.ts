@@ -1,370 +1,342 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { QueryResponse } from "@/types/api";
+import { ApprovalPreview, QueryResponse } from "@/types/api";
 import {
-  askQuery,
-  approveQuery,
-  fetchConversations,
-  createConversation as apiCreateConversation,
-  fetchConversationDetail,
-  updateConversationTitle as apiUpdateConversationTitle,
-  deleteConversation as apiDeleteConversation,
-  ConversationItem,
+  ApiError, askQuery, approveQuery, fetchConversations,
+  createConversation as apiCreateConversation, fetchConversationDetail,
+  updateConversationTitle, deleteConversation as apiDeleteConversation,
+  ConversationItem, ConversationDetail,
 } from "@/lib/api-client";
 
 export interface WorkspaceMessage {
   id: string;
+  turnId?: string;
   role: "user" | "assistant";
   content: string;
   timestamp: string;
-  status?: QueryResponse["status"]; // same contract for live and saved messages
+  status?: QueryResponse["status"];
   queryResponse?: QueryResponse;
   isLoading?: boolean;
 }
 
 export type ResultTabType = "answer" | "table" | "chart" | "sql" | "trace";
 
-export function useWorkspace() {
-  const [messages, setMessages] = useState<WorkspaceMessage[]>([]);
-  const [activeTab, setActiveTab] = useState<ResultTabType>("chart");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isApproving, setIsApproving] = useState(false);
-  const [currentResponse, setCurrentResponse] = useState<QueryResponse | null>(null);
-  const [sessionId, setSessionId] = useState<string>(() => `sess_${Math.random().toString(36).substring(2, 10)}`);
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+const pageSize = 50;
+const isWaiting = (status: QueryResponse["status"]) =>
+  status === "PENDING_APPROVAL" || status === "PROCESSING_APPROVAL";
+const responseContent = (response: QueryResponse) =>
+  response.final_answer || response.clarification_question || response.refusal_reason || response.error || "";
 
-  // Quản lý danh sách cuộc trò chuyện và trạng thái Chat Drawer
+const timestamp = (date = new Date()) => date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const errorMessage = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
+
+export function useWorkspace() {
+  type Chat = {
+    messages: WorkspaceMessage[];
+    activeTurn: boolean;
+    loading: boolean;
+    sending: boolean;
+    approving: boolean;
+    error: unknown;
+  };
+  const empty: Chat = { messages: [], activeTurn: false, loading: false, sending: false, approving: false, error: null };
+  const [chats, setChats] = useState<Record<string, Chat>>({});
+  const retiredApprovals = useRef(new Map<string, Set<string>>());
+  const deleted = useRef(new Set<string>());
+  const reads = useRef(new Map<string, number>());
+  const revisions = useRef(new Map<string, number>());
+  const update = (id: string, change: (chat: Chat) => Chat) =>
+    setChats((previous) => deleted.current.has(id) ? previous : {
+      ...previous, [id]: change(previous[id] || empty),
+    });
+  const advance = (id: string) => revisions.current.set(id, (revisions.current.get(id) || 0) + 1);
+  const approvalId = (response?: QueryResponse) => response?.approval?.approval_id || response?.approval_id;
+  const staleApproval = (id: string, existing: WorkspaceMessage, incoming: WorkspaceMessage) => {
+    if (incoming.isLoading) return Boolean(existing.status && !existing.isLoading);
+    if (!incoming.status || !isWaiting(incoming.status)) return false;
+    const previousId = approvalId(existing.queryResponse);
+    const nextId = approvalId(incoming.queryResponse);
+    return Boolean((existing.status && !isWaiting(existing.status) && !existing.isLoading)
+      || (nextId && retiredApprovals.current.get(id)?.has(nextId))
+      || (existing.status === "PROCESSING_APPROVAL" && incoming.status === "PENDING_APPROVAL" && previousId === nextId));
+  };
+  const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
+  const selected = useRef<string | null>(null);
+  const view = useRef(0);
+  const listVersion = useRef(0);
+  const failedOffset = useRef(0);
+  const pageOffset = useRef(0);
+  const [creating, setCreating] = useState(false);
+  const createRequest = useRef<Promise<ConversationItem> | null>(null);
+  const deciding = useRef(new Set<string>());
+  const sending = useRef(new Set<string>());
+  const retries = useRef(new Map<string, { question: string; turnId: string }>());
 
-  const sessionIdRef = useRef(sessionId);
-  sessionIdRef.current = sessionId;
-  const sessionTokenRef = useRef(sessionToken);
-  sessionTokenRef.current = sessionToken;
-
-  const refreshConversations = useCallback(async () => {
+  const refreshConversations = useCallback(async (offset = 0) => {
+    const version = ++listVersion.current;
+    setListError(null);
+    setListLoading(true);
     try {
-      const promise = fetchConversations();
-      if (promise && typeof promise.then === "function") {
-        const items = await promise;
-        if (Array.isArray(items)) {
-          setConversations(items);
-        }
+      const items = await fetchConversations(pageSize, offset);
+      if (version !== listVersion.current) return;
+      setConversations((previous) => offset
+        ? Array.from(new Map([...previous, ...items].map((item) => [item.id, item])).values())
+        : items);
+      pageOffset.current = offset + items.length;
+      setHasMore(items.length === pageSize);
+    } catch (err) {
+      if (version === listVersion.current) {
+        failedOffset.current = offset;
+        setListError(errorMessage(err, "Không thể tải danh sách hội thoại."));
       }
-    } catch {
-      // Fail-safe nếu backend chưa sẵn sàng hoặc offline
+    } finally {
+      if (version === listVersion.current) setListLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    refreshConversations();
-  }, [refreshConversations]);
+  useEffect(() => { void refreshConversations(); }, [refreshConversations]);
 
-  const loadConversation = useCallback(async (conversationId: string) => {
-    setIsLoading(true);
-    setError(null);
+  const readConversation = async (id: string) => {
+    const request = (reads.current.get(id) || 0) + 1;
+    const revision = revisions.current.get(id);
+    reads.current.set(id, request);
+    update(id, (chat) => ({ ...chat, loading: true, error: null }));
     try {
-      const detail = await fetchConversationDetail(conversationId);
-      setActiveConversationId(conversationId);
-      setSessionId(conversationId);
-
-      // Hydrate danh sách tin nhắn
-      const hydratedMessages: WorkspaceMessage[] = (detail.messages || []).map((msg) => {
-        const timeStr = msg.created_at
-          ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          : "";
+      const detail: ConversationDetail = await fetchConversationDetail(id);
+      if (reads.current.get(id) !== request || revisions.current.get(id) !== revision) return;
+      const restored = (detail.messages || []).map((message): WorkspaceMessage => ({
+        id: message.turn_id ? (message.sender === "user" ? message.turn_id : `assistant-${message.turn_id}`) : message.id,
+        turnId: message.turn_id || undefined,
+        role: message.sender,
+        content: message.content,
+        timestamp: message.created_at ? timestamp(new Date(message.created_at)) : "",
+        status: message.status as WorkspaceMessage["status"],
+        queryResponse: message.metadata_json || undefined,
+        isLoading: message.status === "RUNNING",
+      }));
+      update(id, (chat) => {
+        const messages = restored.map((incoming) => {
+          const existing = chat.messages.find((message) => message.id === incoming.id);
+          return existing && staleApproval(id, existing, incoming) ? existing : incoming;
+        });
+        const active = messages.find((message) => message.role === "assistant" && message.turnId === detail.active_turn_id);
         return {
-          id: msg.id,
-          role: msg.sender as "user" | "assistant",
-          content: msg.content,
-          timestamp: timeStr,
-          status: msg.status as any,
-          queryResponse: msg.metadata_json as QueryResponse | undefined,
+          ...chat,
+          activeTurn: Boolean(detail.active_turn_id && (!active?.status || active.isLoading || isWaiting(active.status)))
+            || messages.some((message, index) => message !== restored[index] && message.status && isWaiting(message.status)),
+          messages: chat.sending
+            ? [...messages, ...chat.messages.filter((message) =>
+                chat.messages.some((entry) => entry.turnId === message.turnId && entry.isLoading)
+                && !messages.some((entry) => entry.id === message.id))]
+            : messages,
         };
       });
-      setMessages(hydratedMessages);
-
-      // Hydrate currentResponse từ tin nhắn gần nhất của Assistant
-      const lastAsst = [...hydratedMessages].reverse().find((m) => m.role === "assistant" && m.queryResponse);
-      if (lastAsst?.queryResponse) {
-        setCurrentResponse(lastAsst.queryResponse);
-        const hasChart =
-          lastAsst.queryResponse.recharts_config ||
-          lastAsst.queryResponse.response_package?.artifacts?.some((a) => a.type === "chart");
-        const hasTable =
-          (lastAsst.queryResponse.data && lastAsst.queryResponse.data.length > 0) ||
-          lastAsst.queryResponse.response_package?.artifacts?.some((a) => a.type === "table");
-        if (hasChart) {
-          setActiveTab("chart");
-        } else if (hasTable) {
-          setActiveTab("table");
-        } else {
-          setActiveTab("answer");
-        }
-      } else {
-        setCurrentResponse(null);
+    } catch (err) {
+      if (reads.current.get(id) === request && revisions.current.get(id) === revision) {
+        update(id, (chat) => ({ ...chat, error: err }));
       }
-    } catch (err: any) {
-      setError(err.message || "Không thể tải cuộc trò chuyện.");
     } finally {
-      setIsLoading(false);
+      if (reads.current.get(id) === request) update(id, (chat) => ({ ...chat, loading: false }));
     }
-  }, []);
+  };
 
-  const createConversation = useCallback(async (title?: string) => {
-    try {
-      const newConv = await apiCreateConversation(title || "Cuộc trò chuyện mới");
-      await refreshConversations();
-      setActiveConversationId(newConv.id);
-      setSessionId(newConv.id);
-      setMessages([]);
-      setCurrentResponse(null);
-      setError(null);
-      setActiveTab("chart");
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi tạo cuộc trò chuyện mới.");
+  const select = (id: string | null) => {
+    const version = ++view.current;
+    selected.current = id;
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set("conversation", id);
+      url.searchParams.delete("q");
     }
-  }, [refreshConversations]);
-
-  const renameConversation = useCallback(async (id: string, newTitle: string) => {
-    try {
-      await apiUpdateConversationTitle(id, newTitle);
-      await refreshConversations();
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi đổi tên cuộc trò chuyện.");
-    }
-  }, [refreshConversations]);
-
-  const deleteConversation = useCallback(async (id: string) => {
-    try {
-      await apiDeleteConversation(id);
-      await refreshConversations();
-      if (activeConversationId === id) {
-        setActiveConversationId(null);
-        setMessages([]);
-        setCurrentResponse(null);
-        setSessionId(`sess_${Math.random().toString(36).substring(2, 10)}`);
-      }
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi xóa cuộc trò chuyện.");
-    }
-  }, [activeConversationId, refreshConversations]);
-
-  const toggleDrawer = useCallback(() => {
-    setIsDrawerOpen((prev) => !prev);
-  }, []);
-
-  const submitQuery = useCallback(async (question: string) => {
-    if (!question.trim()) return;
-
-    const userMsgId = `msg_user_${Date.now()}`;
-    const asstMsgId = `msg_asst_${Date.now()}`;
-    const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-    const newUserMsg: WorkspaceMessage = {
-      id: userMsgId,
-      role: "user",
-      content: question,
-      timestamp,
-    };
-
-    const newAsstMsg: WorkspaceMessage = {
-      id: asstMsgId,
-      role: "assistant",
-      content: "",
-      timestamp,
-      isLoading: true,
-    };
-
-    setMessages((prev) => [...prev, newUserMsg, newAsstMsg]);
-    setIsLoading(true);
+    else url.searchParams.delete("conversation");
+    window.history.replaceState(window.history.state, "", url);
+    setActiveConversationId(id);
     setError(null);
+    return version;
+  };
 
-    try {
-      const response = await askQuery(
-        {
-          question,
-          session_id: sessionIdRef.current,
-          session_token: sessionTokenRef.current || undefined,
-        },
-        sessionTokenRef.current || undefined
-      );
+  const loadConversation = async (id: string) => {
+    select(id);
+    await readConversation(id);
+  };
 
-      if (response.session_token) {
-        setSessionToken(response.session_token);
-      }
-
-      setCurrentResponse(response);
-
-      // Auto-select tab logic
-      const hasChart =
-        response.recharts_config ||
-        response.response_package?.artifacts?.some((a) => a.type === "chart");
-      const hasTable =
-        (response.data && response.data.length > 0) ||
-        response.response_package?.artifacts?.some((a) => a.type === "table");
-
-      if (hasChart) {
-        setActiveTab("chart");
-      } else if (hasTable) {
-        setActiveTab("table");
-      } else {
-        setActiveTab("answer");
-      }
-
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === asstMsgId
-            ? {
-                ...msg,
-                isLoading: false,
-                content:
-                  response.final_answer ||
-                  response.response_package?.direct_answer ||
-                  (response.status === "CLARIFICATION_REQUIRED"
-                    ? response.clarification_question || "Vui lòng làm rõ câu hỏi."
-                    : response.status === "PENDING_APPROVAL"
-                    ? "Truy vấn cần được quản trị viên phê duyệt trước khi thực thi."
-                    : response.status === "SECURITY_BLOCKED"
-                    ? response.refusal_reason || "Yêu cầu bị từ chối do chính sách bảo mật."
-                    : "Đã xử lý xong câu hỏi."),
-                status: response.status,
-                queryResponse: response,
-              }
-            : msg
-        )
-      );
-
-      setActiveConversationId(sessionIdRef.current);
-      // Cập nhật lại danh sách Drawer trong nền sau khi có tin nhắn mới
-      refreshConversations();
-    } catch (err: any) {
-      const errorMsg = err.message || "Lỗi kết nối máy chủ phân tích.";
-      setError(errorMsg);
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === asstMsgId
-            ? {
-                ...msg,
-                isLoading: false,
-                content: errorMsg,
-                status: "ERROR",
-              }
-            : msg
-        )
-      );
-    } finally {
-      setIsLoading(false);
+  const obtainConversation = useCallback((title?: string) => {
+    if (!createRequest.current) {
+      setCreating(true);
+      createRequest.current = apiCreateConversation(title).finally(() => {
+        createRequest.current = null;
+        setCreating(false);
+      });
     }
+    return createRequest.current;
+  }, []);
+
+  const createConversation = async (title?: string) => {
+    const version = view.current;
+    setError(null);
+    try {
+      const conversation = await obtainConversation(title);
+      if (view.current === version) select(conversation.id);
+      void refreshConversations();
+      return true;
+    } catch (err) {
+      if (view.current === version) setError(errorMessage(err, "Không thể tạo cuộc trò chuyện."));
+    }
+  };
+
+  const renameConversation = useCallback(async (id: string, title: string) => {
+    await updateConversationTitle(id, title);
+    void refreshConversations();
   }, [refreshConversations]);
 
-  const approveHitl = useCallback(
-    async (approved: boolean, reason?: string) => {
-      setIsApproving(true);
-      setError(null);
+  const deleteConversation = async (id: string) => {
+    await apiDeleteConversation(id);
+    deleted.current.add(id);
+    retiredApprovals.current.delete(id);
+    setChats(({ [id]: removed, ...remaining }) => remaining);
+    retries.current.delete(id);
+    if (selected.current === id) select(null);
+    void refreshConversations();
+  };
+
+  const submitQuery = async (value: string): Promise<boolean> => {
+    const question = value.trim();
+    if (!question) return false;
+    let version = view.current;
+    let id = selected.current;
+    if (!id) {
       try {
-        const res = await approveQuery(
-          {
-            session_id: sessionIdRef.current,
-            session_token: sessionTokenRef.current || undefined,
-            approved,
-            rejection_reason: reason,
-          }
-        );
-
-        setMessages((prev) => {
-          const updated = [...prev];
-          const lastAsstIdx = updated.findLastIndex(
-            (m) =>
-              m.role === "assistant" &&
-              (m.status === "PENDING_APPROVAL" || m.queryResponse?.requires_hitl)
-          );
-          if (lastAsstIdx !== -1) {
-            const target = updated[lastAsstIdx];
-            updated[lastAsstIdx] = {
-              ...target,
-              status: approved ? "COMPLETED" : "ERROR",
-              content: res.message || (approved ? "Đã phê duyệt thành công." : "Đã từ chối truy vấn."),
-              queryResponse: target.queryResponse
-                ? {
-                    ...target.queryResponse,
-                    status: approved ? "COMPLETED" : "ERROR",
-                    requires_hitl: false,
-                    data: res.data || target.queryResponse.data,
-                    columns: res.columns || target.queryResponse.columns,
-                  }
-                : undefined,
-            };
-          }
-          return updated;
-        });
-
-        if (approved && res.data) {
-          setCurrentResponse((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  status: "COMPLETED",
-                  requires_hitl: false,
-                  data: res.data,
-                  columns: res.columns,
-                }
-              : null
-          );
-          setActiveTab("table");
-        }
-      } catch (err: any) {
-        setError(err.message || "Lỗi phê duyệt truy vấn.");
-      } finally {
-        setIsApproving(false);
+        const conversation = await obtainConversation();
+        if (view.current !== version && selected.current !== conversation.id) return false;
+        id = conversation.id;
+        if (selected.current !== id) version = select(id);
+        else version = view.current;
+      } catch (err) {
+        if (view.current === version) setError(errorMessage(err, "Không thể tạo cuộc trò chuyện."));
+        return false;
       }
-    },
-    []
-  );
+    }
+    if (sending.current.has(id) || chats[id]?.activeTurn || chats[id]?.loading || deleted.current.has(id)) return false;
+    sending.current.add(id);
+    const retry = retries.current.get(id);
+    const turnId = retry?.question === question ? retry.turnId : crypto.randomUUID();
+    const assistantId = `assistant-${turnId}`;
+    const sentAt = timestamp();
+    const conversationId = id;
+    advance(id);
+    update(id, (chat) => ({
+      ...chat, sending: true, error: null,
+      messages: [
+        ...chat.messages.filter((message) => message.turnId !== turnId),
+        { id: turnId, turnId, role: "user", content: question, timestamp: sentAt },
+        { id: assistantId, turnId, role: "assistant", content: "", timestamp: sentAt, isLoading: true },
+      ],
+    }));
+    try {
+      const response = await askQuery({ question, session_id: id, turn_id: turnId });
+      retries.current.delete(id);
+      advance(id);
+      update(id, (chat) => ({
+        ...chat, activeTurn: isWaiting(response.status),
+        messages: chat.messages.map((message) => message.id === assistantId ? {
+          ...message, isLoading: false, status: response.status, queryResponse: response,
+          content: responseContent(response),
+        } : message),
+      }));
+      void refreshConversations();
+      return true;
+    } catch (err) {
+      if (deleted.current.has(id)) return false;
+      const busy = err instanceof ApiError && err.code === "TURN_ACTIVE";
+      if (!(err instanceof ApiError) || err.status === 503 || busy) {
+        retries.current.set(id, { question, turnId });
+      }
+      advance(id);
+      update(id, (chat) => ({
+        ...chat, error: err,
+        messages: chat.messages.filter((message) => message.turnId !== turnId),
+      }));
+      if (busy) {
+        await readConversation(id);
+        update(id, (chat) => ({ ...chat, error: err }));
+      }
+      return false;
+    } finally {
+      sending.current.delete(conversationId);
+      update(conversationId, (chat) => ({ ...chat, sending: false }));
+    }
+  };
 
-  const selectClarificationOption = useCallback(
-    async (option: string) => {
-      await submitQuery(option);
-    },
-    [submitQuery]
-  );
+  const chat = (activeConversationId && chats[activeConversationId]) || empty;
+  const { messages, activeTurn, approving: isApproving } = chat;
+  const currentResponse = [...messages].reverse().find((message) => message.queryResponse)?.queryResponse || null;
+  const approveHitl = async (preview: ApprovalPreview, approved: boolean) => {
+    const { session_id: id, turn_id: turnId, approval_id: requestedId, task_id: taskId } = preview;
+    const target = chats[id]?.messages.find((message) => message.role === "assistant" && message.turnId === turnId);
+    const current = target?.queryResponse?.approval;
+    if (!id || !turnId || !requestedId || selected.current !== id || deleted.current.has(id) || deciding.current.has(id)
+      || chats[id]?.loading || target?.status !== "PENDING_APPROVAL"
+      || current?.approval_id !== requestedId || current.session_id !== id
+      || current.turn_id !== turnId || current.task_id !== taskId) return;
 
-  const resetConversation = useCallback(() => {
-    setMessages([]);
-    setCurrentResponse(null);
-    setError(null);
-    setActiveTab("chart");
-    const newId = `sess_${Math.random().toString(36).substring(2, 10)}`;
-    setSessionId(newId);
-    setActiveConversationId(null);
-    setSessionToken(null);
-  }, []);
+    deciding.current.add(id);
+    advance(id);
+    update(id, (chat) => ({ ...chat, approving: true, error: null }));
+    try {
+      const decision = await approveQuery({
+        session_id: id, turn_id: turnId, approval_id: requestedId, task_id: taskId, approved,
+      });
+      const turn = decision.turn?.session_id === id && decision.turn.turn_id === turnId
+        ? decision.turn
+        : decision.status === "PROCESSING" && target.queryResponse
+          ? { ...target.queryResponse, status: "PROCESSING_APPROVAL" as const, approval: null, approval_id: requestedId }
+          : undefined;
+      if (turn && !deleted.current.has(id) && requestedId !== approvalId(turn)) {
+        const retired = retiredApprovals.current.get(id) || new Set<string>();
+        retired.add(requestedId);
+        retiredApprovals.current.set(id, retired);
+      }
+      advance(id);
+      if (turn) {
+        update(id, (chat) => {
+          const existing = chat.messages.find((message) => message.id === target.id);
+          if (!existing || (existing.status && !isWaiting(existing.status))
+            || (approvalId(existing.queryResponse) && approvalId(existing.queryResponse) !== requestedId)) return chat;
+          const incoming = { ...existing, status: turn.status, queryResponse: turn, isLoading: false, content: responseContent(turn) };
+          if (staleApproval(id, existing, incoming)) return chat;
+          return { ...chat, activeTurn: isWaiting(turn.status),
+            messages: chat.messages.map((message) => message.id === target.id ? incoming : message) };
+        });
+      }
+      await readConversation(id);
+    } catch (err) {
+      advance(id);
+      await readConversation(id);
+      update(id, (chat) => ({ ...chat, error: err }));
+    } finally {
+      deciding.current.delete(id);
+      update(id, (chat) => ({ ...chat, approving: false }));
+    }
+  };
 
   return {
-    messages,
-    activeTab,
-    setActiveTab,
-    isLoading,
-    isApproving,
-    currentResponse,
-    sessionId,
-    error,
-    conversations,
-    activeConversationId,
-    isDrawerOpen,
-    setIsDrawerOpen,
-    toggleDrawer,
+    messages, isLoading: chat.loading || chat.sending || (!activeConversationId && creating), loadingDetail: chat.loading, activeTurn, isApproving, currentResponse,
+    sessionId: activeConversationId, error: chat.error ? errorMessage(chat.error, "Request failed") : error, operationError: chat.error, conversations, activeConversationId,
+    retryQuestion: activeConversationId ? retries.current.get(activeConversationId)?.question : undefined,
+    listError, listLoading, hasMore,
+    loadMore: () => refreshConversations(pageOffset.current),
+    retryList: () => refreshConversations(failedOffset.current),
     refreshConversations,
-    loadConversation,
-    createConversation,
-    renameConversation,
-    deleteConversation,
-    submitQuery,
-    approveHitl,
-    selectClarificationOption,
-    resetConversation,
+    isDrawerOpen, toggleDrawer: () => setIsDrawerOpen((previous) => !previous),
+    loadConversation, createConversation, renameConversation, deleteConversation,
+    submitQuery, approveHitl, selectClarificationOption: submitQuery,
+    resetConversation: () => select(null),
   };
 }

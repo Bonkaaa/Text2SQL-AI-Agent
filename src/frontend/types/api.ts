@@ -2,20 +2,36 @@ export type UserRole = "Analyst" | "Admin" | "BusinessUser";
 
 export interface AskQueryRequest {
   question: string;
-  session_id?: string;
-  session_token?: string;
+  session_id: string;
+  turn_id: string;
+}
+
+export interface ApprovalPreview {
+  session_id: string;
+  turn_id: string;
+  approval_id: string;
+  task_id?: string;
+  reason?: string | null;
+  sql_preview: string;
+  estimated_bytes?: number | null;
+  estimated_rows?: number | null;
+  expires_at: string;
 }
 
 export interface ApprovalRequest {
   session_id: string;
+  turn_id: string;
   task_id?: string;
-  approval_id?: string;
+  approval_id: string;
   session_token?: string;
   approved: boolean;
   rejection_reason?: string;
 }
 
 export interface ApprovalResponse {
+  turn_id?: string | null;
+  task_id?: string | null;
+  turn?: QueryResponse | null;
   session_id: string;
   approval_id?: string;
   approved: boolean;
@@ -36,6 +52,7 @@ export interface KpiArtifact {
 }
 
 export interface ChartArtifact {
+  task_id?: string | null;
   type: "chart";
   chart_type: "bar" | "line" | "area" | "pie" | "composed";
   title: string;
@@ -46,6 +63,7 @@ export interface ChartArtifact {
 }
 
 export interface TableArtifact {
+  task_id?: string | null;
   type: "table";
   title: string;
   columns: string[];
@@ -85,8 +103,8 @@ export type ArtifactItem =
 
 export interface ResponsePackage {
   status?: "COMPLETED" | "PARTIAL" | "FAILED";
-  session_id: string;
-  direct_answer: string;
+  session_id?: string;
+  direct_answer?: string;
   detailed_insight?: string[];
   layout?: "focus" | "stacked" | "dashboard_grid";
   artifacts: ArtifactItem[];
@@ -116,10 +134,16 @@ export interface AnalysisTask {
   status: string;
   query_artifact?: QueryArtifact;
   retry_count?: number;
+  skip_reason?: string | null;
+  execution_status?: string | null;
 }
 
 export interface QueryResponse {
   session_id: string;
+  turn_id?: string;
+  approval_id?: string | null;
+  approval?: ApprovalPreview | null;
+  is_partial?: boolean;
   status:
     | "COMPLETED"
     | "PARTIAL"
@@ -127,6 +151,9 @@ export interface QueryResponse {
     | "CLARIFICATION_REQUIRED"
     | "SECURITY_BLOCKED"
     | "PENDING_APPROVAL"
+    | "PROCESSING_APPROVAL"
+    | "CANCELLED"
+    | "EXPIRED"
     | "ERROR";
   question: string;
   final_answer?: string;

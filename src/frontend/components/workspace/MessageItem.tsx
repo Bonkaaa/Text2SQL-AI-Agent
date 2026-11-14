@@ -1,22 +1,28 @@
 "use client";
 
 import React from "react";
-import { Sparkles, CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { Sparkles, Clock, Loader2 } from "lucide-react";
 import { WorkspaceMessage } from "@/hooks/useWorkspace";
-import { formatCurrency, formatDuration } from "@/lib/formatters";
+import type { ApprovalPreview } from "@/types/api";
+import { HITLApprovalBanner } from "./HITLApprovalBanner";
+import { TurnResult } from "./TurnResult";
+import { formatDuration } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface MessageItemProps {
   message: WorkspaceMessage;
+  conversationId?: string | null;
+  onApprove?: (preview: ApprovalPreview, approved: boolean) => void;
+  isApproving?: boolean;
 }
 
-export function MessageItem({ message }: MessageItemProps) {
+export function MessageItem({ message, conversationId, onApprove, isApproving = false }: MessageItemProps) {
   const { t } = useLanguage();
 
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] bg-primary-soft text-foreground p-3 rounded-2xl rounded-tr-sm text-xs leading-relaxed border border-primary/20 shadow-sm font-medium">
+        <div className="max-w-[85%] bg-primary-soft text-foreground p-3 rounded-2xl rounded-tr-sm text-sm leading-relaxed border border-primary/20 shadow-sm font-medium">
           {message.content}
         </div>
       </div>
@@ -24,9 +30,26 @@ export function MessageItem({ message }: MessageItemProps) {
   }
 
   const queryResponse = message.queryResponse;
-  const kpiArtifact = queryResponse?.response_package?.artifacts?.find(
-    (a) => a.type === "kpi"
-  ) as any;
+  const status = message.status || queryResponse?.status;
+  const complete = status === "COMPLETED" || status === "SUCCESS" || !status;
+  const hasExecuted = queryResponse?.artifacts?.some((artifact) => artifact.status === "SUCCESS");
+  const partial = queryResponse?.is_partial || status === "PARTIAL" || (!complete && hasExecuted);
+  const waiting = status === "PENDING_APPROVAL" || status === "PROCESSING_APPROVAL";
+  const preview = queryResponse?.approval;
+  const actionable = status === "PENDING_APPROVAL" && conversationId && message.turnId && preview?.approval_id
+    && preview.session_id === conversationId && preview.turn_id === message.turnId && onApprove;
+  const statusKeys: Partial<Record<NonNullable<typeof status>, string>> = {
+    ERROR: "workspace.askError",
+    SECURITY_BLOCKED: "workspace.blocked",
+    PENDING_APPROVAL: "workspace.pending",
+    PROCESSING_APPROVAL: "workspace.hitlProcessing",
+    CANCELLED: "workspace.hitlCancelled",
+    EXPIRED: "workspace.hitlExpired",
+  };
+  const statusKey = status && statusKeys[status];
+  const content = status === "CLARIFICATION_REQUIRED" ? queryResponse?.clarification_question || message.content
+    : status === "SECURITY_BLOCKED" ? queryResponse?.refusal_reason || message.content
+    : complete || status === "PARTIAL" ? queryResponse?.response_package?.direct_answer || message.content : message.content;
 
   return (
     <div className="space-y-2">
@@ -49,70 +72,37 @@ export function MessageItem({ message }: MessageItemProps) {
         ) : null}
       </div>
 
-      {queryResponse?.status === "PARTIAL" && (
+      {partial && !waiting && (
         <span className="inline-flex rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-foreground" role="status">
           {t("workspace.partialResult")}
         </span>
       )}
 
       {/* Message Body */}
-      <div className="bg-surface-2 border border-line rounded-xl p-3.5 space-y-3 text-xs leading-relaxed">
+      {(!actionable || partial || Boolean(queryResponse?.tasks?.length)) && <div className="bg-surface-2 border border-line rounded-xl p-3.5 space-y-3 text-sm leading-relaxed">
         {message.isLoading ? (
           <div className="flex items-center gap-2 text-muted py-2">
             <Loader2 className="w-4 h-4 animate-spin text-primary" />
             <span>{t("workspace.analyzingLoading")}</span>
           </div>
         ) : (
-          <p className="text-foreground whitespace-pre-line leading-relaxed m-0">
-            {message.content}
+          <p className="text-foreground whitespace-pre-wrap break-words leading-relaxed m-0">
+            {statusKey && !actionable && <strong className="block" role="status">{t(statusKey)}</strong>}
+            {!actionable && content !== status && content}
           </p>
         )}
 
-        {/* Inline KPI Stat Row if available */}
-        {kpiArtifact && (
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <div className="bg-surface border border-line rounded-lg p-2.5">
-              <span className="block text-[10px] text-muted">{kpiArtifact.title}</span>
-              <strong className="block text-base font-bold text-foreground mt-0.5 font-mono tabular-nums">
-                {kpiArtifact.unit === "USD"
-                  ? formatCurrency(kpiArtifact.value)
-                  : `${kpiArtifact.value} ${kpiArtifact.unit || ""}`}
-              </strong>
-            </div>
-            {queryResponse?.data && queryResponse.data.length > 0 && (
-              <div className="bg-surface border border-line rounded-lg p-2.5">
-                <span className="block text-[10px] text-muted">{t("workspace.returnedRecords")}</span>
-                <strong className="block text-base font-bold text-foreground mt-0.5 font-mono tabular-nums">
-                  {queryResponse.data.length} {t("common.rows")}
-                </strong>
-              </div>
-            )}
-          </div>
+        {waiting && partial && <p>{t("workspace.hitlPartialWaiting")}</p>}
+        {(queryResponse?.artifacts?.some((artifact) => artifact.status === "BLOCKED_COST")
+          || queryResponse?.tasks?.some((task) => task.execution_status === "BLOCKED_COST")) && (
+          <p>{t("workspace.hitlNarrowQuestion")}</p>
         )}
-
-        {/* Real Step Provenance if completed */}
-        {queryResponse?.status === "COMPLETED" && (
-          <div className="border border-line rounded-lg p-2.5 bg-surface/70 space-y-1.5 text-[10px] text-muted">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald shrink-0" />
-              <span>{t("workspace.schemaVerified")}</span>
-              <span className="ml-auto font-mono text-faint">✓</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald shrink-0" />
-              <span>{t("workspace.astCheckPassed")}</span>
-              <span className="ml-auto font-mono text-faint">✓</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald shrink-0" />
-              <span>{t("workspace.engineCompleted")}</span>
-              <span className="ml-auto font-mono text-faint">
-                {formatDuration(queryResponse.execution_time_ms)}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
+        {status === "EXPIRED" && <p>{t("workspace.hitlAskAgain")}</p>}
+        {queryResponse && (complete || partial || Boolean(queryResponse.tasks?.length)) && <TurnResult response={queryResponse} />}
+      </div>}
+      {actionable && preview && (
+        <HITLApprovalBanner preview={preview} onApprove={actionable} isApproving={isApproving} />
+      )}
     </div>
   );
 }

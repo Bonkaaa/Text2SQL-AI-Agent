@@ -7,6 +7,7 @@ import { getSavedQueries } from "@/lib/storage";
 import { QueryResponse } from "@/types/api";
 
 vi.mock("@/lib/api-client");
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Analyst" }, logout: vi.fn() }) }));
 
 const mockResponse: QueryResponse = {
   session_id: "sess_save_test",
@@ -21,10 +22,14 @@ const mockResponse: QueryResponse = {
 describe("Save Query Flow from Workspace (TDD Suite 5)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiClient.fetchConversations).mockResolvedValue([]);
+    vi.mocked(apiClient.createConversation).mockResolvedValue({
+      id: mockResponse.session_id, title: "", created_at: "", updated_at: "", message_count: 0,
+    });
     localStorage.clear();
   });
 
-  it("should allow user to save a query from ResultCanvas toolbar and verify it in storage", async () => {
+  it("keeps the bookmark action out of chat", async () => {
     vi.mocked(apiClient.askQuery).mockResolvedValueOnce(mockResponse);
 
     render(<WorkspacePage />);
@@ -35,7 +40,7 @@ describe("Save Query Flow from Workspace (TDD Suite 5)", () => {
       target: { value: "How many items were returned in store channel 2003?" },
     });
 
-    const submitBtn = screen.getByRole("button", { name: /Send query/i });
+    const submitBtn = screen.getByRole("button", { name: /Send question/i });
     fireEvent.click(submitBtn);
 
     // 2. Wait for response
@@ -46,16 +51,6 @@ describe("Save Query Flow from Workspace (TDD Suite 5)", () => {
     });
 
     // 3. Find and click "Save query" button in ResultCanvas
-    const saveBtn = screen.getByRole("button", { name: /Save query/i });
-    fireEvent.click(saveBtn);
-
-    // 4. Verify button toggles to Saved
-    expect(screen.getByText(/Saved/i)).toBeInTheDocument();
-
-    // 5. Verify item exists in storage
-    const all = getSavedQueries();
-    expect(
-      all.some((q) => q.question === "How many items were returned in store channel 2003?")
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: /Save query/i })).not.toBeInTheDocument();
   });
 });

@@ -9,14 +9,20 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     vi.clearAllMocks();
   });
 
+  beforeEach(() => {
+    vi.spyOn(apiClient, "fetchConversations").mockResolvedValue([]);
+    vi.spyOn(apiClient, "createConversation").mockResolvedValue({
+      id: "sess_test", title: "", created_at: "", updated_at: "", message_count: 0,
+    });
+  });
+
   it("should initialize with default states and empty messages", () => {
     const { result } = renderHook(() => useWorkspace());
 
     expect(result.current.messages).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);
     expect(result.current.currentResponse).toBeNull();
-    expect(result.current.activeTab).toBe("chart");
-    expect(result.current.sessionId).toBeDefined();
+    expect(result.current.sessionId).toBeNull();
   });
 
   it("should successfully handle a completed query response and select chart tab if chart exists", async () => {
@@ -62,7 +68,6 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     expect(result.current.messages[1].status).toBe("COMPLETED");
 
     expect(result.current.currentResponse).toEqual(mockCompleted);
-    expect(result.current.activeTab).toBe("chart");
     expect(result.current.isLoading).toBe(false);
   });
 
@@ -112,6 +117,9 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     const mockHitlPending: QueryResponse = {
       session_id: "sess_hitl",
       status: "PENDING_APPROVAL",
+      approval: { session_id: "sess_hitl", turn_id: "t1", approval_id: "pending_1", task_id: "step1",
+        sql_preview: "SELECT r_name FROM region", expires_at: "2030-01-01T12:00:00Z" },
+      approval_id: "pending_1",
       question: "Full scan scan large table",
       requires_hitl: true,
       estimated_cost_bytes: 52428800,
@@ -130,21 +138,78 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
 
     vi.spyOn(apiClient, "askQuery").mockResolvedValueOnce(mockHitlPending);
     vi.spyOn(apiClient, "approveQuery").mockResolvedValueOnce(mockApproveRes);
+    vi.spyOn(apiClient, "fetchConversationDetail").mockResolvedValueOnce({
+      id: "sess_hitl", title: "", created_at: "", updated_at: "", active_turn_id: "t1",
+      messages: [{ id: "assistant", turn_id: "t1", sender: "assistant", content: "", status: "PENDING_APPROVAL",
+        created_at: "", metadata_json: mockHitlPending }],
+    }).mockResolvedValue({
+      id: "sess_hitl", title: "", created_at: "", updated_at: "",
+      messages: [
+        { id: "user", sender: "user", content: mockHitlPending.question, status: "COMPLETED", created_at: "" },
+        { id: "assistant", sender: "assistant", content: mockApproveRes.message, status: "SUCCESS", created_at: "",
+          metadata_json: { ...mockHitlPending, status: "SUCCESS", data: mockApproveRes.data } },
+      ],
+    });
 
     const { result } = renderHook(() => useWorkspace());
 
     await act(async () => {
-      await result.current.submitQuery("Full scan scan large table");
+      await result.current.loadConversation("sess_hitl");
     });
 
-    expect(result.current.messages[1].status).toBe("PENDING_APPROVAL");
+    expect(result.current.messages[0].status).toBe("PENDING_APPROVAL");
 
     await act(async () => {
-      await result.current.approveHitl(true);
+      const preview = mockHitlPending.approval!;
+      await Promise.all([result.current.approveHitl(preview, true), result.current.approveHitl(preview, false)]);
     });
 
-    expect(result.current.messages[1].status).toBe("COMPLETED");
+    expect(apiClient.approveQuery).toHaveBeenCalledTimes(1);
+    expect(apiClient.approveQuery).toHaveBeenCalledWith({ session_id: "sess_hitl", turn_id: "t1", approval_id: "pending_1", task_id: "step1", approved: true });
+    expect(result.current.messages[1].status).toBe("SUCCESS");
     expect(result.current.messages[1].content).toBe("Query approved and executed.");
     expect(result.current.currentResponse?.data).toEqual([{ id: 1, val: 100 }]);
+  });
+  it("reconciles a late decision and the next approval in the source chat", async () => {
+    const preview = { session_id: "a", turn_id: "t1", approval_id: "a1", task_id: "s1",
+      sql_preview: "SELECT r_name FROM region", expires_at: "2030-01-01T12:00:00Z" };
+    const pending: QueryResponse = { session_id: "a", turn_id: "t1", question: "Regions",
+      status: "PENDING_APPROVAL", approval: preview };
+    const next: QueryResponse = { ...pending, approval: { ...preview, approval_id: "a2", task_id: "s2" } };
+    const detail = (id: string, turn?: QueryResponse) => ({
+      id, title: "", created_at: "", updated_at: "", active_turn_id: turn ? "t1" : null,
+      messages: turn ? [{ id: "assistant", turn_id: "t1", sender: "assistant" as const,
+        status: turn.status, content: "", created_at: "", metadata_json: turn }] : [],
+    });
+    let current = pending;
+    const read = vi.spyOn(apiClient, "fetchConversationDetail").mockImplementation(async (id) =>
+      detail(id, id === "a" ? current : undefined));
+    let resolveDecision!: (value: Awaited<ReturnType<typeof apiClient.approveQuery>>) => void;
+    const approve = vi.spyOn(apiClient, "approveQuery").mockImplementationOnce(() =>
+      new Promise((resolve) => { resolveDecision = resolve; }));
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.loadConversation("a"); });
+    let decision!: Promise<void>;
+    act(() => { decision = result.current.approveHitl(preview, true); });
+    await act(async () => { await result.current.loadConversation("b"); });
+    await act(async () => {
+      resolveDecision({ session_id: "a", approval_id: "a1", approved: true, status: "SUCCESS", message: "", turn: next });
+      await decision;
+    });
+    expect(result.current.activeConversationId).toBe("b");
+    expect(result.current.messages).toEqual([]);
+    expect(read).toHaveBeenLastCalledWith("a");
+    await act(async () => { await result.current.loadConversation("a"); });
+    expect(result.current.currentResponse?.approval?.approval_id).toBe("a2");
+    current = next;
+    await act(async () => { await result.current.approveHitl(preview, false); });
+    expect(approve).toHaveBeenCalledTimes(1);
+
+    approve.mockRejectedValueOnce(new apiClient.ApiError(503, "Save failed", "TURN_PERSISTENCE_FAILED"));
+    await act(async () => { await result.current.approveHitl(next.approval!, false); });
+    expect(result.current.activeTurn).toBe(true);
+    expect(result.current.currentResponse?.approval?.approval_id).toBe("a2");
+    expect(result.current.operationError).toMatchObject({ code: "TURN_PERSISTENCE_FAILED" });
+    expect(approve).toHaveBeenCalledTimes(2);
   });
 });

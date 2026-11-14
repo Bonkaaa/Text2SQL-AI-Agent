@@ -7,28 +7,32 @@ import { useLanguage } from "@/context/LanguageContext";
 import { MessageItem } from "./MessageItem";
 import { QueryComposer } from "./QueryComposer";
 import { ClarificationChips } from "./ClarificationChips";
-import { HITLApprovalBanner } from "./HITLApprovalBanner";
+import type { ApprovalPreview } from "@/types/api";
 
 interface ConversationPanelProps {
   messages: WorkspaceMessage[];
   isLoading: boolean;
   isApproving: boolean;
-  onSubmitQuery: (question: string) => void;
-  onApproveHitl: (approved: boolean, reason?: string) => void;
+  onSubmitQuery: (question: string) => void | Promise<boolean>;
+  activeTurn?: boolean;
+  conversationId?: string | null;
+  onApproveHitl: (preview: ApprovalPreview, approved: boolean) => void;
   onSelectOption: (option: string) => void;
-  onResetConversation: () => void;
+  onResetConversation?: () => void;
+  draft?: string;
+  onDraftChange?: (value: string) => void;
 }
 
 const samplePromptsEn = [
-  "Which 10 products generated the most revenue in 2003?",
-  "Compare monthly sales between store channel and web channel in 2002.",
-  "Which customer income demographics show the highest item return rate?",
+  "Which 10 parts generated the most net revenue in 1995?",
+  "How did monthly net revenue change in 1996?",
+  "Which regions had the most orders in 1995?",
 ];
 
 const samplePromptsVi = [
-  "10 sản phẩm nào mang lại doanh thu cao nhất năm 2003?",
-  "So sánh doanh số hàng tháng giữa kênh cửa hàng và kênh web năm 2002.",
-  "Phân khúc thu nhập khách hàng nào có tỷ lệ trả hàng cao nhất?",
+  "10 mặt hàng nào mang lại doanh thu thuần cao nhất năm 1995?",
+  "Doanh thu thuần theo tháng thay đổi thế nào trong năm 1996?",
+  "Khu vực nào có nhiều đơn hàng nhất năm 1995?",
 ];
 
 export function ConversationPanel({
@@ -36,9 +40,12 @@ export function ConversationPanel({
   isLoading,
   isApproving,
   onSubmitQuery,
+  activeTurn = false,
   onApproveHitl,
+  conversationId,
   onSelectOption,
-  onResetConversation,
+  draft,
+  onDraftChange,
 }: ConversationPanelProps) {
   const { t, locale } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -56,39 +63,10 @@ export function ConversationPanel({
     lastAssistantMsg.queryResponse?.suggested_options &&
     lastAssistantMsg.queryResponse.suggested_options.length > 0;
 
-  const isHitlNeeded =
-    lastAssistantMsg?.status === "PENDING_APPROVAL" ||
-    !!lastAssistantMsg?.queryResponse?.requires_hitl;
-
   return (
-    <section className="bg-surface border border-line rounded-xl shadow-panel flex flex-col overflow-hidden h-full min-h-[550px]">
-      {/* Panel Header */}
-      <div className="p-3.5 md:p-4 border-b border-line flex items-center justify-between gap-3 bg-surface shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-primary-soft text-primary grid place-items-center shrink-0">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div>
-            <strong className="block text-xs font-bold text-foreground">
-              {t("workspace.conversationThread")}
-            </strong>
-            <small className="block text-[10px] text-muted">
-              {t("workspace.activeSession")}
-            </small>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onResetConversation}
-          className="text-[11px] text-primary hover:underline font-bold"
-        >
-          {t("workspace.newConversation")}
-        </button>
-      </div>
-
+    <section className="bg-surface border border-line flex min-h-0 flex-1 flex-col">
       {/* Message Feed Scroll Area */}
-      <div ref={scrollRef} className="flex-1 p-4 overflow-y-auto space-y-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
         {messages.length === 0 ? (
           <div className="h-full flex flex-col justify-center py-6 space-y-4">
             <div className="text-center space-y-2">
@@ -122,12 +100,9 @@ export function ConversationPanel({
           </div>
         ) : (
           <>
-            <div className="text-center text-[10px] uppercase font-bold tracking-wider text-faint">
-              {t("workspace.sessionActivity")}
-            </div>
-
             {messages.map((msg) => (
-              <MessageItem key={msg.id} message={msg} />
+              <MessageItem key={msg.id} message={msg} conversationId={conversationId}
+                onApprove={onApproveHitl} isApproving={isApproving || isLoading} />
             ))}
 
             {isClarificationNeeded && (
@@ -140,21 +115,12 @@ export function ConversationPanel({
                 onSelectOption={onSelectOption}
               />
             )}
-
-            {isHitlNeeded && (
-              <HITLApprovalBanner
-                estimatedCostBytes={lastAssistantMsg.queryResponse?.estimated_cost_bytes}
-                sql={lastAssistantMsg.queryResponse?.sql}
-                onApprove={onApproveHitl}
-                isApproving={isApproving}
-              />
-            )}
           </>
         )}
       </div>
 
       {/* Query Composer Form */}
-      <QueryComposer onSubmit={onSubmitQuery} isLoading={isLoading} />
+      <QueryComposer draft={draft} onDraftChange={onDraftChange} onSubmit={onSubmitQuery} isLoading={isLoading} disabled={activeTurn} />
     </section>
   );
 }

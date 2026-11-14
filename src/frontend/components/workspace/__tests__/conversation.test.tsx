@@ -7,6 +7,8 @@ import { HITLApprovalBanner } from "../HITLApprovalBanner";
 import { MessageItem } from "../MessageItem";
 import { WorkspaceMessage } from "@/hooks/useWorkspace";
 
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Admin" } }) }));
+
 describe("Conversation Panel Components (TDD Suite 3)", () => {
   describe("QueryComposer", () => {
     it("should call onSubmit on Enter without Shift", () => {
@@ -33,7 +35,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
 
     it("should disable button when loading", () => {
       render(<QueryComposer onSubmit={vi.fn()} isLoading={true} />);
-      const button = screen.getByRole("button", { name: /send query/i });
+      const button = screen.getByRole("button", { name: /send question/i });
       expect(button).toBeDisabled();
     });
   });
@@ -60,20 +62,21 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
   describe("HITLApprovalBanner", () => {
     it("should display estimated cost and trigger onApprove", () => {
       const handleApprove = vi.fn();
+      const preview = { session_id: "c1", turn_id: "t1", approval_id: "a1",
+        expires_at: "2030-01-01T12:00:00Z", estimated_bytes: 0, sql_preview: "SELECT r_name FROM region" };
       render(
         <HITLApprovalBanner
-          estimatedCostBytes={52428800}
-          sql="SELECT * FROM store_sales;"
+          preview={preview}
           onApprove={handleApprove}
           isApproving={false}
         />
       );
 
-      expect(screen.getByText(/50.0 MB/i)).toBeInTheDocument();
-      const approveBtn = screen.getByRole("button", { name: /Phê duyệt/i });
+      expect(screen.getByText(/^0 B$/)).toBeInTheDocument();
+      const approveBtn = screen.getByRole("button", { name: /^Continue$/ });
       fireEvent.click(approveBtn);
 
-      expect(handleApprove).toHaveBeenCalledWith(true);
+      expect(handleApprove).toHaveBeenCalledWith(preview, true);
     });
   });
 
@@ -104,9 +107,53 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
       };
       msg.queryResponse!.status = "PARTIAL";
       render(<MessageItem message={msg} />);
-      expect(screen.getByRole("status")).toHaveTextContent("Partial result");
+      expect(screen.getByRole("status")).toHaveTextContent("Results may be incomplete");
       expect(screen.getByText("Result summarized.")).toBeInTheDocument();
       expect(screen.getByText("1.25s total")).toBeInTheDocument();
     });
+  });
+  it("keeps executed steps in a cancelled turn and excludes unexecuted SQL", () => {
+    render(<MessageItem message={{
+      id: "assistant-t1", turnId: "t1", role: "assistant", timestamp: "", content: "",
+      queryResponse: {
+        session_id: "c1", status: "CANCELLED", question: "Regions", is_partial: true,
+        sql: "SELECT n_name FROM nation",
+        tasks: [
+          { task_id: "s1", description: "Regions", status: "COMPLETED" },
+          { task_id: "s2", description: "Nations", status: "SKIPPED", skip_reason: "Cancelled by owner" },
+        ],
+        response_package: { artifacts: [], executed_queries: [{ task_id: "s2", sql: "SELECT n_name FROM nation" }] },
+        artifacts: [{ task_id: "s1", artifact_id: "r1", status: "SUCCESS", dialect: "duckdb",
+          sql: "SELECT r_name FROM region", data: [], columns: ["r_name"], row_count: 0 },
+          { task_id: "s2", artifact_id: "r2", status: "BLOCKED_COST", dialect: "duckdb", sql: "SELECT n_name FROM nation" }],
+      },
+    }} />);
+    expect(screen.getByText("Results may be incomplete")).toBeInTheDocument();
+    expect(screen.getByText("(Ran)")).toBeInTheDocument();
+    expect(screen.getByText("(Did not run)")).toBeInTheDocument();
+    expect(screen.getByText("Cancelled by owner")).toBeInTheDocument();
+    expect(screen.getByText("No matching rows.")).toBeInTheDocument();
+    const details = screen.getByText("View details").closest("details")!;
+    details.open = true;
+    fireEvent(details, new Event("toggle", { bubbles: true }));
+    expect(screen.getAllByText("r_name").length).toBeGreaterThan(0);
+    expect(screen.queryByText("n_name")).not.toBeInTheDocument();
+  });
+
+  it.each(["EXPIRED", "SECURITY_BLOCKED"] as const)("shows %s without a decision action", (status) => {
+    const approve = vi.fn();
+    render(<MessageItem conversationId="c1" onApprove={approve} message={{
+      id: "assistant-t1", turnId: "t1", role: "assistant", timestamp: "", content: "",
+      queryResponse: {
+        session_id: "c1", status, question: "Regions",
+        refusal_reason: "The query exceeds the resource limit.",
+        approval: { session_id: "c1", turn_id: "t1", approval_id: "a1",
+          sql_preview: "SELECT r_name FROM region", expires_at: "2030-01-01T12:00:00Z" },
+      },
+    }} />);
+    expect(screen.getByRole("status")).toHaveTextContent(status === "EXPIRED" ? "Expired" : "The query was blocked.");
+    expect(screen.getByText(status === "EXPIRED" ? "Send a new question to estimate the query again."
+      : "The query exceeds the resource limit.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
   });
 });
