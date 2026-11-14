@@ -140,6 +140,7 @@ class ResponseSynthesizer:
 
                 hydrated_items.append(
                     ChartArtifact(
+                        task_id=source.task_id,
                         chart_type=spec.chart_type or "bar",
                         title=spec.chart_title or "Biểu đồ phân tích số liệu",
                         x_key=x_key,
@@ -160,6 +161,7 @@ class ResponseSynthesizer:
 
                 hydrated_items.append(
                     TableArtifact(
+                        task_id=source.task_id,
                         title=spec.table_title or "Bảng dữ liệu chi tiết",
                         columns=display_cols,
                         rows=source.data,
@@ -206,6 +208,7 @@ class ResponseSynthesizer:
             art = successful_artifacts[0]
             items.append(
                 TableArtifact(
+                    task_id=art.task_id,
                     title=f"Kết quả truy vấn: {question}",
                     columns=art.columns or list(art.data[0].keys()),
                     rows=art.data,
@@ -231,7 +234,9 @@ class ResponseSynthesizer:
             detailed_insight=[],
             layout="stacked",
             artifacts=items,
-            executed_queries=[{"task_id": a.task_id, "sql": a.sql} for a in artifacts],
+            executed_queries=[
+                {"task_id": a.task_id, "sql": a.sql} for a in artifacts if a.status == "SUCCESS"
+            ],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
 
@@ -301,7 +306,7 @@ class ResponseSynthesizer:
                     )
                 ],
                 executed_queries=[
-                    {"task_id": a.task_id, "sql": a.sql} for a in artifacts
+                    {"task_id": a.task_id, "sql": a.sql} for a in successful_artifacts
                 ],
                 total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
             )
@@ -320,7 +325,7 @@ class ResponseSynthesizer:
                     )
                 ],
                 executed_queries=[
-                    {"task_id": a.task_id, "sql": a.sql} for a in artifacts
+                    {"task_id": a.task_id, "sql": a.sql} for a in successful_artifacts
                 ],
                 total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
             )
@@ -364,6 +369,7 @@ class ResponseSynthesizer:
             art = artifacts_with_data[0]
             hydrated_items.append(
                 TableArtifact(
+                    task_id=art.task_id,
                     title="Bảng số liệu chi tiết",
                     columns=art.columns or list(art.data[0].keys()),
                     rows=art.data,
@@ -380,7 +386,9 @@ class ResponseSynthesizer:
             detailed_insight=decision.detailed_insight,
             layout=layout,  # type: ignore[arg-type]
             artifacts=hydrated_items,
-            executed_queries=[{"task_id": a.task_id, "sql": a.sql} for a in artifacts],
+            executed_queries=[
+                {"task_id": a.task_id, "sql": a.sql} for a in artifacts if a.status == "SUCCESS"
+            ],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
 
