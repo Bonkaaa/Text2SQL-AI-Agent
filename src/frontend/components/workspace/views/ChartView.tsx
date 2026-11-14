@@ -25,11 +25,12 @@ import { useLanguage } from "@/context/LanguageContext";
 
 interface ChartViewProps {
   response: QueryResponse;
+  artifact?: ChartArtifact;
 }
 
 const PALETTE = ["#5B5BD6", "#17845D", "#A86812", "#8B5CF6", "#06B6D4", "#EC4899"];
 
-export function ChartView({ response }: ChartViewProps) {
+export function ChartView({ response, artifact }: ChartViewProps) {
   const { t } = useLanguage();
   const [isMounted, setIsMounted] = useState(false);
   const [chartTypeOverride, setChartTypeOverride] = useState<"bar" | "line" | "area" | "pie" | null>(null);
@@ -39,7 +40,7 @@ export function ChartView({ response }: ChartViewProps) {
   }, []);
 
   // 1. Try finding typed chart artifact from response_package
-  const chartArtifact = response.response_package?.artifacts?.find(
+  const chartArtifact = artifact || response.response_package?.artifacts?.find(
     (a) => a.type === "chart"
   ) as ChartArtifact | undefined;
 

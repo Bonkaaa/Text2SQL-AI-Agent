@@ -87,7 +87,7 @@ async function protectedFetch(
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly code?: string) {
     super(message);
   }
 }
@@ -95,16 +95,20 @@ export class ApiError extends Error {
 async function handleResponse<T>(response: Response, defaultErrorMsg: string): Promise<T> {
   if (!response.ok) {
     let errorDetail = defaultErrorMsg;
+    let code: string | undefined;
     try {
       const { detail, error } = await response.json();
       if (typeof detail === "string") errorDetail = detail;
       else if (Array.isArray(detail)) {
         errorDetail = detail.map((item) => item.msg).filter(Boolean).join(" ") || errorDetail;
+      } else if (detail && typeof detail.message === "string") {
+        errorDetail = detail.message;
+        code = detail.code;
       } else if (typeof error === "string") errorDetail = error;
     } catch {
       // Use the request-specific message for a response without JSON.
     }
-    throw new ApiError(response.status, errorDetail);
+    throw new ApiError(response.status, errorDetail, code);
   }
   return (await response.json()) as T;
 }
@@ -114,15 +118,10 @@ async function handleResponse<T>(response: Response, defaultErrorMsg: string): P
 // ============================================================================
 
 export async function askQuery(
-  request: AskQueryRequest,
-  sessionToken?: string
+  request: AskQueryRequest
 ): Promise<QueryResponse> {
-  const headers: Record<string, string> = {};
-  const token = sessionToken || request.session_token;
-  if (token) headers["X-Session-Token"] = token;
   const response = await protectedFetch(API_BASE_URL + "/api/v1/query/ask", {
     method: "POST",
-    headers,
     body: JSON.stringify(request),
   });
 
@@ -224,11 +223,13 @@ export interface ConversationItem {
 
 export interface ConversationDetail {
   id: string;
+  active_turn_id?: string | null;
   title: string;
   created_at: string;
   updated_at: string;
   messages: Array<{
     id: string;
+    turn_id?: string | null;
     sender: "user" | "assistant";
     content: string;
     status: string;
@@ -260,7 +261,7 @@ export async function createConversation(title?: string): Promise<ConversationIt
 export async function fetchConversationDetail(
   conversationId: string
 ): Promise<ConversationDetail> {
-  const url = `${API_BASE_URL}/api/v1/conversations/${conversationId}`;
+  const url = `${API_BASE_URL}/api/v1/conversations/${encodeURIComponent(conversationId)}`;
   const response = await protectedFetch(url, {
     method: "GET",
   });
@@ -271,7 +272,7 @@ export async function updateConversationTitle(
   conversationId: string,
   title: string
 ): Promise<ConversationItem> {
-  const url = `${API_BASE_URL}/api/v1/conversations/${conversationId}`;
+  const url = `${API_BASE_URL}/api/v1/conversations/${encodeURIComponent(conversationId)}`;
   const response = await protectedFetch(url, {
     method: "PATCH",
     body: JSON.stringify({ title }),
@@ -282,7 +283,7 @@ export async function updateConversationTitle(
 export async function deleteConversation(
   conversationId: string
 ): Promise<{ status: string; id: string }> {
-  const url = `${API_BASE_URL}/api/v1/conversations/${conversationId}`;
+  const url = `${API_BASE_URL}/api/v1/conversations/${encodeURIComponent(conversationId)}`;
   const response = await protectedFetch(url, {
     method: "DELETE",
   });

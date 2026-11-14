@@ -29,6 +29,7 @@ describe("API Client Module", () => {
     });
 
     const req: AskQueryRequest = {
+      turn_id: "62dd1906-c24a-4992-b021-110433691758",
       question: "Top 10 products",
       session_id: "sess_123",
     };
@@ -65,7 +66,7 @@ describe("API Client Module", () => {
       json: async () => mockResponse,
     });
 
-    const result = await askQuery({ question: "Doanh thu the nao" });
+    const result = await askQuery({ question: "Doanh thu the nao", session_id: "sess_test", turn_id: "62dd1906-c24a-4992-b021-110433691758" });
 
     expect(result.status).toBe("CLARIFICATION_REQUIRED");
     expect(result.suggested_options).toHaveLength(2);
@@ -79,7 +80,7 @@ describe("API Client Module", () => {
       json: async () => ({ detail: "Database connection failed" }),
     });
 
-    await expect(askQuery({ question: "Broken query" })).rejects.toThrow(
+    await expect(askQuery({ question: "Broken query", session_id: "sess_test", turn_id: "62dd1906-c24a-4992-b021-110433691758" })).rejects.toThrow(
       "Database connection failed"
     );
   });
@@ -101,6 +102,8 @@ describe("API Client Module", () => {
 
     const req: ApprovalRequest = {
       session_id: "sess_hitl",
+      turn_id: "turn_1",
+      approval_id: "approval_1",
       approved: true,
     };
 

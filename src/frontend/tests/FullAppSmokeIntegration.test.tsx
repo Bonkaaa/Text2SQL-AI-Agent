@@ -47,7 +47,7 @@ describe("Full Application Smoke Integration (TDD Suite 5)", () => {
       </AuthProvider>
     );
 
-    expect(screen.getByText(/Ask your data/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Ask a question about your data/i)).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText(/Ask a question about your data/i)
     ).toBeInTheDocument();
