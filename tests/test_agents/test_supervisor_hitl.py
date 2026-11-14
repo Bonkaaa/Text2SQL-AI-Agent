@@ -151,9 +151,41 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch, api_headers):
     """Kiểm tra endpoint POST /api/v1/query/ask trả về status PENDING_APPROVAL và requires_hitl=True."""
     import uuid
 
-    sess_id = f"sess_api_hitl_{uuid.uuid4().hex[:8]}"
+    from src.agents.control_pipeline.pending_store import (
+        PendingApproval,
+        get_pending_store,
+    )
+    from src.models.artifacts import AnalysisPlan, AnalysisTask
 
     async def mock_arun(*args, **kwargs):
+        sess_id = kwargs["session_id"]
+        context = kwargs["user_context"]
+        plan = AnalysisPlan(
+            goal=kwargs["question"],
+            tasks=[
+                AnalysisTask(
+                    task_id="task_1",
+                    description=kwargs["question"],
+                    status="BLOCKED_HITL",
+                )
+            ],
+        )
+        get_pending_store().save(
+            PendingApproval(
+                session_id=sess_id,
+                turn_id=context.turn_id,
+                task_id="task_1",
+                user_context=context,
+                sql="SELECT * FROM lineitem",
+                estimated_bytes=181969200,
+                snapshot={
+                    "plan": plan.model_dump(mode="json"),
+                    "artifacts": [],
+                    "question": kwargs["question"],
+                    "analysis_mode": "DIRECT",
+                },
+            )
+        )
         return {
             "status": "PENDING_APPROVAL",
             "question": "Thống kê chi tiết lineitem",
@@ -173,12 +205,15 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch, api_headers):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
+        headers = await api_headers("Analyst")
+        created = await client.post("/api/v1/conversations", headers=headers, json={})
         response = await client.post(
             "/api/v1/query/ask",
-            headers=await api_headers("Analyst"),
+            headers=headers,
             json={
                 "question": "Thống kê chi tiết lineitem",
-                "session_id": sess_id,
+                "session_id": created.json()["id"],
+                "turn_id": str(uuid.uuid4()),
             },
         )
         assert response.status_code == 200
@@ -187,4 +222,5 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch, api_headers):
         assert data["requires_hitl"] is True
         assert data["sql"] == "SELECT * FROM lineitem"
         assert data["estimated_cost_bytes"] == 181969200
-        assert "phê duyệt" in data["final_answer"].lower()
+        assert "xác nhận tài nguyên" in data["final_answer"].lower()
+        assert data["approval"]["approval_id"] == data["approval_id"]

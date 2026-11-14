@@ -25,6 +25,7 @@ class QueryArtifact(BaseModel):
         default="task_1",
         description="Liên kết với AnalysisTask tương ứng trong AnalysisPlan",
     )
+    approval_id: str | None = None
 
     # Chi tiết truy vấn
     sql: str = Field(description="Câu truy vấn SQL đã chạy")
@@ -101,6 +102,8 @@ class AnalysisTask(BaseModel):
         "VALIDATING",
         "EXECUTING",
         "COMPLETED",
+        "BLOCKED_HITL",
+        "SKIPPED",
         "FAILED",
     ] = Field(
         default="PLANNED",
@@ -110,6 +113,7 @@ class AnalysisTask(BaseModel):
         default_factory=list,
         description="Danh sách các task_id phụ thuộc (nếu có)",
     )
+    skip_reason: str | None = None
     query_artifact: QueryArtifact | None = Field(
         default=None,
         description="Bằng chứng truy vấn sinh ra sau khi thực thi hoàn tất",
@@ -370,6 +374,7 @@ class ChartArtifact(BaseModel):
     """Biểu đồ trực quan hóa Recharts hoàn chỉnh kèm mảng data đã hydrate."""
 
     type: Literal["chart"] = "chart"
+    task_id: str | None = None
     chart_type: Literal["bar", "line", "area", "pie", "composed"] = Field(
         description="Loại biểu đồ Recharts"
     )
@@ -390,6 +395,7 @@ class TableArtifact(BaseModel):
     """Bảng số liệu chi tiết kèm mảng rows đã hydrate."""
 
     type: Literal["table"] = "table"
+    task_id: str | None = None
     title: str = Field(description="Tiêu đề bảng dữ liệu")
     columns: list[str] = Field(description="Danh sách các cột hiển thị")
     column_formats: dict[str, str] = Field(

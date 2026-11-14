@@ -12,9 +12,14 @@ import threading
 import time
 from typing import Any
 
+from src.models.rbac import UserContext
+
 # ContextVar lưu session_id của request hiện tại
 _current_session_id: contextvars.ContextVar[str] = contextvars.ContextVar(
     "current_session_id", default=""
+)
+current_chat_user: contextvars.ContextVar[UserContext | None] = contextvars.ContextVar(
+    "current_chat_user", default=None
 )
 
 # In-memory store lưu trữ kết quả phân tích theo session_id (thread-safe)

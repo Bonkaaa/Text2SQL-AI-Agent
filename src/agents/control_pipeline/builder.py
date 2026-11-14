@@ -113,6 +113,7 @@ def run_control_pipeline(
     question: str | None = None,
     hitl_required: bool = False,
     hitl_approved: bool | None = None,
+    approved_sql: str | None = None,
 ) -> ControlPipelineOutput:
     """Hàm tiện ích chạy toàn bộ pipeline kiểm duyệt và trả về ControlPipelineOutput.
 
@@ -164,13 +165,14 @@ def run_control_pipeline(
         "session_id": sess_id,
         "hitl_required": resolved_input.get("hitl_required", False),
         "hitl_approved": resolved_input.get("hitl_approved"),
+        "approved_sql": approved_sql,
     }
 
     final_state = active_graph.invoke(initial_state, config=config)
     execution_result = final_state.get("execution_result")
 
     if execution_result:
-        return execution_result
+        return {**execution_result, "sanitized_sql": final_state.get("sql", "")}
 
     # Trường hợp đồ thị bị tạm dừng bởi HITL Gatekeeper qua interrupt()
     if final_state.get("__interrupt__") or (
@@ -191,6 +193,8 @@ def run_control_pipeline(
             "tables_used": final_state.get("tables_used", []),
             "columns_used": final_state.get("columns_used", []),
             "bytes_scanned": final_state.get("estimated_bytes", 0),
+            "estimated_rows": final_state.get("estimated_rows"),
+            "sanitized_sql": final_state.get("sql"),
             "execution_time_ms": 0.0,
             "hitl_required": True,
             "hitl_reason": final_state.get("hitl_reason"),

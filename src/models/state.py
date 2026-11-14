@@ -235,6 +235,8 @@ class ControlPipelineOutput(TypedDict):
     hitl_required: bool | None
     hitl_reason: str | None
     semantic_validation: NotRequired[dict[str, Any]]
+    sanitized_sql: NotRequired[str]
+    estimated_rows: NotRequired[int | None]
 
 
 class ControlState(TypedDict, total=False):
@@ -273,6 +275,8 @@ class ControlState(TypedDict, total=False):
     # Kết quả kiểm duyệt Chi phí (Cost Guard)
     cost_valid: bool
     estimated_bytes: int
+    estimated_rows: int | None
+    approved_sql: str | None
 
     # Phê duyệt người dùng (HITL interrupt)
     hitl_required: bool

@@ -27,6 +27,7 @@ class MessageResponse(BaseModel):
     """Thông tin chi tiết một tin nhắn trong phiên hội thoại."""
 
     id: str
+    turn_id: str | None = None
     sender: str  # "user" | "assistant"
     content: str
     status: str
@@ -48,6 +49,7 @@ class ConversationDetailResponse(BaseModel):
     """Thông tin chi tiết phiên trò chuyện kèm toàn bộ tin nhắn để hydrate UI."""
 
     id: str
+    active_turn_id: str | None = None
     title: str
     created_at: str
     updated_at: str

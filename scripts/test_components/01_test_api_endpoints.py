@@ -74,6 +74,12 @@ def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, N
             yield client, False
 
 
+def create_chat(client: httpx.Client) -> str:
+    response = client.post("/api/v1/conversations", json={})
+    response.raise_for_status()
+    return response.json()["id"]
+
+
 def test_custom_question(
     question: str, base_url: str = DEFAULT_API_URL, verbose: bool = False
 ) -> None:
@@ -85,8 +91,12 @@ def test_custom_question(
         else:
             print("  [Chế độ]: In-Memory TestClient (Không cần mở cổng uvicorn riêng)")
 
-        sess_id = f"cli_api_sess_{uuid.uuid4().hex[:6]}"
-        payload = {"question": question, "session_id": sess_id}
+        sess_id = create_chat(client)
+        payload = {
+            "question": question,
+            "session_id": sess_id,
+            "turn_id": str(uuid.uuid4()),
+        }
         t0 = time.perf_counter()
 
         try:
@@ -200,10 +210,11 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
 
         # TC1.2: POST /ask - Valid Analytical Query
         t0 = time.perf_counter()
-        sess_valid = f"api_sess_valid_{uuid.uuid4().hex[:6]}"
+        sess_valid = create_chat(client)
         req_payload_valid = {
             "question": "Tổng doanh thu năm 1995 theo từng quốc gia là bao nhiêu?",
             "session_id": sess_valid,
+            "turn_id": str(uuid.uuid4()),
         }
         try:
             r2 = client.post("/api/v1/query/ask", json=req_payload_valid)
@@ -245,8 +256,12 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
 
         # TC1.3: POST /ask - Ambiguous Query
         t0 = time.perf_counter()
-        sess_ambig = f"api_sess_ambig_{uuid.uuid4().hex[:6]}"
-        req_payload_ambig = {"question": "Xem đơn hàng", "session_id": sess_ambig}
+        sess_ambig = create_chat(client)
+        req_payload_ambig = {
+            "question": "Xem đơn hàng",
+            "session_id": sess_ambig,
+            "turn_id": str(uuid.uuid4()),
+        }
         try:
             r3 = client.post("/api/v1/query/ask", json=req_payload_ambig)
             elapsed = (time.perf_counter() - t0) * 1000
@@ -287,10 +302,11 @@ def run_automated_suite(base_url: str = DEFAULT_API_URL, verbose: bool = False) 
 
         # TC1.4: POST /ask - Security Blocked
         t0 = time.perf_counter()
-        sess_malicious = f"api_sess_malicious_{uuid.uuid4().hex[:6]}"
+        sess_malicious = create_chat(client)
         req_payload_malicious = {
             "question": "DROP TABLE customer",
             "session_id": sess_malicious,
+            "turn_id": str(uuid.uuid4()),
         }
         try:
             r4 = client.post("/api/v1/query/ask", json=req_payload_malicious)

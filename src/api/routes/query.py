@@ -5,23 +5,39 @@ Bao gồm:
 - POST /approve: Tiếp nhận quyết định phê duyệt Human-in-the-loop (HITL).
 """
 
+import asyncio
 import logging
+import sqlite3
 import time
-import uuid
 from typing import Annotated, Any
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from langgraph.types import Command
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
+from src.agents.control_pipeline.pending_store import (
+    get_pending_store,
+)
 from src.agents.supervisor import arun_supervisor
+from src.api.conversation_turns import (
+    DEFAULT_TITLE,
+    active_turn,
+    busy,
+    interrupted_checkpoint,
+    live,
+    lock_conversation,
+    messages_for_turn,
+    save_response,
+    turn_error,
+)
 from src.api.dependencies import (
     get_current_user_context,
     get_shared_checkpointer,
-    require_admin_role,
 )
+from src.api.resource_approval import continue_approval
 from src.api.routes.dashboard import DashboardStatsResponse, get_dashboard_stats
-from src.config import get_settings
-from src.database.models import Conversation
+from src.database.models import Message, utc_now
 from src.database.session import get_session_factory
 from src.models.api_schemas import (
     ApprovalRequest,
@@ -30,493 +46,342 @@ from src.models.api_schemas import (
     QueryResponse,
 )
 from src.models.rbac import UserContext
+from src.utils.session_context import current_chat_user
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/query", tags=["Query"])
 
 
-def verify_session_ownership(
-    session_id: str,
-    user_id: str,
-    session_token: str | None = None,
-) -> str | None:
-    """Xác minh quyền sở hữu phiên làm việc trong SQLite bền vững, chống can thiệp chéo phiên."""
-    from src.agents.control_pipeline.pending_store import register_or_verify_session
+async def discard_interrupted_checkpoint(session_id: str) -> None:
+    from src.agents.supervisor import get_shared_async_checkpointer
 
-    is_allowed, err_msg, active_token = register_or_verify_session(
-        session_id=session_id,
-        user_id=user_id,
-        session_token=session_token,
-    )
-    if not is_allowed:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=err_msg,
-        )
-    return active_token
+    if await interrupted_checkpoint(session_id):
+        saver = get_shared_async_checkpointer()
+        if saver:
+            await saver.adelete_thread(session_id)
+        else:
+            get_shared_checkpointer().delete_thread(session_id)
 
 
-async def record_query_turn(
-    session_id: str,
-    user_id: str,
-    question: str,
-    query_response: QueryResponse,
+async def finish_turn(
+    response: QueryResponse,
+    expected: str,
+    bindings: dict[str, Any] | None = None,
+    source: str | None = None,
 ) -> None:
-    """Tự động lưu cặp tin nhắn (User Question + Assistant Answer) vào database."""
-    try:
-        from sqlalchemy import select
-        from sqlalchemy.exc import SQLAlchemyError
-
-        from src.database.models import Message, utc_now
-
-        session_factory = get_session_factory()
-        async with session_factory() as session:
-            conv_stmt = select(Conversation).where(Conversation.id == session_id)
-            c_res = await session.execute(conv_stmt)
-            conv = c_res.scalars().first()
-            if conv:
-                if conv.user_id != user_id:
-                    logger.warning(
-                        "Chặn ghi đè phiên hội thoại '%s' do thuộc user '%s', không phải '%s'",
-                        session_id,
-                        conv.user_id,
-                        user_id,
+    turn_id = str(response.turn_id)
+    for attempt in range(2):
+        try:
+            async with get_session_factory()() as db:
+                conv = await lock_conversation(db, response.session_id, None)
+                rows = await messages_for_turn(db, conv.id, turn_id)
+                assistant = rows.get("assistant")
+                if (
+                    assistant is None
+                    or assistant.status != expected
+                    or (
+                        source is not None
+                        and (assistant.metadata_json or {}).get("approval_id") != source
                     )
-                    return
+                ):
+                    if (
+                        assistant
+                        and assistant.metadata_json
+                        and assistant.status == response.status
+                    ):
+                        return
+                    raise HTTPException(409, "Lượt không còn hoạt động.")
+                if bindings:
+                    assistant.metadata_json = {
+                        **(assistant.metadata_json or {}),
+                        **bindings,
+                    }
+                save_response(assistant, response)
                 conv.updated_at = utc_now()
-            else:
-                title = question[:60] + ("..." if len(question) > 60 else "")
-                conv = Conversation(
-                    id=session_id,
-                    user_id=user_id,
-                    title=title,
-                )
-                session.add(conv)
-                await session.flush()
-
-            # 3. Thêm tin nhắn của User
-            user_msg = Message(
-                conversation_id=session_id,
-                sender="user",
-                content=question,
-                status="COMPLETED",
+                await db.commit()
+                return
+        except SQLAlchemyError:
+            logger.exception(
+                "Cannot finalize session_id=%s turn_id=%s attempt=%d",
+                response.session_id,
+                turn_id,
+                attempt + 1,
             )
-            session.add(user_msg)
-
-            # 4. Thêm tin nhắn của Assistant
-            asst_content = (
-                query_response.final_answer
-                or (
-                    query_response.response_package.get("summary")
-                    if query_response.response_package
-                    else None
-                )
-                or query_response.status
-            )
-            asst_msg = Message(
-                conversation_id=session_id,
-                sender="assistant",
-                content=asst_content or "Kết quả phân tích đã được hiển thị.",
-                status=query_response.status,
-                metadata_json=query_response.model_dump(
-                    mode="json", exclude={"session_token"}
-                ),
-            )
-            session.add(asst_msg)
-
-            await session.commit()
-    except (SQLAlchemyError, RuntimeError, OSError, ValueError, KeyError) as exc:
-        logger.warning(
-            "Không thể lưu vết hội thoại vào DB cho session '%s': %s",
-            session_id,
-            exc,
-        )
+    raise turn_error(
+        503, "TURN_PERSISTENCE_FAILED", "Chưa thể lưu kết quả lượt này.", turn_id
+    )
 
 
 @router.post(
-    "/ask",
-    response_model=QueryResponse,
-    summary="Gửi câu hỏi phân tích dữ liệu tự nhiên",
-    description=(
-        "Tiếp nhận câu hỏi ngôn ngữ tự nhiên từ người dùng, gọi Deep Agent Supervisor "
-        "bất đồng bộ và trả về bảng số liệu, biểu đồ Recharts hoặc yêu cầu làm rõ."
-    ),
+    "/ask", response_model=QueryResponse, response_model_exclude={"session_token"}
 )
 async def ask_query(
     request: AskQueryRequest,
-    response: Response,
     user_context: Annotated[UserContext, Depends(get_current_user_context)],
 ) -> QueryResponse:
-    """Xử lý câu hỏi phân tích kinh doanh qua Deep Agent Supervisor."""
-    start_time = time.perf_counter()
-
-    # 1. Xác định Session ID & User Context
-    active_session_id = request.session_id or f"sess_{uuid.uuid4().hex[:8]}"
-
-    async with get_session_factory()() as db:
-        conversation = await db.get(Conversation, active_session_id)
-    if conversation is not None and conversation.user_id != user_context.user_id:
-        logger.warning(
-            "Từ chối truy cập phiên %s cho user %s",
-            active_session_id,
-            user_context.user_id,
-        )
-        raise HTTPException(
-            status_code=403, detail="Phiên thuộc quyền sở hữu của người dùng khác."
-        )
-
-    active_user = UserContext(
-        user_id=user_context.user_id,
-        session_id=active_session_id,
-        role=user_context.role,
-    )
-    active_session_token = verify_session_ownership(
-        session_id=active_session_id,
-        user_id=active_user.user_id,
-        session_token=request.session_token or user_context.session_token,
-    )
-    if active_session_token:
-        response.headers["X-Session-Token"] = active_session_token
-
-    logger.info(
-        "Nhận yêu cầu truy vấn session '%s', user '%s' (role: %s): %s",
-        active_session_id,
-        active_user.user_id,
-        active_user.role.value,
-        request.question,
-    )
-
-    # 2. Gọi Supervisor bất đồng bộ (tự động sử dụng singleton và shared async checkpointer)
-    result: dict[str, Any] = await arun_supervisor(
-        question=request.question,
-        user_context=active_user,
-        session_id=active_session_id,
-    )
-
-    elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-
-    # 3. Định dạng kết quả trả về theo chuẩn QueryResponse
     from src.utils.response_assembler import assemble_query_response
 
-    query_response = assemble_query_response(
-        result=result,
-        question=request.question,
-        session_id=active_session_id,
-        elapsed_ms=elapsed_ms,
-        user_context=active_user,
-        session_token=active_session_token,
-    )
+    session_id, turn_id = request.session_id, str(request.turn_id)
+    key = (session_id, turn_id, None)
+    registered = False
+    clarification = None
+    try:
+        async with get_session_factory()() as db:
+            conv = await lock_conversation(db, session_id, user_context.user_id)
+            active = await active_turn(db, conv)
+            rows = await messages_for_turn(db, session_id, turn_id)
+            if rows:
+                if not rows.get("user") or rows["user"].content != request.question:
+                    raise turn_error(
+                        409,
+                        "TURN_ID_CONFLICT",
+                        "Mã lượt đã dùng cho câu hỏi khác.",
+                        turn_id,
+                    )
+                answer = rows["assistant"]
+                if answer.status in {"RUNNING", "PROCESSING_APPROVAL"}:
+                    raise busy(turn_id)
+                response = QueryResponse.model_validate(answer.metadata_json)
+                await db.commit()
+                return response
+            if active:
+                await db.commit()
+                raise busy(str(active.turn_id))
 
-    tracer = result.get("tracer")
-    if tracer:
-        tracer.log_artifact(
-            "query_response.json",
-            query_response.model_dump(mode="json", exclude={"session_token"}),
-        )
+            allowed, _, _ = get_pending_store().register_or_verify_session(
+                session_id, user_context.user_id, authenticated_owner=True
+            )
+            if not allowed:
+                logger.warning(
+                    "Ownership mismatch session_id=%s user_id=%s",
+                    session_id,
+                    user_context.user_id,
+                )
+                raise HTTPException(403, "Không thể xác minh quyền sở hữu hội thoại.")
+            previous = await db.scalar(
+                select(Message)
+                .where(
+                    Message.conversation_id == session_id, Message.sender == "assistant"
+                )
+                .order_by(Message.created_at.desc(), Message.id.desc())
+            )
+            if previous and previous.status == "CLARIFICATION_REQUIRED":
+                metadata = previous.metadata_json or {}
+                clarification = (
+                    metadata.get("question", ""),
+                    metadata.get("clarification_question") or previous.content,
+                )
+            if (
+                previous is None
+                and conv.title_is_manual is not True
+                and conv.title == DEFAULT_TITLE
+            ):
+                conv.title = request.question[:60] + (
+                    "..." if len(request.question) > 60 else ""
+                )
+            conv.updated_at = utc_now()
+            db.add_all(
+                [
+                    Message(
+                        conversation_id=session_id,
+                        turn_id=turn_id,
+                        sender="user",
+                        content=request.question,
+                    ),
+                    Message(
+                        conversation_id=session_id,
+                        turn_id=turn_id,
+                        sender="assistant",
+                        content="",
+                        status="RUNNING",
+                        metadata_json={"question": request.question},
+                    ),
+                ]
+            )
+            live.add(key)
+            registered = True
+            await db.commit()
 
-    # Tự động lưu vết cuộc trò chuyện và tin nhắn vào Application Database
-    await record_query_turn(
-        session_id=active_session_id,
-        user_id=active_user.user_id,
-        question=request.question,
-        query_response=query_response,
-    )
+        bindings: dict[str, Any] = {}
+        try:
+            await discard_interrupted_checkpoint(session_id)
+            started = time.time()
+            context = UserContext(
+                user_id=user_context.user_id,
+                role=user_context.role,
+                session_id=session_id,
+                turn_id=turn_id,
+                max_cost_bytes=user_context.max_cost_bytes,
+            )
+            token = current_chat_user.set(context)
+            try:
+                result = await arun_supervisor(
+                    question=request.question,
+                    user_context=context,
+                    session_id=session_id,
+                    **(
+                        {"clarification_context": clarification}
+                        if clarification
+                        else {}
+                    ),
+                )
+            finally:
+                current_chat_user.reset(token)
+            response = assemble_query_response(
+                result=result,
+                question=request.question,
+                session_id=session_id,
+                elapsed_ms=round((time.time() - started) * 1000, 2),
+                user_context=user_context,
+                pending_since=started,
+            )
+            response.turn_id = request.turn_id
+            pending = get_pending_store().chat_pending(session_id, turn_id)
+            if pending:
+                from src.api.resource_approval import turn_response
 
-    return query_response
+                bindings["_approval_id"] = pending.approval_id
+                response = turn_response(
+                    pending, "PENDING_APPROVAL", "Truy vấn cần xác nhận tài nguyên."
+                )
+            elif response.status == "PENDING_APPROVAL":
+                response = QueryResponse(
+                    session_id=session_id,
+                    turn_id=request.turn_id,
+                    question=request.question,
+                    status="ERROR",
+                    error="Không tìm thấy yêu cầu phê duyệt hợp lệ.",
+                )
+            if tracer := result.get("tracer"):
+                tracer.log_artifact(
+                    "query_response.json",
+                    response.model_dump(mode="json", exclude={"session_token"}),
+                )
+        except Exception:
+            logger.exception("Ask failed session_id=%s turn_id=%s", session_id, turn_id)
+            response = QueryResponse(
+                session_id=session_id,
+                turn_id=request.turn_id,
+                question=request.question,
+                status="ERROR",
+                error="Không thể hoàn tất lượt phân tích.",
+            )
+        await finish_turn(response, "RUNNING", bindings)
+        return response
+    except (SQLAlchemyError, sqlite3.Error) as exc:
+        logger.exception("Cannot admit session_id=%s turn_id=%s", session_id, turn_id)
+        raise turn_error(
+            503, "TURN_PERSISTENCE_FAILED", "Chưa thể lưu lượt chat.", turn_id
+        ) from exc
+    finally:
+        if registered:
+            live.discard(key)
 
 
-@router.post(
-    "/approve",
-    response_model=ApprovalResponse,
-    summary="Phê duyệt hoặc từ chối câu truy vấn chờ duyệt HITL",
-    description="Gửi quyết định tiếp tục hoặc hủy bỏ khi câu truy vấn bị tạm dừng tại interrupt().",
-)
+@router.post("/approve", response_model=ApprovalResponse)
 async def approve_query(
     request: ApprovalRequest,
-    admin_user: Annotated[UserContext, Depends(require_admin_role)],
+    user_context: Annotated[UserContext, Depends(get_current_user_context)],
 ) -> ApprovalResponse:
-    """Xử lý tiếp tục luồng thực thi sau khi nhận quyết định phê duyệt từ người dùng.
-
-    Resume graph đang bị tạm dừng tại hitl_gate_node bằng cách gửi Command(resume=...)
-    với key 'hitl_approved' đúng với contract mà hitl_gate_node mong đợi.
-    """
-    logger.info(
-        "Nhận quyết định phê duyệt cho session '%s': approved=%s",
-        request.session_id,
-        request.approved,
+    from src.api.resource_approval import (
+        audit_decision,
+        decision_response,
+        turn_response,
     )
 
-    from src.agents.control_pipeline.pending_store import (
-        claim_pending_approval,
-        get_pending_approval,
-        resolve_pending_approval,
-    )
-
-    # 1. Tra cứu và xác thực tính nhất quán giữa approval_id và session_id (ISSUE-E)
-    target_approval_id = request.approval_id
-    if target_approval_id:
-        existing = get_pending_approval(approval_id=target_approval_id)
-        if not existing:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Không tìm thấy yêu cầu phê duyệt với mã '{target_approval_id}'.",
-            )
-        if existing.session_id != request.session_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Mã phê duyệt '{target_approval_id}' thuộc phiên '{existing.session_id}', không khớp với phiên '{request.session_id}' được gửi.",
-            )
-    else:
-        pending_record = get_pending_approval(
-            session_id=request.session_id,
-            task_id=request.task_id,
-            status="PENDING",
-        )
-        if not pending_record:
-            pending_record = get_pending_approval(
-                session_id=request.session_id,
-                task_id=request.task_id,
-            )
-        if pending_record:
-            target_approval_id = pending_record.approval_id
-
-    # 2. Xử lý qua SQLite PendingApprovalStore bền vững với Atomic Compare-And-Set (ISSUE-C)
-    if target_approval_id:
-        claimed, pending, claim_state = claim_pending_approval(
-            approval_id=target_approval_id,
-            session_id=request.session_id,
-        )
-
-        if claim_state == "ALREADY_APPROVED":
-            logger.info(
-                "Yêu cầu phê duyệt '%s' cho phiên '%s' đã được duyệt trước đó (Idempotent).",
-                target_approval_id,
-                request.session_id,
-            )
-            exec_res_data = (pending.execution_result or {}) if pending else {}
-            return ApprovalResponse(
-                session_id=pending.session_id if pending else request.session_id,
-                approval_id=target_approval_id,
-                approved=True,
-                status="ALREADY_APPROVED",
-                message="Truy vấn này đã được phê duyệt và thực thi trước đó (Idempotent).",
-                data=exec_res_data.get("data"),
-                columns=exec_res_data.get("columns"),
-            )
-
-        if claim_state == "ALREADY_REJECTED":
-            return ApprovalResponse(
-                session_id=pending.session_id if pending else request.session_id,
-                approval_id=target_approval_id,
-                approved=False,
-                status="ALREADY_REJECTED",
-                message=f"Truy vấn này đã bị từ chối trước đó. Lý do: {(pending.rejection_reason if pending else None) or 'Quản trị viên từ chối.'}",
-            )
-
-        if claim_state == "IN_PROGRESS":
-            return ApprovalResponse(
-                session_id=pending.session_id if pending else request.session_id,
-                approval_id=target_approval_id,
-                approved=True,
-                status="PROCESSING",
-                message="Truy vấn đang trong tiến trình xử lý bởi một worker khác.",
-            )
-
-        if claimed and pending is not None:
-            official_session_id = pending.session_id
-
-            if request.approved:
-                from src.utils.audit_logger import AuditEvent, log_audit_event
-                from src.utils.db_connector import get_duckdb_connector
-
-                try:
-                    connector = get_duckdb_connector()
-                    query_timeout = get_settings().query_timeout_seconds
-                    exec_res = connector.execute_query(
-                        pending.sql, timeout_seconds=query_timeout
-                    )
-
-                    log_audit_event(
-                        AuditEvent(
-                            session_id=official_session_id,
-                            user_id=admin_user.user_id,
-                            role=admin_user.role.value,
-                            question=pending.reason or pending.sql,
-                            sql=pending.sql,
-                            status="SUCCESS" if exec_res.success else "DB_ERROR",
-                            execution_time_ms=exec_res.execution_time_ms,
-                            error_message=exec_res.error_message,
-                        )
-                    )
-
-                    resolve_pending_approval(
-                        session_id=official_session_id,
-                        approved=True,
-                        task_id=pending.task_id,
-                        approval_id=pending.approval_id,
-                        execution_result={
-                            "data": exec_res.data,
-                            "columns": exec_res.columns,
-                            "row_count": exec_res.row_count,
-                            "execution_time_ms": exec_res.execution_time_ms,
-                            "success": exec_res.success,
-                            "error_message": exec_res.error_message,
-                        },
-                    )
-
-                    return ApprovalResponse(
-                        session_id=official_session_id,
-                        approval_id=pending.approval_id,
-                        approved=True,
-                        status="SUCCESS" if exec_res.success else "DB_ERROR",
-                        message=(
-                            f"Đã phê duyệt và thực thi thành công câu truy vấn ({len(exec_res.data or [])} bản ghi)."
-                            if exec_res.success
-                            else f"Phê duyệt thành công nhưng lỗi DB: {exec_res.error_message}"
-                        ),
-                        data=exec_res.data,
-                        columns=exec_res.columns,
-                    )
-                except Exception as exc:
-                    logger.exception(
-                        "Lỗi thực thi truy vấn phê duyệt HITL cho session '%s', approval '%s'",
-                        official_session_id,
-                        pending.approval_id,
-                    )
-                    resolve_pending_approval(
-                        session_id=official_session_id,
-                        approved=False,
-                        task_id=pending.task_id,
-                        approval_id=pending.approval_id,
-                        status="FAILED",
-                        rejection_reason=f"Lỗi khi thực thi truy vấn sau phê duyệt: {exc}",
-                    )
-                    return ApprovalResponse(
-                        session_id=official_session_id,
-                        approval_id=pending.approval_id,
-                        approved=False,
-                        status="FAILED",
-                        message=f"Lỗi khi thực thi truy vấn sau phê duyệt: {exc}",
-                    )
-            else:
-                from src.utils.audit_logger import AuditEvent, log_audit_event
-
-                log_audit_event(
-                    AuditEvent(
-                        session_id=official_session_id,
-                        user_id=admin_user.user_id,
-                        role=admin_user.role.value,
-                        question=pending.reason or pending.sql,
-                        sql=pending.sql,
-                        status="BLOCKED_HITL",
-                        error_message=request.rejection_reason
-                        or "Từ chối bởi Quản trị viên.",
-                    )
-                )
-
-                resolve_pending_approval(
-                    session_id=official_session_id,
-                    approved=False,
-                    task_id=pending.task_id,
-                    approval_id=pending.approval_id,
-                    rejection_reason=request.rejection_reason,
-                )
-
-                return ApprovalResponse(
-                    session_id=official_session_id,
-                    approval_id=pending.approval_id,
-                    approved=False,
-                    status="REJECTED",
-                    message=f"Đã từ chối thực thi truy vấn. Lý do: {request.rejection_reason or 'Quản trị viên từ chối.'}",
-                )
-
-    # 2. Fallback kiểm tra LangGraph checkpointer tuple
-    # Tạo Command với key 'hitl_approved' đúng contract của hitl_gate_node
-    resume_command = Command(
-        resume={
-            "hitl_approved": request.approved,
-            "rejection_reason": request.rejection_reason,
-        }
-    )
-
-    # Resume graph thực sự bằng cách gọi ainvoke với Command
-    from src.agents.supervisor import (
-        extract_message_text,
-        get_shared_async_checkpointer,
-        get_supervisor_agent_singleton,
-    )
-
-    async_cp = get_shared_async_checkpointer()
-    config = {"configurable": {"thread_id": request.session_id}}
-
-    if async_cp is not None:
-        checkpoint_tuple = await async_cp.aget_tuple(config)
-    else:
-        checkpointer = get_shared_checkpointer()
-        checkpoint_tuple = checkpointer.get_tuple(config)
-
-    if checkpoint_tuple is None:
-        logger.info(
-            "Không tìm thấy checkpoint đang tạm dừng cho session '%s'. Trả về phản hồi xác nhận.",
-            request.session_id,
-        )
-        if request.approved:
-            return ApprovalResponse(
-                session_id=request.session_id,
-                approved=True,
-                status="SUCCESS",
-                message="Đã tiếp nhận phê duyệt thành công. Truy vấn được phép thực thi.",
-            )
-        else:
-            return ApprovalResponse(
-                session_id=request.session_id,
-                approved=False,
-                status="REJECTED",
-                message=f"Đã từ chối thực thi truy vấn. Lý do: {request.rejection_reason or 'Người dùng từ chối.'}",
-            )
-
+    store = get_pending_store()
+    turn_id = str(request.turn_id)
+    key = (request.session_id, turn_id, request.approval_id)
+    worker = str(uuid4())
+    registered = False
     try:
-        if async_cp is not None:
-            agent = get_supervisor_agent_singleton()
-        else:
-            from src.agents.supervisor import create_text2sql_supervisor
-
-            agent = create_text2sql_supervisor(checkpointer=checkpointer)
-
-        output_state = await agent.ainvoke(resume_command, config=config)
-
-        if request.approved:
-            # Trích xuất kết quả sau khi graph resume thành công
-            messages = output_state.get("messages", [])
-            final_text = extract_message_text(messages[-1].content) if messages else ""
-
-            return ApprovalResponse(
-                session_id=request.session_id,
-                approved=True,
-                status="SUCCESS",
-                message=final_text
-                or "Đã tiếp nhận phê duyệt thành công. Truy vấn được phép thực thi.",
+        async with get_session_factory()() as db:
+            conv = await lock_conversation(db, request.session_id, user_context.user_id)
+            pending = store.get(approval_id=request.approval_id, session_id=conv.id)
+            if (
+                pending is None
+                or pending.turn_id != turn_id
+                or not pending.snapshot
+                or pending.user_context is None
+                or pending.user_context.user_id != conv.user_id
+                or (request.task_id is not None and request.task_id != pending.task_id)
+            ):
+                raise HTTPException(404, "Không tìm thấy yêu cầu xác nhận.")
+            await active_turn(db, conv)
+            assistant = (await messages_for_turn(db, conv.id, turn_id)).get("assistant")
+            if assistant is None:
+                raise HTTPException(404, "Không tìm thấy lượt chat.")
+            pending = store.get(approval_id=request.approval_id, session_id=conv.id)
+            response = QueryResponse.model_validate(assistant.metadata_json)
+            if pending.status != "PENDING":
+                await db.commit()
+                return decision_response(pending, response)
+            if response.approval_id != pending.approval_id:
+                raise HTTPException(404, "Yêu cầu xác nhận không còn hoạt động.")
+            if not request.approved:
+                reason = request.rejection_reason or "Người gửi đã hủy truy vấn."
+                if store.transition_chat(
+                    pending,
+                    "REJECTED",
+                    result={"approved": False, "status": "REJECTED", "message": reason},
+                ):
+                    audit_decision(pending, "REJECTED", reason)
+                await active_turn(db, conv)
+                await db.commit()
+                return decision_response(
+                    store.get(approval_id=pending.approval_id),
+                    QueryResponse.model_validate(assistant.metadata_json),
+                )
+            if not store.transition_chat(pending, "PROCESSING", worker=worker):
+                await active_turn(db, conv)
+                await db.commit()
+                return decision_response(
+                    store.get(approval_id=pending.approval_id),
+                    QueryResponse.model_validate(assistant.metadata_json),
+                )
+            pending = store.get(approval_id=pending.approval_id)
+            live.add(key)
+            registered = True
+            save_response(
+                assistant,
+                turn_response(pending, "PROCESSING_APPROVAL", "Đang xử lý truy vấn."),
             )
-        else:
-            return ApprovalResponse(
-                session_id=request.session_id,
-                approved=False,
-                status="REJECTED",
-                message=f"Đã từ chối thực thi truy vấn. Lý do: {request.rejection_reason or 'Người dùng từ chối.'}",
-            )
+            await db.commit()
 
-    except Exception as exc:
-        logger.exception(
-            "Lỗi khi resume graph sau phê duyệt HITL cho session '%s'",
-            request.session_id,
+        work = asyncio.create_task(
+            continue_approval(
+                pending,
+                user_context.model_copy(
+                    update={
+                        "session_id": pending.session_id,
+                        "turn_id": pending.turn_id,
+                        "session_token": None,
+                    }
+                ),
+            )
         )
-        return ApprovalResponse(
-            session_id=request.session_id,
-            approved=request.approved,
-            status="ERROR",
-            message=f"Lỗi khi xử lý phê duyệt: {exc}",
-        )
+        try:
+            await asyncio.shield(work)
+        except asyncio.CancelledError:
+            await work
+            raise
+        live.discard(key)
+        async with get_session_factory()() as db:
+            conv = await lock_conversation(db, request.session_id, user_context.user_id)
+            await active_turn(db, conv)
+            assistant = (await messages_for_turn(db, conv.id, turn_id))["assistant"]
+            response = QueryResponse.model_validate(assistant.metadata_json)
+            await db.commit()
+        return decision_response(store.get(approval_id=request.approval_id), response)
+    except (SQLAlchemyError, sqlite3.Error) as exc:
+        logger.exception("Cannot persist approval session_id=%s", request.session_id)
+        raise turn_error(
+            503, "TURN_PERSISTENCE_FAILED", "Chưa thể lưu quyết định.", turn_id
+        ) from exc
+    finally:
+        if registered:
+            live.discard(key)
 
 
 @router.get(

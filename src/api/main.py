@@ -73,8 +73,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
         # Khởi tạo Application Database và seed persona khi bật demo
         await init_db()
         logger.info("Khởi tạo Application Database (SQLAlchemy 2.0 Async) thành công.")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.warning("Cảnh báo khi khởi tạo Application Database: %s", exc)
+        raise
 
     # Khởi tạo Checkpointer AsyncSqliteSaver và Supervisor Graph singleton cho vòng đời ứng dụng
     db_path = Path(settings.checkpoints_db_path).resolve()

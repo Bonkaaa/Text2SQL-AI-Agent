@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from src.agents.control_pipeline.pending_store import PendingApproval
 from src.models.rbac import UserContext, UserRole
 from src.utils.audit_logger import AuditLogger
 from src.utils.db_connector import DuckDBConnector
@@ -90,7 +91,10 @@ def api_headers(api_db: None) -> Callable[[str], Awaitable[dict[str, str]]]:
         async with get_session_factory()() as db:
             email = f"test-{uuid.uuid4().hex}@example.com"
             user = User(
-                email=email, full_name="API Test", role=role, hashed_password="unused"
+                email=email,
+                full_name="API Test",
+                role=role,
+                hashed_password="unused",
             )
             db.add(user)
             await db.commit()
@@ -98,3 +102,92 @@ def api_headers(api_db: None) -> Callable[[str], Awaitable[dict[str, str]]]:
         return {"Authorization": f"Bearer {token}"}
 
     return create
+
+
+@pytest.fixture
+def bind_pending_turn(
+    api_db: None,
+) -> Callable[[PendingApproval], Awaitable[dict[str, str]]]:
+    """Seed the saved conversation and turn for a pending-store execution test."""
+    from src.agents.control_pipeline.pending_store import get_pending_store
+    from src.database.models import Conversation, Message, User
+    from src.database.session import get_session_factory
+    from src.models.api_schemas import QueryResponse
+    from src.models.artifacts import AnalysisPlan, AnalysisTask
+    from src.models.rbac import UserContext
+    from src.services.auth_service import create_access_token
+
+    async def bind(pending: PendingApproval) -> dict[str, str]:
+        turn_id = uuid.uuid4()
+        pending.turn_id = str(turn_id)
+        pending.task_id = pending.task_id or "task_1"
+        pending.snapshot = {
+            "question": "Câu hỏi thử",
+            "analysis_mode": "DIRECT",
+            "plan": AnalysisPlan(
+                goal="Câu hỏi thử",
+                tasks=[
+                    AnalysisTask(
+                        task_id=pending.task_id,
+                        description="Câu hỏi thử",
+                        status="BLOCKED_HITL",
+                    )
+                ],
+            ).model_dump(mode="json"),
+            "artifacts": [],
+        }
+        response = QueryResponse(
+            session_id=pending.session_id,
+            turn_id=turn_id,
+            approval_id=pending.approval_id,
+            question="Câu hỏi thử",
+            status="PENDING_APPROVAL",
+            requires_hitl=True,
+            sql=pending.sql,
+        )
+        async with get_session_factory()() as db:
+            user = User(
+                id=pending.user_context.user_id
+                if pending.user_context
+                else uuid.uuid4().hex,
+                email=f"{uuid.uuid4().hex}@example.com",
+                full_name="Test",
+                role="Analyst",
+                hashed_password="unused",
+            )
+            db.add(user)
+            if pending.user_context is None:
+                pending.user_context = UserContext(
+                    user_id=user.id, session_id=pending.session_id
+                )
+            get_pending_store().save(pending)
+            await db.flush()
+            db.add(Conversation(id=pending.session_id, user_id=user.id))
+            await db.flush()
+            db.add_all(
+                [
+                    Message(
+                        conversation_id=pending.session_id,
+                        sender="user",
+                        turn_id=str(turn_id),
+                        content=response.question,
+                    ),
+                    Message(
+                        conversation_id=pending.session_id,
+                        sender="assistant",
+                        turn_id=str(turn_id),
+                        content="Chờ duyệt",
+                        status=response.status,
+                        metadata_json={
+                            **response.model_dump(mode="json"),
+                            "_approval_id": pending.approval_id,
+                        },
+                    ),
+                ]
+            )
+            await db.commit()
+            return {
+                "Authorization": f"Bearer {create_access_token(user.id, user.email, user.role)}"
+            }
+
+    return bind

@@ -2,6 +2,7 @@
 
 import asyncio
 import secrets
+import uuid
 from collections.abc import AsyncIterator
 from datetime import timedelta
 from pathlib import Path
@@ -174,7 +175,7 @@ async def test_auth_03_spoofed_header_cannot_read_conversation(
 
 
 @pytest.mark.asyncio
-async def test_chat_01_new_and_reopened_conversations_need_session_token(
+async def test_chat_01_owner_can_reopen_without_session_token(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tracer = Mock()
@@ -186,69 +187,52 @@ async def test_chat_01_new_and_reopened_conversations_need_session_token(
         }
     )
     monkeypatch.setattr(query, "arun_supervisor", agent)
-    headers = bearer(await register(client, "phase0-chat"))
-    created = await client.post(
-        "/api/v1/conversations", headers=headers, json={"title": "Chat thử"}
-    )
+    headers = bearer(await register(client, "phase2-chat"))
+    created = await client.post("/api/v1/conversations", headers=headers, json={})
     assert created.status_code == 201
+    session_id = created.json()["id"]
+    payload = {
+        "question": "Doanh thu năm 1995?",
+        "session_id": session_id,
+        "turn_id": str(uuid.uuid4()),
+    }
     ask = "/api/v1/query/ask"
-    payload = {"question": "Doanh thu năm 1995?", "role": "Analyst"}
-    first = await client.post(
-        ask, headers=headers, json={**payload, "session_id": created.json()["id"]}
-    )
-    assert first.status_code == 403
-    assert "Session Token" in first.json()["detail"]
-    agent.assert_not_awaited()
-
-    implicit = await client.post(ask, headers=headers, json=payload)
-    assert implicit.status_code == 200
-    session_id = implicit.json()["session_id"]
-    other = await register(client, "phase1-other-owner")
-    blocked = await client.post(
-        ask,
-        headers=bearer(other),
-        json={
-            **payload,
-            "session_id": session_id,
-            "session_token": implicit.json()["session_token"],
-        },
-    )
-    assert blocked.status_code == 403
-    async with get_session_factory()() as db:
-        other_user = await db.get(User, other["user"]["id"])
-        assert other_user is not None
-        other_user.role = "Admin"
-        await db.commit()
-    blocked_admin = await client.post(
-        ask,
-        headers=bearer(other),
-        json={
-            **payload,
-            "session_id": session_id,
-            "session_token": implicit.json()["session_token"],
-        },
-    )
-    assert blocked_admin.status_code == 403
+    first = await client.post(ask, headers=headers, json=payload)
+    assert first.status_code == 200
+    assert "session_token" not in first.json()
+    other = await register(client, "phase2-other-owner")
+    for role in ("Analyst", "Admin"):
+        async with get_session_factory()() as db:
+            other_user = await db.get(User, other["user"]["id"])
+            assert other_user is not None
+            other_user.role = role
+            await db.commit()
+        blocked = await client.post(
+            ask, headers=bearer(other), json={**payload, "session_token": "old"}
+        )
+        assert blocked.status_code == 404
     loaded = await client.get(f"/api/v1/conversations/{session_id}", headers=headers)
     assert loaded.status_code == 200
     assert [message["sender"] for message in loaded.json()["messages"]] == [
         "user",
         "assistant",
     ]
-    assert "session_token" not in loaded.json()["messages"][1]["metadata_json"]
-    reopened = await client.post(
-        ask, headers=headers, json={**payload, "session_id": session_id}
+    assert "session_token" not in loaded.json()["messages"][-1]["metadata_json"]
+    replay = await client.post(ask, headers=headers, json=payload)
+    assert replay.json() == first.json()
+    follow_up = await client.post(
+        ask,
+        headers=headers,
+        json={**payload, "turn_id": str(uuid.uuid4()), "question": "Còn năm 1996?"},
     )
-    assert reopened.status_code == 403
-    assert "Session Token" in reopened.json()["detail"]
-    agent.assert_awaited_once()
-    trace_payload = tracer.log_artifact.call_args.args[1]
-    assert "session_token" not in trace_payload
+    assert follow_up.status_code == 200
+    assert agent.await_count == 2
+    assert "session_token" not in tracer.log_artifact.call_args.args[1]
 
 
 @pytest.mark.asyncio
 async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, api_headers
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, api_headers, bind_pending_turn
 ) -> None:
     task = AnalysisTask(
         task_id="phase0-task", plan_id="phase0-plan", description="Đếm vùng"
@@ -272,39 +256,40 @@ async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
     assert artifact.status == "BLOCKED_HITL"
     pending = get_pending_approval(session_id=user.session_id, status="PENDING")
     assert pending is not None
+    headers = await bind_pending_turn(pending)
     assert (pending.task_id, pending.plan_id) == (task.task_id, task.plan_id)
 
     with duckdb.connect(get_settings().duckdb_path, read_only=True) as conn:
         connector = db_connector.DuckDBConnector(connection=conn)
         execute = Mock(wraps=connector.execute_query)
         monkeypatch.setattr(connector, "execute_query", execute)
-        monkeypatch.setattr(db_connector, "get_duckdb_connector", lambda: connector)
+        monkeypatch.setattr(
+            "src.agents.control_pipeline.nodes.get_duckdb_connector", lambda: connector
+        )
         payload = {
             "session_id": user.session_id,
             "approval_id": pending.approval_id,
+            "turn_id": pending.turn_id,
             "approved": True,
         }
-        headers = await api_headers("Admin")
-        for expected in ("SUCCESS", "ALREADY_APPROVED"):
+        for expected in ("SUCCESS", "SUCCESS"):
             response = await client.post(
                 "/api/v1/query/approve", json=payload, headers=headers
             )
             assert response.status_code == 200
             assert response.json()["status"] == expected
             assert response.json()["data"] == [{"total": 5}]
-        hydrated = await task_executor.aexecute_analysis_task(task, user)
-        assert hydrated.data == [{"total": 5}]
         execute.assert_called_once()
     generate.assert_awaited_once()
     pipeline.assert_called_once()
     resume.assert_not_called()
     stored = get_pending_approval(approval_id=pending.approval_id)
-    assert stored is not None and stored.status == "APPROVED" and stored.consumed
+    assert stored is not None and stored.status == "APPROVED"
     assert len(get_audit_logger().get_logs(session_id=user.session_id)) == 1
 
 
 @pytest.mark.asyncio
-async def test_hitl_checkpoint_resume_and_acknowledgement_without_checkpoint(
+async def test_hitl_checkpoint_resume_and_reject_missing_checkpoint(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch, api_headers
 ) -> None:
     execute = Mock()
@@ -329,23 +314,152 @@ async def test_hitl_checkpoint_resume_and_acknowledgement_without_checkpoint(
         missing = await client.post(
             url,
             headers=headers,
-            json={"session_id": "phase0-missing", "approved": True},
+            json={
+                "session_id": "phase0-missing",
+                "turn_id": str(uuid.uuid4()),
+                "approval_id": "missing",
+                "approved": True,
+            },
         )
-        assert missing.status_code == 200 and missing.json()["status"] == "SUCCESS"
+        assert missing.status_code == 404
         execute.assert_not_called()
 
-        session_id = "phase0-checkpoint"
-        state = await graph.ainvoke(
-            {"messages": []}, config={"configurable": {"thread_id": session_id}}
+        created = await client.post("/api/v1/conversations", headers=headers, json={})
+        session_id = created.json()["id"]
+        turn_id = str(uuid.uuid4())
+
+        async def pause(**_: object) -> dict:
+            state = await graph.ainvoke(
+                {"messages": []}, config={"configurable": {"thread_id": session_id}}
+            )
+            assert state["__interrupt__"]
+            return {"status": "PENDING_APPROVAL"}
+
+        monkeypatch.setattr(query, "arun_supervisor", pause)
+        asked = await client.post(
+            "/api/v1/query/ask",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": turn_id,
+                "question": "Đếm số vùng",
+            },
         )
-        assert state["__interrupt__"]
+        assert asked.json()["status"] == "ERROR"
         execute.assert_not_called()
         resumed = await client.post(
-            url, headers=headers, json={"session_id": session_id, "approved": True}
+            url,
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": turn_id,
+                "approval_id": "checkpoint-only",
+                "approved": True,
+            },
         )
-        assert resumed.status_code == 200 and resumed.json()["status"] == "SUCCESS"
-        assert resumed.json()["message"] == "Đã resume graph thử."
-        execute.assert_called_once()
+        assert resumed.status_code == 404
+        execute.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_resource_approval_stops_and_resumes_one_task_at_a_time(
+    client,
+    monkeypatch,
+    api_headers,
+):
+    from src.agents.analytics.graph import build_analytics_graph
+    from src.models.artifacts import AnalysisPlan
+
+    connector = db_connector.get_duckdb_connector()
+    execute = Mock(wraps=connector.execute_query)
+    monkeypatch.setattr(connector, "execute_query", execute)
+    monkeypatch.setattr(
+        "src.agents.control_pipeline.nodes.get_duckdb_connector", lambda: connector
+    )
+    monkeypatch.setattr(get_settings(), "hitl_rows_threshold", 1)
+    generate = AsyncMock(
+        side_effect=[
+            SQLGenerationResult(sql=sql, dialect="duckdb", explanation="test")
+            for sql in [
+                "SELECT 1 AS total",
+                "SELECT r_name FROM region",
+                "SELECT n_name FROM nation",
+            ]
+        ]
+    )
+    monkeypatch.setattr(task_executor, "agenerate_sql", generate)
+    monkeypatch.setattr(task_executor, "agenerate_sql_direct", generate)
+
+    async def ask(**kwargs):
+        context = kwargs["user_context"]
+        plan = AnalysisPlan(
+            goal="Test",
+            tasks=[
+                AnalysisTask(task_id=f"task_{index}", description="Danh sách dữ liệu")
+                for index in range(1, 4)
+            ],
+        )
+        return await build_analytics_graph().ainvoke(
+            {
+                "question": kwargs["question"],
+                "analysis_mode": "DIRECT",
+                "plan": plan,
+                "user_context": context,
+                "session_id": context.session_id,
+            }
+        )
+
+    monkeypatch.setattr(query, "arun_supervisor", ask)
+    headers = await api_headers("Analyst")
+    session = (
+        await client.post("/api/v1/conversations", headers=headers, json={})
+    ).json()["id"]
+    turn_id = str(uuid.uuid4())
+    response = await client.post(
+        "/api/v1/query/ask",
+        headers=headers,
+        json={
+            "session_id": session,
+            "turn_id": turn_id,
+            "question": "Test",
+        },
+    )
+    first = response.json()["approval"]
+    assert first["task_id"] == "task_2"
+    assert execute.call_count == 1
+    assert generate.await_count == 2
+    payload = {
+        "session_id": session,
+        "turn_id": turn_id,
+        "approval_id": first["approval_id"],
+    }
+    response = await client.post(
+        "/api/v1/query/approve", headers=headers, json={**payload, "approved": True}
+    )
+    second = response.json()["turn"]["approval"]
+    assert second["task_id"] == "task_3"
+    assert second["approval_id"] != first["approval_id"]
+    assert execute.call_count == 2
+    replay = await client.post(
+        "/api/v1/query/approve", headers=headers, json={**payload, "approved": False}
+    )
+    assert replay.json()["approved"] is True
+    assert replay.json()["turn"]["approval"] == second
+    response = await client.post(
+        "/api/v1/query/approve",
+        headers=headers,
+        json={
+            **payload,
+            "approval_id": second["approval_id"],
+            "approved": False,
+        },
+    )
+    turn = response.json()["turn"]
+    assert turn["status"] == "CANCELLED" and turn["is_partial"]
+    assert [
+        item["task_id"] for item in turn["response_package"]["executed_queries"]
+    ] == ["task_1", "task_2"]
+    assert execute.call_count == 2
 
 
 def test_local_trace_uses_isolated_directory() -> None:

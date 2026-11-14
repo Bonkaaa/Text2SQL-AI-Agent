@@ -18,6 +18,9 @@ AuditStatus = Literal[
     "DB_ERROR",
     "TIMEOUT",
     "SEMANTIC_ERROR",
+    "REJECTED",
+    "EXPIRED",
+    "FAILED",
 ]
 
 
@@ -29,6 +32,9 @@ class AuditEvent(BaseModel):
         description="ID duy nhất của lượt truy vấn (UUID v4)",
     )
     session_id: str = Field(description="ID phiên làm việc (thread_id)")
+    turn_id: str | None = None
+    task_id: str | None = None
+    approval_id: str | None = None
     user_id: str = Field(description="ID người dùng gửi yêu cầu")
     role: str = Field(description="Vai trò người dùng (Analyst / Admin)")
     question: str = Field(description="Câu hỏi ngôn ngữ tự nhiên ban đầu")

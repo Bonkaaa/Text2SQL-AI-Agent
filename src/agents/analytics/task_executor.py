@@ -118,6 +118,8 @@ async def aexecute_analysis_task(
 
     if (
         approved_pending
+        and not approved_pending.turn_id
+        and not user_context.turn_id
         and approved_pending.execution_result
         and consume_pending_approval(approved_pending.approval_id)
     ):
@@ -293,7 +295,7 @@ async def aexecute_analysis_task(
             task.status = "COMPLETED"
             artifact = QueryArtifact(
                 task_id=task.task_id,
-                sql=last_sql,
+                sql=pipeline_output.get("sanitized_sql") or last_sql,
                 dialect=sql_result.dialect,
                 explanation=sql_result.explanation,
                 tables_used=pipeline_output.get("tables_used", []),
@@ -315,24 +317,32 @@ async def aexecute_analysis_task(
                 task.task_id,
                 pipeline_output.get("hitl_reason"),
             )
-            from src.agents.control_pipeline.pending_store import save_pending_approval
+            from src.agents.control_pipeline.pending_store import (
+                PendingApproval,
+                get_pending_store,
+            )
 
             q_hash = hashlib.sha256(task.description.encode()).hexdigest()[:16]
-            save_pending_approval(
+            pending = PendingApproval(
                 session_id=user_context.session_id,
-                sql=last_sql,
+                turn_id=user_context.turn_id,
+                source_approval_id=user_context.approval_id,
+                sql=pipeline_output.get("sanitized_sql") or last_sql,
                 reason=pipeline_output.get("hitl_reason"),
                 estimated_bytes=pipeline_output.get("bytes_scanned", 0),
+                estimated_rows=pipeline_output.get("estimated_rows"),
                 tables_used=pipeline_output.get("tables_used", []),
                 task_id=task.task_id,
                 plan_id=task.plan_id,
                 question_hash=q_hash,
                 user_context=user_context,
             )
+            get_pending_store().save(pending)
             task.status = "BLOCKED_HITL"
             artifact = QueryArtifact(
                 task_id=task.task_id,
-                sql=last_sql,
+                approval_id=pending.approval_id,
+                sql=pending.sql,
                 dialect=sql_result.dialect,
                 explanation=sql_result.explanation,
                 tables_used=pipeline_output.get("tables_used", []),

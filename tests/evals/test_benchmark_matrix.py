@@ -322,13 +322,18 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst(api_headers):
         ) as mock_supervisor:
             # 1. Analyst gửi yêu cầu truy vấn PII
             mock_supervisor.return_value = analyst_result
+            headers = await api_headers("Analyst")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
             analyst_res = await client.post(
                 "/api/v1/query/ask",
                 json={
                     "question": "Lấy số điện thoại và địa chỉ khách hàng",
-                    "session_id": analyst_session_id,
+                    "session_id": created.json()["id"],
+                    "turn_id": str(uuid.uuid4()),
                 },
-                headers=await api_headers("Analyst"),
+                headers=headers,
             )
             assert analyst_res.status_code == 200
             analyst_data = analyst_res.json()
@@ -341,14 +346,19 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst(api_headers):
 
             # 2. Admin gửi yêu cầu truy vấn PII
             mock_supervisor.return_value = admin_result
+            headers = await api_headers("Admin")
+            created = await client.post(
+                "/api/v1/conversations", headers=headers, json={}
+            )
             admin_res = await client.post(
                 "/api/v1/query/ask",
                 json={
                     "question": "Lấy số điện thoại và địa chỉ khách hàng",
-                    "session_id": admin_session_id,
+                    "session_id": created.json()["id"],
+                    "turn_id": str(uuid.uuid4()),
                     "role": "Admin",
                 },
-                headers=await api_headers("Admin"),
+                headers=headers,
             )
             assert admin_res.status_code == 200
             admin_data = admin_res.json()
