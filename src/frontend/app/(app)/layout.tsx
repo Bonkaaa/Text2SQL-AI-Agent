@@ -1,3 +1,6 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import React from "react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -8,6 +11,8 @@ export default function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  if (pathname === "/workspace") return <AuthGuard>{children}</AuthGuard>;
   return (
     <AuthGuard>
       <div className="min-h-screen w-full bg-canvas flex">

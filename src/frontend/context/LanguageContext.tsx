@@ -36,6 +36,8 @@ export function LanguageProvider({
     return defaultLocale;
   });
 
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+
   const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale);
     if (typeof window !== "undefined") {

@@ -41,7 +41,7 @@ describe("ConversationDrawer Component", () => {
 
     expect(screen.getByText("Phân tích doanh số 2003")).toBeInTheDocument();
     expect(screen.getByText("Tồn kho Catalog Sales")).toBeInTheDocument();
-    expect(screen.getByText(/4 tin nhắn/i)).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
   });
 
   it("should trigger callbacks for select, new, and delete", () => {
@@ -74,8 +74,15 @@ describe("ConversationDrawer Component", () => {
     expect(onNew).toHaveBeenCalledTimes(1);
 
     // Delete conversation
-    const deleteBtns = screen.getAllByTitle("Xóa");
+    const dialog = document.querySelector("dialog")!;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    const deleteBtns = screen.getAllByRole("button", { name: "Delete conversation" });
     fireEvent.click(deleteBtns[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    fireEvent.click(deleteBtns[0]);
+    fireEvent.click(dialog.querySelectorAll("button")[1]);
     expect(onDelete).toHaveBeenCalledWith("conv_1");
   });
 
@@ -97,7 +104,7 @@ describe("ConversationDrawer Component", () => {
     );
 
     expect(screen.queryByText("Phân tích doanh số 2003")).not.toBeInTheDocument();
-    const expandBtn = screen.getByTitle("Mở rộng danh sách hội thoại");
+    const expandBtn = screen.getByRole("button", { name: "Open conversations" });
     fireEvent.click(expandBtn);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
