@@ -6,6 +6,7 @@ import { WorkspaceMessage } from "@/hooks/useWorkspace";
 import type { ApprovalPreview } from "@/types/api";
 import { HITLApprovalBanner } from "./HITLApprovalBanner";
 import { TurnResult } from "./TurnResult";
+import { TraceView } from "./views/TraceView";
 import { formatDuration } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -52,7 +53,7 @@ export function MessageItem({ message, conversationId, onApprove, isApproving = 
     : complete || status === "PARTIAL" ? queryResponse?.response_package?.direct_answer || message.content : message.content;
 
   return (
-    <div className="space-y-2">
+    <div data-turn-id={message.turnId || undefined} tabIndex={message.turnId ? -1 : undefined} className="space-y-2">
       {/* Header Meta */}
       <div className="flex items-center gap-1.5 text-[10px] text-muted">
         <div className="w-5 h-5 rounded bg-primary-soft text-primary grid place-items-center shrink-0">
@@ -79,11 +80,27 @@ export function MessageItem({ message, conversationId, onApprove, isApproving = 
       )}
 
       {/* Message Body */}
-      {(!actionable || partial || Boolean(queryResponse?.tasks?.length)) && <div className="bg-surface-2 border border-line rounded-xl p-3.5 space-y-3 text-sm leading-relaxed">
+      {(!actionable || partial || Boolean(queryResponse?.tasks?.length) || Boolean(queryResponse?.trace_events?.length)) && <div className="bg-surface-2 border border-line rounded-xl p-3.5 space-y-3 text-sm leading-relaxed">
         {message.isLoading ? (
-          <div className="flex items-center gap-2 text-muted py-2">
-            <Loader2 className="w-4 h-4 animate-spin text-primary" />
-            <span>{t("workspace.analyzingLoading")}</span>
+          <div className="space-y-2 py-2">
+            <div className="flex items-center gap-2 text-muted">
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+              <span>{t("workspace.analyzingLoading")}</span>
+            </div>
+            {Boolean(message.traceEvents?.length) && (
+              <details className="rounded-lg border border-line bg-surface p-2">
+                <summary className="cursor-pointer text-xs font-semibold text-primary">
+                  {t("workspace.viewLiveTrace")}
+                </summary>
+                <div className="pt-3">
+                  <TraceView
+                    response={queryResponse}
+                    events={message.traceEvents}
+                    isLive
+                  />
+                </div>
+              </details>
+            )}
           </div>
         ) : (
           <p className="text-foreground whitespace-pre-wrap break-words leading-relaxed m-0">
@@ -98,7 +115,7 @@ export function MessageItem({ message, conversationId, onApprove, isApproving = 
           <p>{t("workspace.hitlNarrowQuestion")}</p>
         )}
         {status === "EXPIRED" && <p>{t("workspace.hitlAskAgain")}</p>}
-        {queryResponse && (complete || partial || Boolean(queryResponse.tasks?.length)) && <TurnResult response={queryResponse} />}
+        {queryResponse && (complete || partial || Boolean(queryResponse.tasks?.length) || Boolean(queryResponse.trace_events?.length)) && <TurnResult response={queryResponse} />}
       </div>}
       {actionable && preview && (
         <HITLApprovalBanner preview={preview} onApprove={actionable} isApproving={isApproving} />

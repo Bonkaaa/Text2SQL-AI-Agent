@@ -105,6 +105,20 @@ class SQLitePendingApprovalStore:
         finally:
             conn.close()
 
+    def check_health(self) -> bool:
+        """Kiểm tra các bảng HITL và khả năng ghi lên kho SQLite."""
+        with self._lock, self._connection() as conn:
+            conn.execute("PRAGMA busy_timeout = 1000")
+            conn.execute("SELECT 1 FROM pending_approvals LIMIT 0")
+            conn.execute("SELECT 1 FROM session_ownership LIMIT 0")
+            user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            try:
+                conn.execute("BEGIN")
+                conn.execute(f"PRAGMA user_version = {user_version}")
+            finally:
+                conn.rollback()
+        return True
+
     def _ensure_db(self) -> None:
         """Tạo bảng và indexes nếu chưa tồn tại, tự động nâng cấp schema nếu thiếu cột."""
         with self._lock, self._connection() as conn:

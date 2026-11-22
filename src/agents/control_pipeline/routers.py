@@ -42,3 +42,8 @@ def route_after_execute(state: ControlState) -> str:
     ):
         return "audit"
     return "err_node"
+
+
+def route_after_error(state: ControlState) -> str:
+    """Skip optional LLM diagnostics for user-authored SQL; always continue to audit."""
+    return "audit" if state.get("skip_diagnostics", False) else "diagnostic"

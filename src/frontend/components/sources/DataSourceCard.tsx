@@ -1,78 +1,58 @@
 "use client";
 
-import React from "react";
-import { Database, Clock } from "lucide-react";
+import { Database } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface DataSourceCardProps {
   tableCount?: number;
+  columnCount?: number;
   status?: "connected" | "disconnected" | "syncing";
 }
 
 export function DataSourceCard({
-  tableCount = 8,
+  tableCount = 0,
+  columnCount = 0,
+  status,
 }: DataSourceCardProps) {
   const { t } = useLanguage();
+  const statusLabel = status === "connected"
+    ? t("nav.dbConnected")
+    : status === "syncing"
+      ? t("sources.syncing")
+      : t("sources.disconnected");
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-4 shadow-card space-y-3">
-      {/* Top row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-primary-soft text-primary grid place-items-center">
-            <Database className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-foreground">
-                DuckDB TPC-H Benchmark
-              </h3>
-              <span className="text-[10px] font-bold text-emerald bg-emerald-soft px-2 py-0.5 rounded-full inline-flex items-center gap-1 border border-emerald/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald animate-pulse" />
-                {t("nav.dbConnected")}
-              </span>
-            </div>
-            <p className="text-[11px] text-muted">
-              {t("sources.cardSubtitle")}
-            </p>
-          </div>
+    <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary">
+          <Database aria-hidden className="size-5" />
         </div>
-
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-muted" />
-            <span>{t("sources.metadataAutoSynced")}</span>
-          </span>
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold text-foreground">{t("sources.dataSourceName")}</h2>
+            <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] font-bold text-muted">
+              <span className={`size-1.5 rounded-full ${status === "connected" ? "animate-pulse bg-emerald" : status === "syncing" ? "animate-pulse bg-amber" : "bg-rose"}`} />
+              {statusLabel}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted">{t("sources.cardSubtitle")}</p>
         </div>
+        <span className="ml-auto text-[10px] font-semibold text-primary">{t("sources.schemaLive")}</span>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-line/60">
-        <div className="p-2 rounded-lg bg-surface-2 border border-line">
-          <span className="text-[10px] text-muted font-semibold block">{t("sources.totalTables")}</span>
-          <strong className="text-base font-extrabold text-foreground font-mono tabular-nums">
-            {tableCount}
-          </strong>
-        </div>
-        <div className="p-2 rounded-lg bg-surface-2 border border-line">
-          <span className="text-[10px] text-muted font-semibold block">{t("sources.salesChannels")}</span>
-          <strong className="text-base font-extrabold text-foreground font-mono">
-            Supply Chain & B2B/B2C
-          </strong>
-        </div>
-        <div className="p-2 rounded-lg bg-surface-2 border border-line">
-          <span className="text-[10px] text-muted font-semibold block">{t("sources.sqlEngine")}</span>
-          <strong className="text-base font-extrabold text-foreground font-mono">
-            DuckDB SQL
-          </strong>
-        </div>
-        <div className="p-2 rounded-lg bg-surface-2 border border-line">
-          <span className="text-[10px] text-muted font-semibold block">{t("sources.modeledRecords")}</span>
-          <strong className="text-base font-extrabold text-foreground font-mono tabular-nums">
-            ~8.7M rows
-          </strong>
-        </div>
+      <div className="grid grid-cols-2 gap-2 border-t border-line/60 pt-3 sm:grid-cols-4">
+        {[
+          [t("sources.totalTables"), tableCount],
+          [t("sources.columnCount"), columnCount],
+          [t("sources.salesChannels"), "TPC-H"],
+          [t("sources.sqlEngine"), "DuckDB"],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-line bg-surface-2 p-2">
+            <span className="block text-[10px] font-semibold text-muted">{label}</span>
+            <strong className="font-mono text-base font-extrabold tabular-nums text-foreground">{value}</strong>
+          </div>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }

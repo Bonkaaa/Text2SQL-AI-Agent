@@ -4,7 +4,6 @@ import React, { useState, useMemo } from "react";
 import { Search } from "lucide-react";
 import { TableMetadata, TableCategory } from "@/types/schema";
 import { TableDetailView } from "./TableDetailView";
-import { formatNumber } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface SchemaExplorerProps {
@@ -175,7 +174,7 @@ export function SchemaExplorer({
 
                     <div className="text-right shrink-0">
                       <span className="text-[10px] font-mono tabular-nums text-muted block">
-                        ~{formatNumber(tItem.rowCountEstimate)}
+                        {tItem.columns.length}
                       </span>
                       <span className="text-[9px] px-1.5 py-0.5 rounded bg-surface-2 text-muted border border-line mt-1 inline-block">
                         {tItem.columns.length} {t("sources.cols")}

@@ -1,20 +1,29 @@
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Menu } from "lucide-react";
-import { AppHeader } from "@/components/layout/AppHeader";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { ConversationPanel } from "@/components/workspace/ConversationPanel";
 import { ConversationDrawer } from "@/components/workspace/ConversationDrawer";
+import { WorkspaceNotifications } from "@/components/workspace/WorkspaceNotifications";
 import { useLanguage } from "@/context/LanguageContext";
+import { WorkspaceNotification } from "@/hooks/useWorkspace";
 
 function WorkspaceInner() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const initialQuery = searchParams?.get("q") || null;
+  const initialDraft = searchParams?.get("draft") || null;
+  const requestedConversationId = searchParams?.get("conversation") || null;
+  const requestedTurnId = searchParams?.get("turn") || null;
   const triggeredRef = useRef(false);
   const { t } = useLanguage();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [navigationTarget, setNavigationTarget] = useState<WorkspaceNotification | null>(null);
+  const [missingTurnConversationId, setMissingTurnConversationId] = useState<string | null>(null);
+  const navigationAttempt = useRef(0);
+  const handledUrlNavigation = useRef<string | null>(null);
 
   const {
     messages,
@@ -32,6 +41,9 @@ function WorkspaceInner() {
     loadMore,
     retryList,
     activeConversationId,
+    notifications,
+    unreadConversationIds,
+    dismissNotification,
     isDrawerOpen,
     toggleDrawer,
     loadConversation,
@@ -43,16 +55,77 @@ function WorkspaceInner() {
     selectClarificationOption,
   } = useWorkspace();
 
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    if (restoredRef.current) return;
-    restoredRef.current = true;
-    const id = new URL(window.location.href).searchParams.get("conversation");
-    if (id) {
-      triggeredRef.current = true;
-      void loadConversation(id);
+  const clearNavigationTarget = useCallback((conversationId: string, turnId: string) => {
+    setNavigationTarget((current) => current?.conversationId === conversationId && current.turnId === turnId ? null : current);
+  }, []);
+  const handleSelectConversation = async (id: string) => {
+    navigationAttempt.current += 1;
+    setNavigationTarget(null);
+    setMissingTurnConversationId(null);
+    handledUrlNavigation.current = `${id}|`;
+    router.replace(`/workspace?conversation=${encodeURIComponent(id)}`, { scroll: false });
+    await loadConversation(id);
+  };
+  const handleOpenNotification = async (notification: WorkspaceNotification) => {
+    const attempt = ++navigationAttempt.current;
+    setNavigationTarget(null);
+    setMissingTurnConversationId(null);
+    const loaded = await loadConversation(notification.conversationId);
+    if (navigationAttempt.current !== attempt) return;
+    if (loaded) {
+      setNavigationTarget(notification);
+      handledUrlNavigation.current = `${notification.conversationId}|${notification.turnId}`;
+      const params = new URLSearchParams({
+        conversation: notification.conversationId,
+        turn: notification.turnId,
+      });
+      router.replace(`/workspace?${params.toString()}`, { scroll: false });
     }
-  }, [loadConversation]);
+  };
+
+  useEffect(() => {
+    if (!navigationTarget || loadingDetail
+      || activeConversationId !== navigationTarget.conversationId) return;
+    const targetExists = messages.some((message) => message.role === "assistant" && message.turnId === navigationTarget.turnId);
+    if (targetExists) return;
+    setMissingTurnConversationId(navigationTarget.conversationId);
+    setNavigationTarget(null);
+  }, [activeConversationId, loadingDetail, messages, navigationTarget, t]);
+
+  useEffect(() => {
+    if (!requestedConversationId) return;
+    const key = `${requestedConversationId}|${requestedTurnId || ""}`;
+    if (handledUrlNavigation.current === key) return;
+    handledUrlNavigation.current = key;
+    triggeredRef.current = true;
+    void loadConversation(requestedConversationId).then((loaded) => {
+      if (loaded && requestedTurnId) {
+        setNavigationTarget({
+          id: `history-${requestedTurnId}`,
+          conversationId: requestedConversationId,
+          turnId: requestedTurnId,
+          kind: "result",
+        });
+      }
+    });
+  }, [loadConversation, requestedConversationId, requestedTurnId]);
+
+  useEffect(() => {
+    if (!activeConversationId) return;
+    const currentId = new URL(window.location.href).searchParams.get("conversation");
+    if (currentId === activeConversationId) return;
+    handledUrlNavigation.current = `${activeConversationId}|`;
+    router.replace(`/workspace?conversation=${encodeURIComponent(activeConversationId)}`, { scroll: false });
+  }, [activeConversationId, router]);
+
+  useEffect(() => {
+    if (!initialDraft) return;
+    const conversationId = searchParams?.get("conversation") || activeConversationId || "";
+    setDrafts((previous) => ({ ...previous, [conversationId]: initialDraft }));
+    const url = new URL(window.location.href);
+    url.searchParams.delete("draft");
+    window.history.replaceState(window.history.state, "", url);
+  }, [activeConversationId, initialDraft, searchParams]);
 
   useEffect(() => {
     if (initialQuery && !triggeredRef.current) {
@@ -72,10 +145,24 @@ function WorkspaceInner() {
           onToggle={mobile ? () => mobileDrawer.current?.close() : toggleDrawer}
           conversations={conversations}
           activeConversationId={activeConversationId}
-          onSelectConversation={(id) => { mobileDrawer.current?.close(); void loadConversation(id); }}
-          onNewConversation={async () => { if (await createConversation()) mobileDrawer.current?.close(); }}
+          unreadConversationIds={unreadConversationIds}
+          onSelectConversation={(id) => { mobileDrawer.current?.close(); void handleSelectConversation(id); }}
+          onNewConversation={async () => {
+            navigationAttempt.current += 1;
+            setNavigationTarget(null);
+            setMissingTurnConversationId(null);
+            if (await createConversation()) {
+              mobileDrawer.current?.close();
+            }
+          }}
           onRenameConversation={renameConversation}
-          onDeleteConversation={deleteConversation}
+          onDeleteConversation={async (id) => {
+            await deleteConversation(id);
+            if (activeConversationId === id) {
+              handledUrlNavigation.current = null;
+              router.replace("/workspace", { scroll: false });
+            }
+          }}
           listError={listError}
           listLoading={listLoading}
           hasMore={hasMore}
@@ -96,21 +183,29 @@ function WorkspaceInner() {
     : "workspace.requestFailed";
 
   return (
-    <div className="flex h-dvh flex-col">
-      <AppHeader chat leading={
-        <button ref={drawerTrigger} type="button" className="grid size-10 place-items-center md:hidden"
-          aria-label={t("workspace.openHistory")} onClick={() => mobileDrawer.current?.showModal()}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-12 items-center gap-3 border-b border-line bg-surface px-3 md:hidden">
+        <button ref={drawerTrigger} type="button" className="relative grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-foreground"
+          aria-label={`${t("workspace.openHistory")}${unreadConversationIds.size ? `, ${unreadConversationIds.size} ${t("workspace.unreadConversations")}` : ""}`}
+          onClick={() => mobileDrawer.current?.showModal()}>
           <Menu className="size-5" aria-hidden />
+          {unreadConversationIds.size > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
         </button>
-      } />
+        <span className="text-xs font-semibold text-foreground">{t("workspace.historyTitle")}</span>
+      </div>
+      <WorkspaceNotifications
+        notifications={notifications}
+        onDismiss={dismissNotification}
+        onOpen={handleOpenNotification}
+      />
       <dialog ref={mobileDrawer} aria-label={t("workspace.historyTitle")}
         onClose={() => drawerTrigger.current?.focus()}
         className="m-0 h-dvh max-h-none max-w-[90vw] bg-surface p-0 text-foreground backdrop:bg-black/40 md:hidden">
         {drawer(true)}
       </dialog>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden border-r border-line md:block">{drawer()}</div>
-        <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col">
+        <div className="hidden h-full min-h-0 shrink-0 py-3 pl-3 md:block">{drawer()}</div>
+        <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-5xl flex-col px-3 py-3 sm:px-4 md:px-5">
             {error && (
               <div className="flex items-center gap-2 px-3 py-2 text-xs">
                 <p role="alert" className="text-rose">{t(errorLabel)}</p>
@@ -124,10 +219,13 @@ function WorkspaceInner() {
             {(activeTurn || error) && activeConversationId && (
               <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                 {activeTurn && <span role="status">{t("workspace.turnBusy")}</span>}
-                <button type="button" className="text-primary underline" onClick={() => loadConversation(activeConversationId)}>
+                <button type="button" className="text-primary underline" onClick={() => { navigationAttempt.current += 1; setNavigationTarget(null); setMissingTurnConversationId(null); void loadConversation(activeConversationId); }}>
                   {t("workspace.checkAgain")}
                 </button>
               </div>
+            )}
+            {missingTurnConversationId && missingTurnConversationId === activeConversationId && (
+              <p role="status" className="px-3 py-2 text-xs text-muted">{t("workspace.notificationTurnMissing")}</p>
             )}
             <div className="flex min-h-0 flex-1 flex-col">
               {loadingDetail && <p role="status" className="px-4 py-2 text-sm">{t("workspace.loadingChat")}</p>}
@@ -143,6 +241,8 @@ function WorkspaceInner() {
                 conversationId={activeConversationId}
                 onApproveHitl={approveHitl}
                 onSelectOption={selectClarificationOption}
+                scrollToTurnId={navigationTarget?.conversationId === activeConversationId ? navigationTarget.turnId : undefined}
+                onTargetReached={clearNavigationTarget}
               />
             </div>
           </div>

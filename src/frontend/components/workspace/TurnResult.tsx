@@ -6,12 +6,14 @@ import { ChartArtifact, QueryResponse, TableArtifact } from "@/types/api";
 import { ChartView } from "./views/ChartView";
 import { DataTableView } from "./views/DataTableView";
 import { SQLViewer } from "./views/SQLViewer";
+import { TraceView } from "./views/TraceView";
 
 export function TurnResult({ response }: { response: QueryResponse }) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [tableIndex, setTableIndex] = useState(0);
   const [chartIndex, setChartIndex] = useState(0);
+  const [detailTab, setDetailTab] = useState("table");
   const [selectedStep, setSelectedStep] = useState("");
   const completed = (response.artifacts || []).filter((item) => item.status === "SUCCESS");
   const tasks = response.tasks || [];
@@ -61,7 +63,14 @@ export function TurnResult({ response }: { response: QueryResponse }) {
   const hasTurnLevelResults = !step && (tables.some((item) => !item.task_id)
     || charts.some((item) => !item.task_id) || Boolean(legacySql && !sqlArtifacts.length)
     || Boolean(hasChart && !chart));
-  const hasDetails = table || hasChart || legacySql || sqlArtifacts.length;
+  const hasTrace = Boolean(response.trace_events?.length || tasks.length || artifacts.length);
+  const hasDetails = table || hasChart || legacySql || sqlArtifacts.length || hasTrace;
+  const activeDetailTab = [
+    table && "table",
+    hasChart && "chart",
+    (legacySql || sqlArtifacts.length > 0) && "sql",
+    hasTrace && "trace",
+  ].filter(Boolean).includes(detailTab) ? detailTab : table ? "table" : hasChart ? "chart" : (legacySql || sqlArtifacts.length > 0) ? "sql" : "trace";
   return (
     <>
       {showSteps && (
@@ -118,27 +127,49 @@ export function TurnResult({ response }: { response: QueryResponse }) {
               </label>
             )}
             {hasTurnLevelResults && <p className="text-muted">{t("workspace.turnResult")}</p>}
-            {table && <section aria-label={t("workspace.tabTable")} className="overflow-x-auto">
-              {tables.length > 1 && <label className="flex flex-wrap items-center gap-2">
-                {t("workspace.tabTable")}
-                <select value={tableIndex} onChange={(event) => setTableIndex(Number(event.target.value))} className="max-w-full bg-surface">
-                  {tables.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
-                </select>
-              </label>}
-              <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} totalRowCount={table.total_row_count ?? table.rows.length} />
-            </section>}
-            {hasChart && <section aria-label={t("workspace.tabChart")}>
-              {charts.length > 1 && <label className="flex flex-wrap items-center gap-2">
-                {t("workspace.tabChart")}
-                <select value={chartIndex} onChange={(event) => setChartIndex(Number(event.target.value))} className="max-w-full bg-surface">
-                  {charts.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
-                </select>
-              </label>}
-              <ChartView key={step + ":" + chartIndex} response={response} artifact={chart} />
-            </section>}
-            {(legacySql || sqlArtifacts.length > 0) && (
-              <SQLViewer sql={legacySql || ""} artifacts={sqlArtifacts} tasks={response.tasks} isAstVerified={response.is_safe === true} />
-            )}
+            <div role="tablist" aria-label={t("workspace.resultDetails")} className="flex flex-wrap gap-1 border-b border-line">
+              {[
+                table && ["table", t("workspace.tabTable")],
+                hasChart && ["chart", t("workspace.tabChart")],
+                (legacySql || sqlArtifacts.length > 0) && ["sql", t("workspace.tabSql")],
+                hasTrace && ["trace", t("workspace.tabTrace")],
+              ].filter((item): item is [string, string] => Boolean(item)).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDetailTab === id}
+                  onClick={() => setDetailTab(id)}
+                  className={`rounded-t-md px-3 py-2 text-xs font-semibold ${activeDetailTab === id ? "border-b-2 border-primary text-primary" : "text-muted hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" className="pt-3">
+              {activeDetailTab === "table" && table && <section aria-label={t("workspace.tabTable")} className="overflow-x-auto">
+                {tables.length > 1 && <label className="flex flex-wrap items-center gap-2">
+                  {t("workspace.tabTable")}
+                  <select value={tableIndex} onChange={(event) => setTableIndex(Number(event.target.value))} className="max-w-full bg-surface">
+                    {tables.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
+                  </select>
+                </label>}
+                <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} totalRowCount={table.total_row_count ?? table.rows.length} />
+              </section>}
+              {activeDetailTab === "chart" && hasChart && <section aria-label={t("workspace.tabChart")}>
+                {charts.length > 1 && <label className="flex flex-wrap items-center gap-2">
+                  {t("workspace.tabChart")}
+                  <select value={chartIndex} onChange={(event) => setChartIndex(Number(event.target.value))} className="max-w-full bg-surface">
+                    {charts.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
+                  </select>
+                </label>}
+                <ChartView key={step + ":" + chartIndex} response={response} artifact={chart} />
+              </section>}
+              {activeDetailTab === "sql" && (legacySql || sqlArtifacts.length > 0) && (
+                <SQLViewer sql={legacySql || ""} artifacts={sqlArtifacts} tasks={response.tasks} />
+              )}
+              {activeDetailTab === "trace" && hasTrace && <TraceView response={response} />}
+            </div>
           </div>}
         </details>
       )}

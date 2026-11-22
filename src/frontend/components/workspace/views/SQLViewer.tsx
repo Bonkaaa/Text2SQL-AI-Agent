@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Check, Copy, ShieldCheck, Database, Lock, Clock, Table } from "lucide-react";
+import { Check, Copy, ShieldCheck, Database, Clock, Table } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { QueryArtifact, AnalysisTask } from "@/types/api";
 import { formatSql, tokenizeSqlLine } from "@/lib/sql-formatter";
@@ -31,7 +31,7 @@ export function SQLViewer({
   artifacts,
   tasks,
   dialect = "duckdb",
-  isAstVerified = true,
+  isAstVerified,
 }: SQLViewerProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
@@ -74,6 +74,7 @@ export function SQLViewer({
 
   // Keep activeQuery pointing to valid item
   const activeQuery = queries.find((q) => q.id === activeQueryId) || queries[0];
+  const astVerified = isAstVerified ?? activeQuery?.status === "SUCCESS";
   const activeRawSql = activeQuery?.sql || sql || "";
 
   // Format SQL with indentations & keywords uppercase
@@ -133,18 +134,12 @@ export function SQLViewer({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {/* AST Verified Badge */}
-          {isAstVerified && (
+          {astVerified && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-soft text-emerald border border-emerald/20">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{t("workspace.astVerified")}</span>
             </span>
           )}
-
-          {/* Read-Only Badge */}
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-2 text-muted border border-line">
-            <Lock className="w-3 h-3" />
-            <span>{t("workspace.readOnlyGuaranteed")}</span>
-          </span>
 
           {/* Dialect */}
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-2 text-muted border border-line">

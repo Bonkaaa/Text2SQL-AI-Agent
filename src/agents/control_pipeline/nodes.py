@@ -23,6 +23,8 @@ def ast_check_node(state: ControlState) -> dict[str, Any]:
     result = sanitize_and_validate_sql(
         sql=sql,
         default_limit=settings.default_row_limit,
+        restrict_external_functions=state.get("manual_sql", False),
+        reject_row_references=state.get("manual_sql", False),
     )
 
     if not result.is_valid:
@@ -128,6 +130,15 @@ def hitl_gate_node(state: ControlState) -> dict[str, Any]:
     # Nếu không yêu cầu HITL hoặc đã được phê duyệt từ trước
     if not state.get("hitl_required", False):
         return {"hitl_approved": True}
+
+    if state.get("defer_hitl", False):
+        return {
+            "hitl_approved": False,
+            "status": "BLOCKED_HITL",
+            "error_type": "HITL_REQUIRED",
+            "error_message": state.get("hitl_reason")
+            or "Truy vấn cần người dùng xác nhận trước khi thực thi.",
+        }
 
     if (
         state.get("approved_sql") is not None

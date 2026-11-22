@@ -9,17 +9,18 @@ Cung cấp:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_authenticated_user
 from src.config import get_settings
-from src.database.models import User
+from src.database.models import AccountActivity, User
 from src.database.session import (
     DEFAULT_PERSONAS,
     create_demo_user,
@@ -29,6 +30,8 @@ from src.database.session import (
     verify_password,
 )
 from src.models.auth_schemas import (
+    PasswordChangeRequest,
+    ProfileUpdateRequest,
     QuickLoginRequest,
     TokenResponse,
     UserLoginRequest,
@@ -140,6 +143,7 @@ async def login_user(
         user_id=user.id,
         email=user.email,
         role=role.value,
+        password_version=user.password_version,
     )
 
     logger.info("Đăng nhập thành công user: %s (role: %s)", user.email, user.role)
@@ -148,7 +152,7 @@ async def login_user(
         access_token=access_token,
         token_type="bearer",
         expires_in_minutes=settings.jwt_access_token_expire_minutes,
-        user=UserProfileResponse.model_validate({**user.to_dict(), "role": role.value}),
+        user=account_profile(user, role),
     )
 
 
@@ -183,6 +187,7 @@ async def quick_login_persona(
         user_id=user.id,
         email=user.email,
         role=role.value,
+        password_version=user.password_version,
     )
 
     logger.info("1-Click Login thành công Persona: %s (%s)", user.id, user.role)
@@ -191,7 +196,13 @@ async def quick_login_persona(
         access_token=access_token,
         token_type="bearer",
         expires_in_minutes=settings.jwt_access_token_expire_minutes,
-        user=UserProfileResponse.model_validate({**user.to_dict(), "role": role.value}),
+        user=account_profile(user, role),
+    )
+
+
+def account_profile(user: User, role: UserRole) -> UserProfileResponse:
+    return UserProfileResponse.model_validate(
+        {**user.to_dict(), "role": role.value, "is_demo": is_demo_user(user.id)}
     )
 
 
@@ -205,4 +216,79 @@ async def get_current_user_profile(
 ) -> UserProfileResponse:
     """Trả về hồ sơ và quyền hiện tại của tài khoản đã xác thực."""
     user, role = account
-    return UserProfileResponse.model_validate({**user.to_dict(), "role": role.value})
+    return account_profile(user, role)
+
+
+@router.patch("/me", response_model=UserProfileResponse)
+async def update_current_user_profile(
+    request: ProfileUpdateRequest,
+    account: Annotated[tuple[User, UserRole], Depends(get_authenticated_user)],
+    db: Annotated[AsyncSession, Depends(get_async_db)],
+) -> UserProfileResponse:
+    user, role = account
+    if request.full_name is None and request.theme is None:
+        raise HTTPException(422, "Cần cung cấp ít nhất một thay đổi hồ sơ.")
+    if is_demo_user(user.id) and request.full_name is not None:
+        raise HTTPException(
+            403,
+            detail={"code": "DEMO_ACCOUNT", "message": "Tên tài khoản demo được cố định."},
+        )
+    changes: dict[str, str] = {}
+    if request.full_name is not None:
+        changes["full_name"] = request.full_name
+    if request.theme is not None:
+        changes["theme"] = request.theme
+    updated = await db.scalar(
+        update(User)
+        .where(User.id == user.id)
+        .values(**changes)
+        .returning(User)
+    )
+    if updated is not None and request.full_name is not None:
+        db.add(AccountActivity(user_id=user.id, kind="PROFILE_UPDATED"))
+    await db.commit()
+    if updated is not None:
+        user = updated
+    return account_profile(updated or user, role)
+
+
+@router.post("/me/password", status_code=204)
+async def change_current_user_password(
+    request: PasswordChangeRequest,
+    account: Annotated[tuple[User, UserRole], Depends(get_authenticated_user)],
+    db: Annotated[AsyncSession, Depends(get_async_db)],
+) -> Response:
+    user, _ = account
+    if is_demo_user(user.id):
+        raise HTTPException(
+            403,
+            detail={
+                "code": "DEMO_ACCOUNT",
+                "message": "Tài khoản demo dùng đăng nhập nhanh.",
+            },
+        )
+    if not await asyncio.to_thread(
+        verify_password, request.current_password, user.hashed_password
+    ):
+        raise HTTPException(
+            400,
+            detail={
+                "code": "INCORRECT_PASSWORD",
+                "message": "Mật khẩu hiện tại không đúng.",
+            },
+        )
+
+    updated = await db.scalar(
+        update(User)
+        .where(User.id == user.id, User.password_version == user.password_version)
+        .values(
+            hashed_password=await asyncio.to_thread(hash_password, request.new_password),
+            password_version=User.password_version + 1,
+        )
+        .returning(User.id)
+    )
+    if updated is None:
+        raise HTTPException(409, detail="Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.")
+    db.add(AccountActivity(user_id=user.id, kind="PASSWORD_CHANGED"))
+    await db.commit()
+    return Response(status_code=204)

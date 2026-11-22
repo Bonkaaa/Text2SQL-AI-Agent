@@ -34,9 +34,10 @@ from src.api.conversation_turns import (
 from src.api.dependencies import (
     get_current_user_context,
     get_shared_checkpointer,
+    require_admin_role,
 )
 from src.api.resource_approval import continue_approval
-from src.api.routes.dashboard import DashboardStatsResponse, get_dashboard_stats
+from src.api.routes.dashboard import get_dashboard_stats
 from src.database.models import Message, utc_now
 from src.database.session import get_session_factory
 from src.models.api_schemas import (
@@ -47,6 +48,14 @@ from src.models.api_schemas import (
 )
 from src.models.rbac import UserContext
 from src.utils.session_context import current_chat_user
+from src.utils.turn_trace import (
+    begin_turn_trace,
+    discard_turn_trace,
+    emit_trace_event,
+    get_trace_events,
+    publish_trace_event,
+    restore_turn_trace,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +106,7 @@ async def finish_turn(
                         **(assistant.metadata_json or {}),
                         **bindings,
                     }
-                save_response(assistant, response)
+                save_response(db, conv, assistant, response)
                 conv.updated_at = utc_now()
                 await db.commit()
                 return
@@ -125,6 +134,7 @@ async def ask_query(
     session_id, turn_id = request.session_id, str(request.turn_id)
     key = (session_id, turn_id, None)
     registered = False
+    trace_generation: int | None = None
     clarification = None
     try:
         async with get_session_factory()() as db:
@@ -202,8 +212,10 @@ async def ask_query(
             live.add(key)
             registered = True
             await db.commit()
+            trace_generation = begin_turn_trace(session_id, turn_id)
 
         bindings: dict[str, Any] = {}
+        result: dict[str, Any] = {}
         try:
             await discard_interrupted_checkpoint(session_id)
             started = time.time()
@@ -253,11 +265,6 @@ async def ask_query(
                     status="ERROR",
                     error="Không tìm thấy yêu cầu phê duyệt hợp lệ.",
                 )
-            if tracer := result.get("tracer"):
-                tracer.log_artifact(
-                    "query_response.json",
-                    response.model_dump(mode="json", exclude={"session_token"}),
-                )
         except Exception:
             logger.exception("Ask failed session_id=%s turn_id=%s", session_id, turn_id)
             response = QueryResponse(
@@ -267,7 +274,41 @@ async def ask_query(
                 status="ERROR",
                 error="Không thể hoàn tất lượt phân tích.",
             )
-        await finish_turn(response, "RUNNING", bindings)
+        trace_status, trace_message = {
+            "COMPLETED": ("completed", "Lượt phân tích đã hoàn tất."),
+            "SUCCESS": ("completed", "Lượt phân tích đã hoàn tất."),
+            "PARTIAL": ("completed", "Lượt phân tích đã hoàn tất một phần."),
+            "CLARIFICATION_REQUIRED": ("completed", "Cần thêm thông tin để tiếp tục."),
+            "PENDING_APPROVAL": ("waiting", "Lượt phân tích đang chờ xác nhận tài nguyên."),
+            "SECURITY_BLOCKED": ("blocked", "Lượt phân tích bị chặn bởi chính sách an toàn."),
+        }.get(response.status, ("failed", "Lượt phân tích chưa thể hoàn tất."))
+        terminal_event = emit_trace_event(
+            session_id,
+            turn_id,
+            stage="turn",
+            status=trace_status,
+            message=trace_message,
+            duration_ms=response.execution_time_ms,
+            terminal=True,
+            defer_broadcast=True,
+        )
+        response.trace_events = get_trace_events(session_id, turn_id)
+        if tracer := result.get("tracer"):
+            tracer.log_artifact(
+                "query_response.json",
+                response.model_dump(mode="json", exclude={"session_token"}),
+            )
+        try:
+            await finish_turn(response, "RUNNING", bindings)
+        except BaseException:
+            if trace_generation is not None:
+                discard_turn_trace(session_id, turn_id, generation=trace_generation)
+            raise
+        if trace_generation is not None:
+            publish_trace_event(
+                session_id, turn_id, terminal_event, generation=trace_generation
+            )
+            discard_turn_trace(session_id, turn_id, generation=trace_generation)
         return response
     except (SQLAlchemyError, sqlite3.Error) as exc:
         logger.exception("Cannot admit session_id=%s turn_id=%s", session_id, turn_id)
@@ -277,6 +318,8 @@ async def ask_query(
     finally:
         if registered:
             live.discard(key)
+            if trace_generation is not None:
+                discard_turn_trace(session_id, turn_id, generation=trace_generation)
 
 
 @router.post("/approve", response_model=ApprovalResponse)
@@ -285,6 +328,7 @@ async def approve_query(
     user_context: Annotated[UserContext, Depends(get_current_user_context)],
 ) -> ApprovalResponse:
     from src.api.resource_approval import (
+        _trace_approval,
         audit_decision,
         decision_response,
         turn_response,
@@ -295,6 +339,7 @@ async def approve_query(
     key = (request.session_id, turn_id, request.approval_id)
     worker = str(uuid4())
     registered = False
+    trace_generation: int | None = None
     try:
         async with get_session_factory()() as db:
             conv = await lock_conversation(db, request.session_id, user_context.user_id)
@@ -319,6 +364,12 @@ async def approve_query(
                 return decision_response(pending, response)
             if response.approval_id != pending.approval_id:
                 raise HTTPException(404, "Yêu cầu xác nhận không còn hoạt động.")
+            trace_generation = restore_turn_trace(
+                conv.id,
+                turn_id,
+                response.trace_events,
+                resume=request.approved,
+            )
             if not request.approved:
                 reason = request.rejection_reason or "Người gửi đã hủy truy vấn."
                 if store.transition_chat(
@@ -328,10 +379,32 @@ async def approve_query(
                 ):
                     audit_decision(pending, "REJECTED", reason)
                 await active_turn(db, conv)
+                assistant = (await messages_for_turn(db, conv.id, turn_id))["assistant"]
+                response = QueryResponse.model_validate(assistant.metadata_json)
+                _trace_approval(
+                    pending,
+                    "blocked",
+                    "Người dùng đã hủy xác nhận tài nguyên.",
+                )
+                terminal_event = emit_trace_event(
+                    conv.id,
+                    turn_id,
+                    stage="approval",
+                    status="blocked",
+                    message="Lượt phân tích đã dừng sau khi hủy xác nhận.",
+                    terminal=True,
+                    defer_broadcast=True,
+                )
+                response.trace_events = get_trace_events(conv.id, turn_id)
+                save_response(db, conv, assistant, response)
                 await db.commit()
+                publish_trace_event(
+                    conv.id, turn_id, terminal_event, generation=trace_generation
+                )
+                discard_turn_trace(conv.id, turn_id, generation=trace_generation)
                 return decision_response(
                     store.get(approval_id=pending.approval_id),
-                    QueryResponse.model_validate(assistant.metadata_json),
+                    response,
                 )
             if not store.transition_chat(pending, "PROCESSING", worker=worker):
                 await active_turn(db, conv)
@@ -343,9 +416,14 @@ async def approve_query(
             pending = store.get(approval_id=pending.approval_id)
             live.add(key)
             registered = True
+            processing_response = turn_response(
+                pending, "PROCESSING_APPROVAL", "Đang xử lý truy vấn."
+            )
+            processing_response.trace_events = get_trace_events(conv.id, turn_id)
             save_response(
+                db, conv,
                 assistant,
-                turn_response(pending, "PROCESSING_APPROVAL", "Đang xử lý truy vấn."),
+                processing_response,
             )
             await db.commit()
 
@@ -372,9 +450,44 @@ async def approve_query(
             await active_turn(db, conv)
             assistant = (await messages_for_turn(db, conv.id, turn_id))["assistant"]
             response = QueryResponse.model_validate(assistant.metadata_json)
+            if response.status == "PENDING_APPROVAL":
+                trace_status, trace_message = (
+                    "waiting",
+                    "Lượt phân tích đang chờ xác nhận tài nguyên.",
+                )
+            elif response.status in {"COMPLETED", "SUCCESS", "PARTIAL"}:
+                trace_status, trace_message = "completed", "Lượt phân tích đã hoàn tất."
+            elif response.status == "SECURITY_BLOCKED":
+                trace_status, trace_message = "blocked", "Lượt phân tích bị chặn bởi chính sách an toàn."
+            elif response.status == "PROCESSING_APPROVAL":
+                trace_status, trace_message = "running", "Đang tiếp tục thực thi truy vấn đã xác nhận."
+            else:
+                trace_status, trace_message = "failed", "Lượt phân tích chưa thể hoàn tất."
+            terminal = response.status != "PROCESSING_APPROVAL"
+            terminal_event = emit_trace_event(
+                conv.id,
+                turn_id,
+                stage="turn",
+                status=trace_status,
+                message=trace_message,
+                duration_ms=response.execution_time_ms,
+                terminal=terminal,
+                defer_broadcast=terminal,
+            )
+            response.trace_events = get_trace_events(conv.id, turn_id)
+            save_response(db, conv, assistant, response)
             await db.commit()
+            if terminal:
+                publish_trace_event(
+                    conv.id, turn_id, terminal_event, generation=trace_generation
+                )
+                discard_turn_trace(conv.id, turn_id, generation=trace_generation)
         return decision_response(store.get(approval_id=request.approval_id), response)
     except (SQLAlchemyError, sqlite3.Error) as exc:
+        if trace_generation is not None:
+            discard_turn_trace(
+                request.session_id, turn_id, generation=trace_generation
+            )
         logger.exception("Cannot persist approval session_id=%s", request.session_id)
         raise turn_error(
             503, "TURN_PERSISTENCE_FAILED", "Chưa thể lưu quyết định.", turn_id
@@ -384,17 +497,10 @@ async def approve_query(
             live.discard(key)
 
 
-@router.get(
+router.add_api_route(
     "/metrics",
-    response_model=DashboardStatsResponse,
+    get_dashboard_stats,
+    methods=["GET"],
+    dependencies=[Depends(require_admin_role)],
     summary="Lấy số liệu metrics vận hành hệ thống",
 )
-async def get_query_metrics(
-    user_context: Annotated[UserContext, Depends(get_current_user_context)],
-) -> DashboardStatsResponse:
-    """Cung cấp số liệu thống kê vận hành hệ thống (tương thích /dashboard/stats)."""
-    from src.database.session import get_session_factory
-
-    factory = get_session_factory()
-    async with factory() as session:
-        return await get_dashboard_stats(user_context=user_context, db=session)

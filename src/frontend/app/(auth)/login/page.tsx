@@ -17,14 +17,22 @@ const demoEnabled = process.env.NODE_ENV === "development"
   && process.env.NEXT_PUBLIC_ENABLE_DEMO_AUTH === "true";
 
 const personas = [
-  { id: "analyst", label: "Analyst" },
-  { id: "admin", label: "Admin" },
-  { id: "business", label: "Business User" },
+  { id: "analyst", label: "login.roleAnalyst" },
+  { id: "admin", label: "login.roleAdmin" },
+  { id: "business", label: "login.roleBusiness" },
 ] as const;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status, restoreSession, login, loginWithCredentials, register } = useAuth();
+  const {
+    status,
+    logoutRequested,
+    completeLogoutRedirect,
+    restoreSession,
+    login,
+    loginWithCredentials,
+    register,
+  } = useAuth();
   const { t } = useLanguage();
   const [isSignUp, setIsSignUp] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -32,6 +40,31 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem("querypilot_password_changed") === "1") {
+        window.sessionStorage.removeItem("querypilot_password_changed");
+        setPasswordChanged(true);
+      }
+    } catch {
+      // Sign-in remains available when session storage is disabled.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!logoutRequested) return;
+    if (window.location.pathname !== "/login") {
+      router.replace("/login");
+      return;
+    }
+    if (window.location.search) {
+      window.history.replaceState(window.history.state, "", "/login");
+    }
+    completeLogoutRedirect();
+    void restoreSession();
+  }, [completeLogoutRedirect, logoutRequested, restoreSession, router]);
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -97,7 +130,7 @@ export default function LoginPage() {
               QueryPilot
             </span>
             <span className="text-[10px] text-slate-400 uppercase tracking-widest block font-mono">
-              AI Data Workspace
+              {t("login.brandSubtitle")}
             </span>
           </div>
         </div>
@@ -106,32 +139,32 @@ export default function LoginPage() {
         <div className="relative z-10 space-y-6 my-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
-            <span>TPC-H Benchmark (8 Tables)</span>
+            <span>{t("login.benchmarkBadge")}</span>
           </div>
 
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-100">
-            Turn business questions into verified SQL & visualizations.
+            {t("login.heroTitle")}
           </h1>
 
           <p className="text-xs text-slate-400 leading-relaxed max-w-md">
-            QueryPilot provides self-service enterprise analytics across Supply Chain & Commercial Distribution — protected by deterministic AST sanitization and RBAC cost guards.
+            {t("login.heroDesc")}
           </p>
 
           <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-800/80">
             <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
               <span className="text-xl font-extrabold text-white font-mono block">
-                8 Tables
+                {t("login.tableCount")}
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
-                Relational OLAP schema
+                {t("login.schemaLabel")}
               </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
               <span className="text-xl font-extrabold text-emerald font-mono block">
-                100% Verified
+                DuckDB
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
-                sqlglot AST checks
+                {t("login.engineLabel")}
               </span>
             </div>
           </div>
@@ -139,8 +172,8 @@ export default function LoginPage() {
 
         {/* Bottom Quote */}
         <div className="relative z-10 p-3.5 rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
-          <span>Version 4.0 · DuckDB In-Memory OLAP</span>
-          <span className="font-mono text-[10px] text-slate-500">TPC-H Benchmark</span>
+          <span>{t("login.versionLabel")}</span>
+          <span className="font-mono text-[10px] text-slate-500">TPC-H</span>
         </div>
       </div>
 
@@ -150,16 +183,16 @@ export default function LoginPage() {
           {/* Header */}
           <div className="space-y-1">
             <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-              Welcome to QueryPilot
+              {t("login.title")}
             </h2>
             <p className="text-xs text-muted leading-relaxed">
-              Sign in to access your analytics workspace.
+              {t("login.subtitle")}
             </p>
           </div>
 
           {demoEnabled && !isSignUp && (
             <div className="space-y-2">
-              <span className="text-xs font-bold text-muted">1-Click Demo Persona</span>
+              <span className="text-xs font-bold text-muted">{t("login.quickDemo")}</span>
               <div className="grid grid-cols-3 gap-2">
                 {personas.map(({ id, label }) => (
                   <button
@@ -169,7 +202,7 @@ export default function LoginPage() {
                     onClick={() => void submit(id)}
                     className="rounded-xl border border-line p-2 text-xs hover:bg-surface"
                   >
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </div>
@@ -190,7 +223,7 @@ export default function LoginPage() {
                   : "text-muted hover:text-foreground"
               }`}
             >
-              Sign In
+              {t("login.signInTab")}
             </button>
             <button
               type="button"
@@ -204,7 +237,7 @@ export default function LoginPage() {
                   : "text-muted hover:text-foreground"
               }`}
             >
-              Register Account
+              {t("login.registerTab")}
             </button>
           </div>
 
@@ -221,13 +254,18 @@ export default function LoginPage() {
               <span>{errorMessage}</span>
             </div>
           )}
+          {passwordChanged && (
+            <p role="status" className="rounded-xl border border-emerald/30 bg-emerald-soft p-3 text-xs text-emerald">
+              {t("login.passwordChanged")}
+            </p>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {isSignUp && (
               <div className="space-y-1">
                 <label htmlFor="full-name" className="text-[11px] font-bold text-foreground block">
-                  Full Name
+                  {t("login.fullName")}
                 </label>
                 <input
                   id="full-name"
@@ -236,7 +274,7 @@ export default function LoginPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  placeholder="e.g. John Doe"
+                  placeholder={t("login.fullNamePlaceholder")}
                   className="w-full text-xs px-3.5 py-2 rounded-xl border border-line bg-surface text-foreground focus:outline-none focus:border-primary shadow-xs"
                 />
               </div>
@@ -244,7 +282,7 @@ export default function LoginPage() {
 
             <div className="space-y-1">
               <label htmlFor="email" className="text-[11px] font-bold text-foreground block">
-                Work Email
+                {t("login.email")}
               </label>
               <input
                 id="email"
@@ -260,7 +298,7 @@ export default function LoginPage() {
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="text-[11px] font-bold text-foreground">
-                  Password
+                  {t("login.password")}
                 </label>
               </div>
               <input
@@ -282,11 +320,11 @@ export default function LoginPage() {
               {isLoading ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Processing...</span>
+                  <span>{t("login.processing")}</span>
                 </>
               ) : (
                 <>
-                  <span>{isSignUp ? "Create Account & Sign In" : "Sign in to Workspace"}</span>
+                  <span>{isSignUp ? t("login.createAccount") : t("login.signInBtn")}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
@@ -295,7 +333,7 @@ export default function LoginPage() {
 
           {/* Footnote */}
           <p className="text-[10px] text-center text-muted">
-            Authenticated via enterprise JWT Bearer tokens and RBAC guards.
+            {t("login.securityNote")}
           </p>
         </div>
       </div>

@@ -10,6 +10,7 @@ export interface ColumnMetadata {
   nullable: boolean;
   isPrimaryKey?: boolean;
   isForeignKey?: boolean;
+  restricted?: boolean;
   references?: string;
   description: string;
 }

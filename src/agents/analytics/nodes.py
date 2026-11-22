@@ -10,20 +10,47 @@ Tách biệt các node chức năng:
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from src.agents.analytics.evidence_analyzer import analyze_collected_evidence
 from src.agents.analytics.planner import generate_analysis_plan
 from src.agents.analytics.response_synthesizer import ResponseSynthesizer
 from src.agents.analytics.task_executor import aexecute_analysis_task
+from src.config import get_settings
 from src.models.artifacts import (
     AnalysisPlan,
     ChartArtifact,
     QueryArtifact,
 )
 from src.models.state import AnalyticsState
+from src.utils.turn_trace import emit_trace_event, get_trace_events
 
 logger = logging.getLogger(__name__)
+
+
+def _trace(
+    state: AnalyticsState,
+    stage: str,
+    status: str,
+    message: str,
+    *,
+    duration_ms: float | None = None,
+    task_id: str | None = None,
+    task_description: str | None = None,
+) -> None:
+    context = state.get("user_context")
+    if context and context.turn_id:
+        emit_trace_event(
+            context.session_id,
+            context.turn_id,
+            stage=stage,
+            status=status,
+            message=message,
+            duration_ms=duration_ms,
+            task_id=task_id,
+            task_description=task_description,
+        )
 
 
 async def planner_node(state: AnalyticsState) -> dict[str, Any]:
@@ -34,13 +61,30 @@ async def planner_node(state: AnalyticsState) -> dict[str, Any]:
     if existing_plan is not None:
         return {}
 
+    started = time.perf_counter()
+    _trace(state, "task_planning", "running", "Đang chia câu hỏi thành các nhiệm vụ con.")
     logger.info("Khởi chạy Planner Node cho câu hỏi: %s", question)
     from src.agents.schema_retriever import retrieve_schema_context
 
+    schema_started = time.perf_counter()
     schema_res = retrieve_schema_context(question)
+    _trace(
+        state,
+        "planning_context",
+        "completed",
+        "Đã lấy schema cần thiết để lập kế hoạch.",
+        duration_ms=(time.perf_counter() - schema_started) * 1000,
+    )
     plan = await generate_analysis_plan(
         question=question,
         schema_context=schema_res.context_markdown,
+    )
+    _trace(
+        state,
+        "task_planning",
+        "completed",
+        f"Đã tạo {len(plan.tasks)} nhiệm vụ con.",
+        duration_ms=(time.perf_counter() - started) * 1000,
     )
     return {
         "plan": plan,
@@ -76,7 +120,20 @@ async def executor_node(state: AnalyticsState) -> dict[str, Any]:
             task=task,
             user_context=user_context,
             prior_artifacts=current_artifacts,
+            max_retries=get_settings().max_retries,
             mode=analysis_mode,
+        )
+        _trace(
+            state,
+            "analysis_task",
+            "waiting" if artifact.status == "BLOCKED_HITL" else (
+                "completed" if artifact.status == "SUCCESS" else "failed"
+            ),
+            "Task đang chờ xác nhận." if artifact.status == "BLOCKED_HITL" else (
+                "Task đã hoàn tất." if artifact.status == "SUCCESS" else "Task không thể hoàn tất."
+            ),
+            task_id=task.task_id,
+            task_description=task.description,
         )
         current_artifacts.append(artifact)
         task.query_artifact = artifact
@@ -94,6 +151,12 @@ async def executor_node(state: AnalyticsState) -> dict[str, Any]:
                 "plan": plan.model_dump(mode="json"),
                 "artifacts": [
                     item.model_dump(mode="json") for item in current_artifacts
+                ],
+                "trace_events": [
+                    item.model_dump(mode="json")
+                    for item in get_trace_events(
+                        user_context.session_id, user_context.turn_id
+                    )
                 ],
             }
             store.save(pending)
@@ -116,6 +179,8 @@ async def evidence_node(state: AnalyticsState) -> dict[str, Any]:
         logger.warning("Không tìm thấy AnalysisPlan trong state")
         return {}
 
+    started = time.perf_counter()
+    _trace(state, "evidence_evaluation", "running", "Đang kiểm tra các task đã thu thập đủ bằng chứng chưa.")
     logger.info(
         "Evidence Node: Đang đánh giá %d artifacts thu thập được cho kế hoạch '%s'",
         len(artifacts),
@@ -126,6 +191,13 @@ async def evidence_node(state: AnalyticsState) -> dict[str, Any]:
         question=question,
         plan=plan,
         artifacts=artifacts,
+    )
+    _trace(
+        state,
+        "evidence_evaluation",
+        "completed",
+        "Đã đánh giá xong các bằng chứng.",
+        duration_ms=(time.perf_counter() - started) * 1000,
     )
 
     # Nếu đánh giá cần thêm nhiệm vụ và còn ngân sách, cập nhật vào plan
@@ -159,6 +231,8 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
     plan = state.get("plan")
     analysis_goal = plan.goal if plan else question
 
+    started = time.perf_counter()
+    _trace(state, "answer_synthesis", "running", "Đang tổng hợp câu trả lời và phần hiển thị.")
     logger.info("Khởi chạy Presentation Node (ResponseSynthesizer) cho: %s", question)
     synthesizer = ResponseSynthesizer()
     response_package = await synthesizer.synthesize(
@@ -167,6 +241,13 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
         analysis_goal=analysis_goal,
         session_id=session_id,
         evaluation=state.get("current_evaluation"),
+    )
+    _trace(
+        state,
+        "answer_synthesis",
+        "completed" if response_package.status != "FAILED" else "failed",
+        "Đã tổng hợp câu trả lời." if response_package.status != "FAILED" else "Không thể tổng hợp câu trả lời.",
+        duration_ms=(time.perf_counter() - started) * 1000,
     )
 
     # Trích xuất primary chart nếu có để giữ tương thích ngược với state.get("visualization")

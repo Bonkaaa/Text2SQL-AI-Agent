@@ -44,3 +44,8 @@ Test xong:
 Nên đi nghiên cứu 1 case cụ thể, truy xuất log và phân tích kỹ xem 1 example liệu nó đã hoạt động như ý muốn chưa
 Check xem gọi tool đã chính xác chưa, gọi đủ tool cần theiets chưa và có cần mở limit toolcall thêm nữa không nhé ? 
 
+
+
+TÍnh năng chạy sql trên web
+Das
+

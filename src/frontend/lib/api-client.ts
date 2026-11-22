@@ -1,9 +1,21 @@
-import { AskQueryRequest, ApprovalRequest, ApprovalResponse, QueryResponse, UserRole } from "@/types/api";
+import {
+  AskQueryRequest,
+  ApprovalRequest,
+  ApprovalResponse,
+  AdminQueryHistoryResponse,
+  QueryHistoryResponse,
+  QueryHistoryStatus,
+  QueryResponse,
+  SQLRunResponse,
+  TraceEvent,
+  UserRole,
+} from "@/types/api";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const tokenKey = "querypilot_access_token";
 const sessionChangedEvent = "querypilot-session-changed";
+const logoutEventKey = "querypilot_logout_event";
 let sessionVersion = 0;
 let activeToken: string | null = null;
 
@@ -26,8 +38,21 @@ export function getAuthToken(): string | null {
 }
 
 export function setAuthToken(token: string): void {
+  try {
+    localStorage.removeItem(logoutEventKey);
+  } catch {
+    // Browser storage may be unavailable.
+  }
   localStorage.setItem(tokenKey, token);
   bindAuthToken(token);
+}
+
+export function broadcastLogout(): void {
+  try {
+    localStorage.setItem(logoutEventKey, `${Date.now()}-${Math.random()}`);
+  } catch {
+    // Browser storage may be unavailable.
+  }
 }
 
 export function bindAuthToken(token: string): void {
@@ -47,18 +72,26 @@ export function clearAuthToken(): void {
   clearLegacyAuth();
 }
 
-export function onSessionChanged(listener: () => void): () => void {
+export function onSessionChanged(listener: (reason: "changed" | "logout") => void): () => void {
+  function sessionChanged() {
+    listener("changed");
+  }
+
   function storageChanged(event: StorageEvent) {
+    if (event.key === logoutEventKey) {
+      if (event.newValue !== null) listener("logout");
+      return;
+    }
     if (event.key === tokenKey || event.key === null) {
       activeToken = null;
       sessionVersion += 1;
-      listener();
+      listener("changed");
     }
   }
-  window.addEventListener(sessionChangedEvent, listener);
+  window.addEventListener(sessionChangedEvent, sessionChanged);
   window.addEventListener("storage", storageChanged);
   return () => {
-    window.removeEventListener(sessionChangedEvent, listener);
+    window.removeEventListener(sessionChangedEvent, sessionChanged);
     window.removeEventListener("storage", storageChanged);
   };
 }
@@ -128,6 +161,60 @@ export async function askQuery(
   return handleResponse<QueryResponse>(response, "Failed to communicate with QueryPilot backend");
 }
 
+export async function streamTurnTrace(
+  conversationId: string,
+  turnId: string,
+  onEvent: (event: TraceEvent) => void,
+  signal: AbortSignal,
+  afterEventId: number = 0,
+  resume = false,
+): Promise<"terminal" | "closed" | "unavailable"> {
+  const url = `${API_BASE_URL}/api/v1/conversations/${encodeURIComponent(conversationId)}/turns/${encodeURIComponent(turnId)}/trace${resume ? "?resume=true" : ""}`;
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 40 && !signal.aborted; attempt += 1) {
+    response = await protectedFetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "text/event-stream",
+        ...(afterEventId > 0 ? { "Last-Event-ID": String(afterEventId) } : {}),
+      },
+      signal,
+    });
+    if (response.status !== 404) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!response || signal.aborted) return "unavailable";
+  if (!response.ok) {
+    await handleResponse(response, "Could not load turn trace");
+    return "unavailable";
+  }
+  if (!response.body) return "unavailable";
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop() || "";
+      for (const frame of frames) {
+        const data = frame.split(/\r?\n/).find((line) => line.startsWith("data:"))?.slice(5).trim();
+        if (!data) continue;
+        const event = JSON.parse(data) as TraceEvent;
+        onEvent(event);
+        if (event.terminal) return "terminal";
+      }
+    }
+  } finally {
+    if (signal.aborted) await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return signal.aborted ? "unavailable" : "closed";
+}
+
 export async function approveQuery(
   request: ApprovalRequest
 ): Promise<ApprovalResponse> {
@@ -148,6 +235,8 @@ export interface AccountProfile {
   email: string;
   full_name: string;
   role: UserRole;
+  is_demo?: boolean;
+  theme?: "light" | "dark" | "system";
 }
 
 export interface AuthResponse {
@@ -209,6 +298,30 @@ export async function getCurrentUser(token: string): Promise<AccountProfile> {
   return handleResponse(response, "Failed to fetch user profile");
 }
 
+export async function updateAccountName(full_name: string): Promise<AccountProfile> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/auth/me`, {
+    method: "PATCH",
+    body: JSON.stringify({ full_name }),
+  });
+  return handleResponse(response, "Could not update display name");
+}
+
+export async function updateAccountTheme(theme: AccountProfile["theme"]): Promise<AccountProfile> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/auth/me`, {
+    method: "PATCH",
+    body: JSON.stringify({ theme }),
+  });
+  return handleResponse(response, "Could not update theme preference");
+}
+
+export async function changeAccountPassword(current_password: string, new_password: string): Promise<void> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/auth/me/password`, {
+    method: "POST",
+    body: JSON.stringify({ current_password, new_password }),
+  });
+  if (!response.ok) await handleResponse(response, "Could not change password");
+}
+
 // ============================================================================
 // 3. CONVERSATION MANAGEMENT APIs
 // ============================================================================
@@ -268,6 +381,26 @@ export async function fetchConversationDetail(
   return handleResponse<ConversationDetail>(response, "Failed to load conversation details");
 }
 
+export interface WarehouseStatus {
+  status: "connected" | "disconnected";
+  checked_at: string;
+  message: string | null;
+}
+
+export async function fetchWarehouseStatus(): Promise<WarehouseStatus> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/warehouse/status`, {
+    method: "GET",
+  });
+  return handleResponse(response, "Could not check DuckDB connection");
+}
+
+export async function reconnectWarehouse(): Promise<WarehouseStatus> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/warehouse/reconnect`, {
+    method: "POST",
+  });
+  return handleResponse(response, "Could not reconnect DuckDB");
+}
+
 export async function updateConversationTitle(
   conversationId: string,
   title: string
@@ -291,8 +424,86 @@ export async function deleteConversation(
 }
 
 // ============================================================================
-// 4. SAVED QUERIES & DASHBOARD APIs
+// Query history and manual SQL APIs
 // ============================================================================
+
+export async function fetchQueryHistory(
+  params: {
+    q?: string;
+    status?: QueryHistoryStatus | "ALL";
+    offset?: number;
+    limit?: number;
+  } = {},
+  signal?: AbortSignal
+): Promise<QueryHistoryResponse> {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.status) search.set("status", params.status);
+  search.set("offset", String(params.offset ?? 0));
+  search.set("limit", String(params.limit ?? 100));
+  const response = await protectedFetch(
+    `${API_BASE_URL}/api/v1/query-history?${search.toString()}`,
+    { method: "GET", signal }
+  );
+  return handleResponse<QueryHistoryResponse>(response, "Failed to load query history");
+}
+
+export async function fetchAdminQueryHistory(
+  params: {
+    actor?: string;
+    q?: string;
+    source?: "ALL" | "chat" | "sql";
+    status?: QueryHistoryStatus | "ALL";
+    from_ts?: string;
+    to_ts?: string;
+    offset?: number;
+    limit?: number;
+  } = {},
+  signal?: AbortSignal
+): Promise<AdminQueryHistoryResponse> {
+  const search = new URLSearchParams();
+  for (const key of ["actor", "q", "source", "status", "from_ts", "to_ts"] as const) {
+    const value = params[key];
+    if (value) search.set(key, value);
+  }
+  search.set("offset", String(params.offset ?? 0));
+  search.set("limit", String(params.limit ?? 50));
+  const response = await protectedFetch(
+    `${API_BASE_URL}/api/v1/admin/query-history?${search.toString()}`,
+    { method: "GET", signal }
+  );
+  return handleResponse<AdminQueryHistoryResponse>(response, "Failed to load admin query history");
+}
+
+export async function createSQLRun(sql: string, requestId: string): Promise<SQLRunResponse> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/sql/runs`, {
+    method: "POST",
+    body: JSON.stringify({ sql, request_id: requestId }),
+  });
+  return handleResponse<SQLRunResponse>(response, "Could not execute SQL");
+}
+
+export async function fetchSQLRun(
+  runId: string,
+  signal?: AbortSignal
+): Promise<SQLRunResponse> {
+  const response = await protectedFetch(
+    `${API_BASE_URL}/api/v1/sql/runs/${encodeURIComponent(runId)}`,
+    { method: "GET", signal }
+  );
+  return handleResponse<SQLRunResponse>(response, "Could not load SQL run");
+}
+
+export async function decideSQLRun(
+  runId: string,
+  approved: boolean
+): Promise<SQLRunResponse> {
+  const response = await protectedFetch(
+    `${API_BASE_URL}/api/v1/sql/runs/${encodeURIComponent(runId)}/decision`,
+    { method: "POST", body: JSON.stringify({ approved }) }
+  );
+  return handleResponse<SQLRunResponse>(response, "Could not process SQL confirmation");
+}
 
 export interface SavedQueryPayload {
   title: string;
@@ -301,37 +512,88 @@ export interface SavedQueryPayload {
   tag?: string;
 }
 
+// Kept for compatibility with data already stored by older app versions; no UI exposes it.
 export async function fetchSavedQueries(): Promise<any[]> {
-  const url = `${API_BASE_URL}/api/v1/saved-queries`;
-  const response = await protectedFetch(url, {
-    method: "GET",
-  });
-  return handleResponse<any[]>(response, "Failed to load saved queries");
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/saved-queries`, { method: "GET" });
+  return handleResponse(response, "Failed to load saved queries");
 }
 
 export async function createSavedQuery(payload: SavedQueryPayload): Promise<any> {
-  const url = `${API_BASE_URL}/api/v1/saved-queries`;
-  const response = await protectedFetch(url, {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/saved-queries`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
   return handleResponse(response, "Failed to save query");
 }
 
-export async function deleteSavedQuery(
-  queryId: string
-): Promise<{ status: string; id: string }> {
-  const url = `${API_BASE_URL}/api/v1/saved-queries/${queryId}`;
-  const response = await protectedFetch(url, {
+export async function deleteSavedQuery(queryId: string): Promise<{ status: string; id: string }> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/saved-queries/${encodeURIComponent(queryId)}`, {
     method: "DELETE",
   });
-  return handleResponse<{ status: string; id: string }>(response, "Failed to delete saved query");
+  return handleResponse(response, "Failed to delete saved query");
 }
 
-export async function fetchDashboardStats(): Promise<any> {
+export interface DailyActivity {
+  date: string;
+  count: number;
+  success: number;
+}
+
+export interface DashboardStats {
+  total_queries: number;
+  success_rate: number | null;
+  bytes_scanned: number;
+  avg_execution_time_ms: number | null;
+  pending_approvals: number;
+  total_accounts: number;
+  total_conversations: number;
+  activity: DailyActivity[];
+  statuses: Record<string, number>;
+}
+
+export async function fetchDashboardStats(signal?: AbortSignal): Promise<DashboardStats> {
   const url = `${API_BASE_URL}/api/v1/dashboard/stats`;
   const response = await protectedFetch(url, {
     method: "GET",
+    signal,
   });
   return handleResponse(response, "Failed to fetch dashboard stats");
+}
+
+export interface ActivityItem {
+  id: number;
+  kind: string;
+  conversation_id: string | null;
+  read: boolean;
+  created_at: string;
+}
+
+export interface NotificationInbox {
+  items: ActivityItem[];
+  unread: number;
+}
+
+export async function fetchNotifications(signal?: AbortSignal): Promise<NotificationInbox> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/notifications`, { method: "GET", signal });
+  return handleResponse(response, "Could not load notifications");
+}
+
+export async function markNotificationsRead(through_id: number): Promise<void> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/notifications/read`, {
+    method: "PATCH",
+    body: JSON.stringify({ through_id }),
+  });
+  if (!response.ok) await handleResponse(response, "Could not mark notifications as read");
+}
+
+export interface WarehouseColumn {
+  name: string;
+  type: string;
+  nullable: boolean;
+  restricted: boolean;
+}
+
+export async function fetchDataDictionary(signal?: AbortSignal): Promise<Record<string, WarehouseColumn[]>> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/data-dictionary`, { method: "GET", signal });
+  return handleResponse(response, "Could not load the DuckDB schema");
 }

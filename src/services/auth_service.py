@@ -24,6 +24,8 @@ def create_access_token(
     email: str,
     role: str,
     expires_delta: timedelta | None = None,
+    *,
+    password_version: int = 0,
 ) -> str:
     """Tạo JWT access token chứa định danh user, email và vai trò RBAC."""
     settings = get_settings()
@@ -39,6 +41,7 @@ def create_access_token(
         "sub": user_id,
         "email": email,
         "role": role,
+        "pv": password_version,
         "exp": expire,
         "iat": datetime.now(UTC),
     }

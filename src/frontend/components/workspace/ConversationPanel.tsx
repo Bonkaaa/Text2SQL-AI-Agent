@@ -21,6 +21,8 @@ interface ConversationPanelProps {
   onResetConversation?: () => void;
   draft?: string;
   onDraftChange?: (value: string) => void;
+  scrollToTurnId?: string;
+  onTargetReached?: (conversationId: string, turnId: string) => void;
 }
 
 const samplePromptsEn = [
@@ -46,16 +48,30 @@ export function ConversationPanel({
   onSelectOption,
   draft,
   onDraftChange,
+  scrollToTurnId,
+  onTargetReached,
 }: ConversationPanelProps) {
   const { t, locale } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
   const samplePrompts = locale === "vi" ? samplePromptsVi : samplePromptsEn;
 
   useEffect(() => {
+    if (scrollToTurnId) return;
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isLoading, isApproving]);
+
+  useEffect(() => {
+    if (!scrollToTurnId || !scrollRef.current) return;
+    const target = Array.from(scrollRef.current.querySelectorAll<HTMLElement>("[data-turn-id]"))
+      .find((element) => element.dataset.turnId === scrollToTurnId);
+    if (!target) return;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+    target.focus({ preventScroll: true });
+    if (conversationId) onTargetReached?.(conversationId, scrollToTurnId);
+  }, [conversationId, messages, onTargetReached, scrollToTurnId]);
 
   const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
   const isClarificationNeeded =

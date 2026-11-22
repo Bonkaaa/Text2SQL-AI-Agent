@@ -1,6 +1,6 @@
 # Kế hoạch triển khai Phase 5 · Cảnh báo tài nguyên và kết quả từng phần trên UI
 
-Ngày lập: 2026-11-13. Phase này nối giao diện chat với hợp đồng xác nhận tài nguyên của Phase 4, hoàn thiện phần UI của HITL-01 đến HITL-03 và D3/D4. [Kế hoạch tổng](../../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-5--cảnh-báo-tài-nguyên-và-kết-quả-từng-phần-trên-ui) · [ADR-0004](../../decisions/0004-chat-first-self-service-mvp.md) · [Hợp đồng Phase 4](../plans/PHASE_4_IMPLEMENTATION_PLAN.md#ví-dụ-cho-phase-5).
+Ngày lập: 2026-11-13. Phase này nối giao diện chat với hợp đồng xác nhận tài nguyên của Phase 4, hoàn thiện phần UI của HITL-01 đến HITL-03 và D3/D4. [Kế hoạch tổng](../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-5--cảnh-báo-tài-nguyên-và-kết-quả-từng-phần-trên-ui) · [ADR-0004](../../decisions/0004-chat-first-self-service-mvp.md) · [Hợp đồng Phase 4](../plans/PHASE_4_IMPLEMENTATION_PLAN.md#ví-dụ-cho-phase-5).
 
 ## Điểm xuất phát và ranh giới
 

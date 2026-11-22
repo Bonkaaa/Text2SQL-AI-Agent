@@ -172,12 +172,32 @@ def upgrade_conversation_schema(conn: Connection) -> None:
     )
 
 
+def upgrade_sql_run_schema(conn: Connection) -> None:
+    """Add fields required by manual SQL runs to existing application databases."""
+    columns = {column["name"] for column in inspect(conn).get_columns("sql_runs")}
+    if "submitted_sql" not in columns:
+        conn.exec_driver_sql(
+            "ALTER TABLE sql_runs ADD COLUMN submitted_sql TEXT NOT NULL DEFAULT ''"
+        )
+        conn.exec_driver_sql("UPDATE sql_runs SET submitted_sql = sql")
+
+
 async def init_db() -> None:
     """Tự động tạo bảng và nạp dữ liệu mẫu khi ứng dụng khởi động."""
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(upgrade_conversation_schema)
+        await conn.run_sync(upgrade_sql_run_schema)
+        columns = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_columns("users"))
+        if "password_version" not in {column["name"] for column in columns}:
+            await conn.exec_driver_sql(
+                "ALTER TABLE users ADD COLUMN password_version INTEGER DEFAULT 0 NOT NULL"
+            )
+        if "theme" not in {column["name"] for column in columns}:
+            await conn.exec_driver_sql(
+                "ALTER TABLE users ADD COLUMN theme VARCHAR(10) DEFAULT 'light' NOT NULL"
+            )
     logger.info("Đã đồng bộ hóa bảng Application Database thành công.")
 
     if get_settings().demo_auth_enabled:

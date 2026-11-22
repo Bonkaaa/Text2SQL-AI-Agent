@@ -1,47 +1,57 @@
-import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import DataSourcesPage from "../page";
-import { AuthProvider } from "@/context/AuthContext";
+import { TPCH_TABLES } from "@/data/tpchCatalog";
 
-const mockPush = vi.fn();
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  fetchSchema: vi.fn(),
+}));
+
+const mockPush = mocks.push;
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
   }),
 }));
 
+vi.mock("@/lib/api-client", () => ({
+  fetchDataDictionary: mocks.fetchSchema,
+}));
+
 describe("Data Sources Full Integration Flow (TDD Suite 5)", () => {
   beforeEach(() => {
     mockPush.mockClear();
+    mocks.fetchSchema.mockReset().mockResolvedValue(
+      Object.fromEntries(TPCH_TABLES.map((table) => [
+        table.name,
+        table.columns.map((column) => ({
+          name: column.name,
+          type: column.type,
+          nullable: column.nullable,
+          restricted: false,
+        })),
+      ])),
+    );
   });
 
-  it("should render full 8-table TPC-H explorer, inspect columns, and trigger question navigation", () => {
-    render(
-      <AuthProvider>
-        <DataSourcesPage />
-      </AuthProvider>
-    );
+  it("renders the live TPC-H schema and opens a reviewable chat draft", async () => {
+    render(<DataSourcesPage />);
 
-    // 1. Verify Page Heading & DuckDB Connection Card
-    expect(screen.getByText(/Data sources & Schema/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Nguồn dữ liệu & Khám phá Schema/i)).toBeInTheDocument();
     expect(screen.getByText(/DuckDB TPC-H Benchmark/i)).toBeInTheDocument();
-    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText(/Connected|Đã kết nối/i)).toBeInTheDocument();
 
-    // 2. Verify Table Catalog in Explorer
     expect(screen.getAllByText("orders").length).toBeGreaterThan(0);
     expect(screen.getByText("lineitem")).toBeInTheDocument();
-
-    // 3. Inspect columns
     expect(screen.getByText(/o_totalprice/i)).toBeInTheDocument();
     expect(screen.getAllByText(/PK/i).length).toBeGreaterThan(0);
 
-    // 4. Click Ask about table
     const askBtn = screen.getByRole("button", { name: /Hỏi về bảng này/i });
     fireEvent.click(askBtn);
 
-    expect(mockPush).toHaveBeenCalledWith(
-      expect.stringContaining("/workspace?q=")
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/workspace?draft=")),
     );
   });
 });

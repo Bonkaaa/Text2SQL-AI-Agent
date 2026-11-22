@@ -5,11 +5,41 @@ import { QueryComposer } from "../QueryComposer";
 import { ClarificationChips } from "../ClarificationChips";
 import { HITLApprovalBanner } from "../HITLApprovalBanner";
 import { MessageItem } from "../MessageItem";
+import { ConversationPanel } from "../ConversationPanel";
 import { WorkspaceMessage } from "@/hooks/useWorkspace";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Admin" } }) }));
 
 describe("Conversation Panel Components (TDD Suite 3)", () => {
+  it("scrolls to and focuses the requested assistant turn", () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const reached = vi.fn();
+    const messages: WorkspaceMessage[] = [
+      { id: "u1", turnId: "turn-1", role: "user", content: "Question", timestamp: "" },
+      { id: "a1", turnId: "turn-1", role: "assistant", content: "Answer", timestamp: "", status: "SUCCESS" },
+    ];
+
+    render(
+      <ConversationPanel
+        messages={messages}
+        isLoading={false}
+        isApproving={false}
+        onSubmitQuery={vi.fn()}
+        onApproveHitl={vi.fn()}
+        onSelectOption={vi.fn()}
+        conversationId="conv-1"
+        scrollToTurnId="turn-1"
+        onTargetReached={reached}
+      />
+    );
+
+    const target = document.querySelector('[data-turn-id="turn-1"]')!;
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(target).toHaveFocus();
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
   describe("QueryComposer", () => {
     it("should call onSubmit on Enter without Shift", () => {
       const handleSubmit = vi.fn();

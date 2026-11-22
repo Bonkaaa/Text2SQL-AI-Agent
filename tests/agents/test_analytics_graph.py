@@ -7,6 +7,7 @@ Kiểm tra:
 - Xử lý lỗi graceful (All tasks failed): Thoát an toàn và gán status='FAILED'.
 """
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -83,7 +84,7 @@ def mock_response_synthesizer():
 
 
 @pytest.mark.asyncio
-async def test_analytics_graph_single_query_flow(mock_user_context):
+async def test_analytics_graph_single_query_flow(mock_user_context, monkeypatch):
     """Kiểm tra câu hỏi đơn: Planner sinh 1 task -> Thực thi -> Đủ bằng chứng -> Presentation."""
     task_1 = AnalysisTask(
         task_id="task_1", description="Tính tổng doanh thu", status="PLANNED"
@@ -117,6 +118,10 @@ async def test_analytics_graph_single_query_flow(mock_user_context):
             new_callable=AsyncMock,
         ) as mock_analyzer,
     ):
+        monkeypatch.setattr(
+            "src.agents.analytics.nodes.get_settings",
+            lambda: SimpleNamespace(max_retries=1),
+        )
         mock_planner.return_value = initial_plan
         mock_executor.return_value = mock_artifact
         mock_analyzer.return_value = mock_eval
@@ -144,6 +149,7 @@ async def test_analytics_graph_single_query_flow(mock_user_context):
         assert final_state["insight"] is not None
         assert mock_planner.await_count == 1
         assert mock_executor.await_count == 1
+        assert mock_executor.await_args.kwargs["max_retries"] == 1
         assert mock_analyzer.await_count == 1
 
 

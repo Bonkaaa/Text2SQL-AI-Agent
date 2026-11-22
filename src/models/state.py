@@ -205,6 +205,10 @@ class ControlPipelineInput(TypedDict, total=False):
     question: str | None
     hitl_required: bool
     hitl_approved: bool | None
+    approved_sql: str | None
+    defer_hitl: bool
+    skip_diagnostics: bool
+    manual_sql: bool
 
 
 class ControlPipelineOutput(TypedDict):
@@ -277,6 +281,9 @@ class ControlState(TypedDict, total=False):
     estimated_bytes: int
     estimated_rows: int | None
     approved_sql: str | None
+    defer_hitl: bool
+    skip_diagnostics: bool
+    manual_sql: bool
 
     # Phê duyệt người dùng (HITL interrupt)
     hitl_required: bool

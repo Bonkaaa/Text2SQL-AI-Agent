@@ -2,32 +2,55 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+)
+
+
+def strip_name(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+def validate_password_bytes(value: str) -> str:
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Mật khẩu được phép dài tối đa 72 byte UTF-8.")
+    return value
+
+
+DisplayName = Annotated[
+    str, Field(min_length=2, max_length=255), BeforeValidator(strip_name)
+]
+NewPassword = Annotated[str, Field(min_length=6), AfterValidator(validate_password_bytes)]
 
 
 class UserRegisterRequest(BaseModel):
     """Schema yêu cầu đăng ký tài khoản mới."""
 
     email: EmailStr = Field(..., description="Địa chỉ email hợp lệ")
-    password: str = Field(..., min_length=6, description="Mật khẩu tối thiểu 6 ký tự")
-    full_name: str = Field(
-        ..., min_length=2, max_length=255, description="Họ và tên đầy đủ"
-    )
+    password: NewPassword
+    full_name: DisplayName
     model_config = ConfigDict(extra="forbid")
 
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def strip_full_name(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
 
-    @field_validator("password")
-    @classmethod
-    def validate_password_bytes(cls, value: str) -> str:
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Mật khẩu được phép dài tối đa 72 byte UTF-8.")
-        return value
+class ProfileUpdateRequest(BaseModel):
+    full_name: DisplayName | None = None
+    theme: Literal["light", "dark", "system"] | None = None
+    model_config = ConfigDict(extra="forbid")
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: Annotated[
+        str, Field(min_length=1), AfterValidator(validate_password_bytes)
+    ]
+    new_password: NewPassword
+    model_config = ConfigDict(extra="forbid")
 
 
 class UserLoginRequest(BaseModel):
@@ -52,8 +75,10 @@ class UserProfileResponse(BaseModel):
     id: str
     email: str
     full_name: str
+    theme: Literal["light", "dark", "system"] = "light"
     role: str
     is_active: bool
+    is_demo: bool = False
     created_at: str | None = None
 
 

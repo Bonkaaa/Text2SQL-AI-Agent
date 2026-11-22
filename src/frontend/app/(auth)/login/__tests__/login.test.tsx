@@ -20,9 +20,9 @@ describe("Login and registration", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   function submit() {
-    fireEvent.change(screen.getByLabelText("Work Email"), { target: { value: "user@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test password" } });
-    fireEvent.click(screen.getByRole("button", { name: /sign in to workspace|create account/i }));
+    fireEvent.change(screen.getByLabelText("Địa chỉ Email"), { target: { value: "user@example.com" } });
+    fireEvent.change(screen.getByLabelText("Mật khẩu"), { target: { value: "test password" } });
+    fireEvent.click(screen.getByRole("button", { name: /đăng nhập vào không gian làm việc|tạo tài khoản và đăng nhập/i }));
   }
 
   it.each([
@@ -36,9 +36,10 @@ describe("Login and registration", () => {
       user: { id: "user", role: "Analyst", full_name: "Example User", email: "user@example.com" },
     }), { status: 201 }));
     render(<AuthProvider><LoginPage /></AuthProvider>);
-    expect(screen.queryByText(/1-Click Demo Persona/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Register Account" }));
-    fireEvent.change(screen.getByLabelText("Full Name"), { target: { value: "Example User" } });
+    expect(screen.getByRole("heading", { name: "Đăng nhập vào QueryPilot" })).toBeInTheDocument();
+    expect(screen.queryByText(/tài khoản trải nghiệm nhanh/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
+    fireEvent.change(screen.getByLabelText("Họ và tên"), { target: { value: "Example User" } });
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     submit();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(destination));

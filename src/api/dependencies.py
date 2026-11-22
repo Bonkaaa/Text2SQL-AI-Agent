@@ -65,7 +65,7 @@ async def get_authenticated_user(
         if payload is not None:
             async with get_session_factory()() as db:
                 user = await db.get(User, payload["sub"])
-            if user and user.is_active:
+            if user and user.is_active and user.password_version == payload.get("pv", 0):
                 role = normalize_user_role(user.role)
                 if role is not None and (
                     get_settings().demo_auth_enabled or not is_demo_user(user.id)

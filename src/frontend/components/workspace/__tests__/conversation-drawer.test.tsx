@@ -31,6 +31,7 @@ describe("ConversationDrawer Component", () => {
           onToggle={vi.fn()}
           conversations={mockConversations}
           activeConversationId="conv_1"
+          unreadConversationIds={new Set(["conv_2"])}
           onSelectConversation={vi.fn()}
           onNewConversation={vi.fn()}
           onRenameConversation={vi.fn()}
@@ -41,6 +42,7 @@ describe("ConversationDrawer Component", () => {
 
     expect(screen.getByText("Phân tích doanh số 2003")).toBeInTheDocument();
     expect(screen.getByText("Tồn kho Catalog Sales")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tồn kho Catalog Sales, unread/i })).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 

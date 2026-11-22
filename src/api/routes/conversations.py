@@ -10,12 +10,14 @@ Cung cấp:
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.conversation_turns import (
@@ -25,8 +27,9 @@ from src.api.conversation_turns import (
     lock_conversation,
 )
 from src.api.dependencies import get_current_user_context
-from src.database.models import Conversation, Message, utc_now
-from src.database.session import get_async_db
+from src.database.models import AccountActivity, Conversation, Message, utc_now
+from src.database.session import get_async_db, get_session_factory
+from src.models.api_schemas import TraceEvent
 from src.models.conversation_schemas import (
     ConversationCreateRequest,
     ConversationDetailResponse,
@@ -35,6 +38,7 @@ from src.models.conversation_schemas import (
     MessageResponse,
 )
 from src.models.rbac import UserContext
+from src.utils.turn_trace import has_started_turn_trace, stream_turn_trace
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -156,6 +160,97 @@ async def get_conversation(
     )
 
 
+@router.get(
+    "/{conversation_id}/turns/{turn_id}/trace",
+    summary="Stream tiến độ an toàn của một lượt chat",
+)
+async def stream_conversation_turn_trace(
+    conversation_id: str,
+    turn_id: str,
+    user_context: Annotated[UserContext, Depends(get_current_user_context)],
+    db: Annotated[AsyncSession, Depends(get_async_db)],
+    last_event_id: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
+    resume: Annotated[bool, Query()] = False,
+) -> StreamingResponse:
+    """Stream trace của đúng lượt sau khi kiểm tra chủ sở hữu hội thoại."""
+    stmt = (
+        select(Message.status, Message.metadata_json)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.user_id == user_context.user_id,
+            Message.turn_id == turn_id,
+            Message.sender == "assistant",
+        )
+    )
+    row = (await db.execute(stmt)).one_or_none()
+    if row is None:
+        raise HTTPException(404, "Không tìm thấy lượt chat.")
+    status_value, metadata = row
+    persisted = [
+        TraceEvent.model_validate(event)
+        for event in (metadata or {}).get("trace_events", [])
+    ]
+    try:
+        after_id = max(0, int(last_event_id or 0))
+    except ValueError:
+        after_id = 0
+    if resume and status_value == "PENDING_APPROVAL" and after_id == 0:
+        after_id = max((event.event_id for event in persisted), default=0)
+    await db.rollback()
+
+    should_stream = resume or status_value in {"RUNNING", "PROCESSING_APPROVAL"}
+
+    async def events():
+        if not should_stream:
+            for event in persisted:
+                if event.event_id > after_id:
+                    yield f"id: {event.event_id}\nevent: trace\ndata: {event.model_dump_json()}\n\n"
+            return
+
+        async def latest_snapshot() -> tuple[bool, list[TraceEvent]]:
+            async with get_session_factory()() as snapshot_db:
+                latest_row = (await snapshot_db.execute(stmt)).one_or_none()
+            if latest_row is None:
+                return True, []
+            latest_status, latest_metadata = latest_row
+            saved_events = [
+                TraceEvent.model_validate(event)
+                for event in (latest_metadata or {}).get("trace_events", [])
+            ]
+            newer_events = [event for event in saved_events if event.event_id > after_id]
+            if resume and latest_status == "PENDING_APPROVAL":
+                return bool(newer_events and newer_events[-1].terminal), newer_events
+            if latest_status in {"RUNNING", "PROCESSING_APPROVAL"}:
+                if not has_started_turn_trace(conversation_id, turn_id):
+                    await asyncio.sleep(0.1)
+                    if not has_started_turn_trace(conversation_id, turn_id):
+                        return True, newer_events
+                return False, newer_events
+            return True, newer_events
+
+        async for event in stream_turn_trace(
+            conversation_id,
+            turn_id,
+            after_event_id=after_id,
+            create_if_missing=True,
+            snapshot=latest_snapshot,
+        ):
+            if event is None:
+                yield ": keep-alive\n\n"
+            else:
+                yield f"id: {event.event_id}\nevent: trace\ndata: {event.model_dump_json()}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.patch(
     "/{conversation_id}",
     response_model=ConversationResponse,
@@ -205,6 +300,14 @@ async def delete_conversation(
         await db.commit()
         raise busy(str(active.turn_id))
     await db.delete(conv)
+    await db.execute(
+        update(AccountActivity)
+        .where(
+            AccountActivity.user_id == conv.user_id,
+            AccountActivity.conversation_id == conv.id,
+        )
+        .values(conversation_id=None)
+    )
     await db.commit()
 
     return {"status": "deleted", "id": conversation_id}

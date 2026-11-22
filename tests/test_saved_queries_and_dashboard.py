@@ -3,10 +3,9 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from src.agents.control_pipeline.pending_store import save_pending_approval
+from src.api.dependencies import get_audit_logger
 from src.api.main import app
-from src.database.models import AuditLog
-from src.database.session import get_session_factory
+from src.utils.audit_logger import AuditEvent
 
 
 @pytest.mark.asyncio
@@ -58,49 +57,63 @@ async def test_saved_queries_crud(api_headers):
 
 
 @pytest.mark.asyncio
-async def test_dashboard_stats(api_headers):
-    """Kiểm tra API /dashboard/stats tổng hợp số liệu thực từ database."""
-    headers = await api_headers("Analyst")
+async def test_dashboard_stats(api_headers, temp_audit_logger, monkeypatch):
+    """Only Admin can inspect site-wide metrics from the audit trail."""
+    headers = await api_headers("Admin")
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        owner = (await client.get("/api/v1/auth/me", headers=headers)).json()["id"]
         conversation = await client.post(
             "/api/v1/conversations", headers=headers, json={"title": "Dashboard"}
         )
         assert conversation.status_code == 201
         session_id = conversation.json()["id"]
 
-    session_factory = get_session_factory()
-    async with session_factory() as db:
-        # Seed test audit log & pending approval
-        audit = AuditLog(
-            user_id=owner,
+    temp_audit_logger.log_event(
+        AuditEvent(
             session_id=session_id,
+            user_id="admin",
+            role="Admin",
             question="Doanh thu test",
             sql="SELECT 1",
             status="SUCCESS",
             bytes_scanned=1024 * 1024,
             execution_time_ms=120.5,
         )
-        db.add(audit)
-        await db.commit()
+    )
 
-    save_pending_approval(session_id=session_id, sql="SELECT 1", estimated_bytes=100)
+    from src.api.routes import dashboard
 
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        res = await client.get("/api/v1/dashboard/stats", headers=headers)
-        assert res.status_code == 200
-        data = res.json()
-        assert "total_queries" in data
-        assert "success_rate" in data
-        assert "bytes_scanned" in data
-        assert "pending_approvals" in data
-        assert data["total_queries"] >= 1
-        assert data["pending_approvals"] == 1
-        other = await client.get(
-            "/api/v1/query/metrics", headers=await api_headers("Analyst")
-        )
-        assert other.status_code == 200
-        assert other.json()["pending_approvals"] == 0
+    class PendingApprovals:
+        @staticmethod
+        def count_pending() -> int:
+            return 1
+
+    monkeypatch.setattr(dashboard, "get_pending_store", lambda: PendingApprovals())
+    app.dependency_overrides[get_audit_logger] = lambda: temp_audit_logger
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            res = await client.get("/api/v1/dashboard/stats", headers=headers)
+            assert res.status_code == 200
+            data = res.json()
+            assert data["total_queries"] == 1
+            assert data["success_rate"] == 100.0
+            assert data["bytes_scanned"] == 1024 * 1024
+            assert data["avg_execution_time_ms"] == 120.5
+            assert data["pending_approvals"] == 1
+            assert data["statuses"] == {"SUCCESS": 1}
+            assert data["activity"][-1]["count"] == 1
+            metrics = await client.get("/api/v1/query/metrics", headers=headers)
+            assert metrics.status_code == 200
+            other = await client.get(
+                "/api/v1/dashboard/stats", headers=await api_headers("Analyst")
+            )
+            assert other.status_code == 403
+            other_metrics = await client.get(
+                "/api/v1/query/metrics", headers=await api_headers("Analyst")
+            )
+            assert other_metrics.status_code == 403
+    finally:
+        app.dependency_overrides.pop(get_audit_logger, None)

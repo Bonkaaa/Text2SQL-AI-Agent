@@ -13,7 +13,7 @@ from src.agents.control_pipeline.pending_store import (
 )
 from src.api.resource_approval import audit_decision, turn_response
 from src.config import get_settings
-from src.database.models import Conversation, Message
+from src.database.models import AccountActivity, Conversation, Message
 from src.models.api_schemas import QueryResponse
 
 logger = logging.getLogger(__name__)
@@ -84,8 +84,24 @@ async def messages_for_turn(
     return {row.sender: row for row in rows}
 
 
-def save_response(message: Message, response: QueryResponse) -> None:
+def save_response(
+    db: AsyncSession, conv: Conversation, message: Message, response: QueryResponse
+) -> None:
     previous = message.metadata_json or {}
+    if response.status != "PROCESSING_APPROVAL" and (
+        message.status != response.status
+        or (
+            response.status == "PENDING_APPROVAL"
+            and previous.get("approval_id") != response.approval_id
+        )
+    ):
+        db.add(
+            AccountActivity(
+                user_id=conv.user_id,
+                kind=response.status,
+                conversation_id=conv.id,
+            )
+        )
     message.status = response.status
     message.content = (
         response.final_answer
@@ -152,6 +168,7 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                         + get_settings().hitl_lease_timeout_seconds
                     ):
                         save_response(
+                            db, conv,
                             row,
                             turn_response(
                                 pending, "PROCESSING_APPROVAL", "Đang xử lý truy vấn."
@@ -200,6 +217,7 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                             pending = store.get(approval_id=next_id)
                 if pending.status == "PENDING":
                     save_response(
+                        db, conv,
                         row,
                         turn_response(
                             pending,
@@ -210,7 +228,7 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                     return row
                 result = pending.execution_result or {}
                 if saved := result.get("turn"):
-                    save_response(row, QueryResponse.model_validate(saved))
+                    save_response(db, conv, row, QueryResponse.model_validate(saved))
                 else:
                     status, message = {
                         "REJECTED": ("CANCELLED", "Người gửi đã hủy truy vấn."),
@@ -223,12 +241,13 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                         status == "ERROR" and result.get("status") != "SUCCESS"
                     ):
                         message = result.get("message") or message
-                    save_response(row, turn_response(pending, status, message))
+                    save_response(db, conv, row, turn_response(pending, status, message))
                 continue
         logger.warning(
             "Recovering unfinished turn session_id=%s turn_id=%s", conv.id, row.turn_id
         )
         save_response(
+            db, conv,
             row,
             QueryResponse(
                 session_id=conv.id,

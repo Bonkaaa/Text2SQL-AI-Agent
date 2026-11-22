@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import logging
+import time
 from typing import Any, Literal
 
 from deepagents import CompiledSubAgent
@@ -167,8 +168,21 @@ def router_node(state: AnalyticsState) -> dict[str, Any]:
     """Router Node (Fast-Path Entry): Phân loại câu hỏi thành DIRECT hoặc MULTI_STEP."""
     from src.models.artifacts import AnalysisPlan, AnalysisTask
 
+    started = time.perf_counter()
     question = state.get("question", "")
     mode = state.get("analysis_mode") or classify_analysis_mode(question)
+    context = state.get("user_context")
+    if context and context.turn_id:
+        from src.utils.turn_trace import emit_trace_event
+
+        emit_trace_event(
+            context.session_id,
+            context.turn_id,
+            stage="intent_classification",
+            status="completed",
+            message="Đã phân loại câu hỏi và chọn luồng phân tích.",
+            duration_ms=(time.perf_counter() - started) * 1000,
+        )
     updates: dict[str, Any] = {"analysis_mode": mode}
 
     # Nếu là DIRECT và chưa có plan: tạo sẵn 1-task AnalysisPlan sạch sẽ mà không tốn LLM call

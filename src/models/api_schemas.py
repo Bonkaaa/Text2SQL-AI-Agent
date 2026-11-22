@@ -60,6 +60,30 @@ class ApprovalPreview(BaseModel):
     expires_at: str
 
 
+class TraceEvent(BaseModel):
+    """User-safe progress event for one pipeline turn."""
+
+    event_id: int
+    stage: str
+    status: Literal[
+        "running",
+        "completed",
+        "retrying",
+        "waiting",
+        "blocked",
+        "failed",
+        "skipped",
+    ]
+    message: str
+    task_id: str | None = None
+    task_description: str | None = None
+    attempt: int | None = None
+    max_attempts: int | None = None
+    duration_ms: float | None = None
+    created_at: str
+    terminal: bool = False
+
+
 class QueryResponse(BaseModel):
     """Schema phản hồi kết quả truy vấn phân tích (Kiến trúc v4.0 Evolution).
 
@@ -181,6 +205,10 @@ class QueryResponse(BaseModel):
         default=None,
         description="Danh sách bằng chứng truy vấn đã thực thi (QueryArtifacts)",
     )
+    trace_events: list[TraceEvent] = Field(
+        default_factory=list,
+        description="Các mốc pipeline đã lọc để hiển thị trong timeline người dùng",
+    )
     metadata: dict[str, Any] | None = Field(
         default=None,
         description="Thông tin metadata thực thi (query_count, execution_time_ms,...)",
@@ -294,8 +322,11 @@ class AuditLogsResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """Schema kiểm tra tình trạng hoạt động của hệ thống."""
+    """Schema liveness; dependency readiness nằm ở endpoint riêng."""
 
-    status: str = Field(default="healthy", description="Trạng thái hệ thống")
-    database: str = Field(default="connected", description="Trạng thái kết nối DuckDB")
+    status: str = Field(default="healthy", description="Trạng thái liveness của API")
+    database: str = Field(
+        default="not_checked",
+        description="Readiness của database được báo riêng tại /ready",
+    )
     version: str = Field(default="1.0.0", description="Phiên bản API Gateway")

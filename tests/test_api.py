@@ -31,18 +31,368 @@ def anyio_backend():
 
 @pytest.mark.asyncio
 async def test_health_check():
-    """Kiểm tra Endpoint /health trả về trạng thái healthy và kết nối database."""
+    """Liveness không khẳng định database đã sẵn sàng."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
-        response = await client.get("/health")
+        for path in ("/health", "/api/v1/health"):
+            response = await client.get(path)
+            assert response.status_code == 200
+            data = response.json()
+            assert data["status"] == "healthy"
+            assert data["database"] == "not_checked"
+            assert "version" in data
+
+
+@pytest.mark.asyncio
+async def test_readiness_returns_ok_when_all_dependencies_are_available(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.api.main as api
+
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: True)
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for path in ("/ready", "/api/v1/ready"):
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert response.json() == {
+                "status": "ready",
+                "checks": {
+                    "application_database": "ready",
+                    "warehouse": "ready",
+                    "checkpointer": "ready",
+                    "pending_store": "ready",
+                },
+            }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failed_check",
+    ("application_database", "warehouse", "checkpointer", "pending_store"),
+)
+async def test_readiness_returns_503_when_any_dependency_is_unavailable(
+    monkeypatch: pytest.MonkeyPatch, failed_check: str
+) -> None:
+    import src.api.main as api
+
+    for name in ("application_database", "checkpointer"):
+        monkeypatch.setattr(
+            api,
+            f"_{name}_ready",
+            AsyncMock(return_value=name != failed_check),
+        )
+    for name in ("warehouse", "pending_store"):
+        monkeypatch.setattr(
+            api,
+            f"_{name}_ready",
+            lambda name=name: name != failed_check,
+        )
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/ready")
+        assert response.status_code == 503
+        body = response.json()
+        assert body["status"] == "not_ready"
+        assert body["checks"][failed_check] == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_health_stays_live_when_readiness_checks_fail(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.api.main as api
+
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=False))
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: False)
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=False))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: False)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/health")).status_code == 200
+        assert (await client.get("/ready")).status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_readiness_runs_blocking_probes_off_the_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import threading
+
+    import src.api.main as api
+
+    event_loop_thread = threading.get_ident()
+
+    def is_worker_thread() -> bool:
+        return threading.get_ident() != event_loop_thread
+
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_warehouse_ready", is_worker_thread)
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", is_worker_thread)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.get("/ready")
+    assert response.status_code == 200
+    assert response.json()["checks"]["warehouse"] == "ready"
+    assert response.json()["checks"]["pending_store"] == "ready"
+
+
+@pytest.mark.asyncio
+async def test_application_database_probe_checks_schema(api_db: None) -> None:
+    from src.api.main import _application_database_ready
+
+    assert await _application_database_ready()
+
+
+@pytest.mark.asyncio
+async def test_application_database_probe_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.api.main as api
+
+    monkeypatch.setattr(api, "get_engine", Mock(side_effect=OSError("unavailable")))
+    assert not await api._application_database_ready()
+
+
+@pytest.mark.asyncio
+async def test_readiness_recovers_after_application_database_schema_is_restored(
+    api_db: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.database import Base, session
+
+    monkeypatch.setattr(api.app.state, "application_database_initialized", None, raising=False)
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: True)
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        async with session.get_engine().begin() as connection:
+            await connection.run_sync(Base.metadata.drop_all)
+
+        unavailable = await client.get("/ready")
+        assert unavailable.status_code == 503
+        assert unavailable.json()["checks"]["application_database"] == "unavailable"
+
+        await session.init_db()
+        ready = await client.get("/ready")
+        assert ready.status_code == 200
+        assert ready.json()["checks"]["application_database"] == "ready"
+
+
+def test_warehouse_probe_checks_tpch_tables_and_data(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.api.main import _warehouse_ready
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "tpch.duckdb"
+    connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    connection.close()
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    assert _warehouse_ready()
+
+
+def test_warehouse_probe_rejects_a_partially_empty_tpch_database(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.api.main import _warehouse_ready
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "partial-tpch.duckdb"
+    connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    connection.execute("DELETE FROM orders")
+    connection.close()
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+
+    assert not _warehouse_ready()
+
+
+@pytest.mark.asyncio
+async def test_readiness_supports_an_active_read_only_warehouse_connection(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import duckdb
+
+    import src.api.main as api
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "tpch.duckdb"
+    seeded_connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded_connection.close()
+    production_connection = duckdb.connect(str(db_path), read_only=True)
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.get("/ready")
         assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "healthy"
-        assert data["database"] == "connected"
-        assert "version" in data
+        assert response.json()["checks"]["warehouse"] == "ready"
+    finally:
+        production_connection.close()
 
 
+@pytest.mark.asyncio
+async def test_readiness_recovers_after_warehouse_is_restored(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "tpch.duckdb"
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        unavailable = await client.get("/ready")
+        assert unavailable.status_code == 503
+        assert unavailable.json()["checks"]["warehouse"] == "unavailable"
+
+        connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+        connection.close()
+
+        ready = await client.get("/ready")
+        assert ready.status_code == 200
+        assert ready.json()["checks"]["warehouse"] == "ready"
+
+
+def test_warehouse_probe_does_not_create_a_missing_database(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.api.main import _warehouse_ready
+    from src.config import get_settings
+
+    db_path = tmp_path / "missing.duckdb"
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    assert not _warehouse_ready()
+    assert not db_path.exists()
+
+
+@pytest.mark.asyncio
+async def test_checkpointer_probe_checks_required_tables_and_write_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    import src.api.main as api
+
+    async with AsyncSqliteSaver.from_conn_string(":memory:") as checkpointer:
+        await checkpointer.setup()
+        monkeypatch.setattr(
+            api, "get_shared_async_checkpointer", lambda: checkpointer
+        )
+        assert await api._checkpointer_ready()
+
+        await checkpointer.conn.execute("PRAGMA query_only = ON")
+        assert not await api._checkpointer_ready()
+        await checkpointer.conn.execute("PRAGMA query_only = OFF")
+
+        await checkpointer.conn.execute("DROP TABLE writes")
+        await checkpointer.conn.commit()
+        assert not await api._checkpointer_ready()
+
+
+@pytest.mark.asyncio
+async def test_checkpointer_readiness_rejects_a_read_only_database(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import aiosqlite
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    import src.api.main as api
+
+    db_path = tmp_path / "checkpoints.sqlite"
+    async with AsyncSqliteSaver.from_conn_string(str(db_path)) as writable:
+        await writable.setup()
+
+    uri = f"{db_path.as_uri()}?mode=ro&immutable=1"
+    async with aiosqlite.connect(uri, uri=True) as connection:
+        checkpointer = AsyncSqliteSaver(connection)
+        checkpointer.is_setup = True
+        monkeypatch.setattr(
+            api, "get_shared_async_checkpointer", lambda: checkpointer
+        )
+
+        assert await checkpointer.aget_tuple(
+            {"configurable": {"thread_id": "__readiness_probe__"}}
+        ) is None
+        assert not await api._checkpointer_ready()
+
+
+def test_pending_store_health_probe_reads_its_table(tmp_path: Any) -> None:
+    from src.agents.control_pipeline.pending_store import SQLitePendingApprovalStore
+
+    store = SQLitePendingApprovalStore(tmp_path / "pending.sqlite")
+    assert store.check_health()
+
+
+def test_pending_store_readiness_requires_session_ownership_table(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.agents.control_pipeline.pending_store import SQLitePendingApprovalStore
+
+    db_path = tmp_path / "pending.sqlite"
+    store = SQLitePendingApprovalStore(db_path)
+    with sqlite3.connect(db_path) as connection:
+        connection.execute("DROP TABLE session_ownership")
+    monkeypatch.setattr(api, "get_pending_store", lambda: store)
+
+    assert not api._pending_store_ready()
+
+
+def test_pending_store_probe_rejects_a_read_only_database(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from contextlib import contextmanager
+
+    import src.api.main as api
+    from src.agents.control_pipeline.pending_store import SQLitePendingApprovalStore
+
+    db_path = tmp_path / "pending.sqlite"
+    store = SQLitePendingApprovalStore(db_path)
+    uri = f"{db_path.as_uri()}?mode=ro&immutable=1"
+
+    @contextmanager
+    def read_only_connection():
+        connection = sqlite3.connect(uri, uri=True)
+        try:
+            yield connection
+        finally:
+            connection.close()
+
+    monkeypatch.setattr(store, "_connection", read_only_connection)
+    monkeypatch.setattr(api, "get_pending_store", lambda: store)
+
+    assert not api._pending_store_ready()
 @pytest.mark.asyncio
 async def test_ask_query_clear_question_success(api_headers):
     """Kiểm tra Endpoint /api/v1/query/ask xử lý câu hỏi rõ ràng trả về COMPLETED."""
@@ -849,6 +1199,87 @@ async def test_lifespan_resilient_to_missing_llm_credentials(
     assert supervisor._shared_supervisor_agent is None
     with pytest.raises(ValueError, match="no active connection"):
         await cp.aget_tuple(config)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "init_error",
+    [RuntimeError("database unavailable"), ValueError("invalid database URL")],
+)
+async def test_lifespan_keeps_liveness_when_application_db_init_fails(
+    isolated_lifespan: None,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    init_error: Exception,
+) -> None:
+    import src.api.main as api
+    from src.api.main import lifespan
+
+    api.init_db.side_effect = init_error
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: True)
+    monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    async with lifespan(app), AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/health")).status_code == 200
+        response = await client.get("/ready")
+        assert response.status_code == 503
+        assert response.json()["checks"]["application_database"] == "unavailable"
+
+    assert "backend sẽ sống nhưng chưa sẵn sàng" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_lifespan_keeps_liveness_when_checkpointer_init_fails(
+    isolated_lifespan: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.api.main as api
+    from src.api.main import lifespan
+
+    monkeypatch.setattr(
+        api.AsyncSqliteSaver,
+        "from_conn_string",
+        Mock(side_effect=sqlite3.OperationalError("checkpoint unavailable")),
+    )
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: True)
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+
+    async with lifespan(app), AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/health")).status_code == 200
+        response = await client.get("/ready")
+        assert response.status_code == 503
+        assert response.json()["checks"]["checkpointer"] == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_lifespan_keeps_liveness_when_checkpoint_directory_is_unavailable(
+    isolated_lifespan: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.api.main as api
+    from src.api.main import lifespan
+
+    api.init_db.side_effect = RuntimeError("database unavailable")
+    monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(api, "_warehouse_ready", lambda: True)
+    monkeypatch.setattr(api, "_pending_store_ready", lambda: True)
+    api.Path.return_value.parent.mkdir.side_effect = PermissionError(
+        "checkpoint path unavailable"
+    )
+
+    async with lifespan(app), AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/health")).status_code == 200
+        response = await client.get("/ready")
+        assert response.status_code == 503
+        assert response.json()["checks"]["checkpointer"] == "unavailable"
 
 
 def test_supervisor_singleton_checkpointer_override_isolation(

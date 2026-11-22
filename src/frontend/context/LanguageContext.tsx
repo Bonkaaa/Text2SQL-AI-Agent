@@ -81,9 +81,9 @@ const defaultContextValue: LanguageContextType = {
   setLocale: () => {},
   toggleLocale: () => {},
   t: (key: TranslationKey | string, fallback?: string) => {
-    const enDict = translations.en;
-    if (enDict && key in enDict) {
-      return enDict[key as TranslationKey];
+    const defaultDict = translations[defaultLocale];
+    if (defaultDict && key in defaultDict) {
+      return defaultDict[key as TranslationKey];
     }
     return fallback || key;
   },

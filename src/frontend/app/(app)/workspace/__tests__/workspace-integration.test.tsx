@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import WorkspacePage from "../page";
 import * as apiClient from "@/lib/api-client";
 import { QueryResponse } from "@/types/api";
@@ -81,6 +81,7 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
 
     // 1. Initial State Checks
     expect(screen.getByPlaceholderText(/Ask a question about your data/i)).toBeInTheDocument();
+    expect(screen.queryByText("This turn is no longer available in the conversation.")).not.toBeInTheDocument();
 
     // 2. Submit a natural language question
     const input = screen.getByPlaceholderText(/Ask a question about your data/i);
@@ -110,5 +111,63 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
     details.open = true;
     fireEvent(details, new Event("toggle"));
     expect(await screen.findByText(/store_sales/i)).toBeInTheDocument();
+  });
+
+  it("waits for the selected conversation history before focusing a toast target", async () => {
+    vi.mocked(apiClient.fetchConversations).mockResolvedValue([
+      { id: "A", title: "Sensitive first question", created_at: "", updated_at: "", message_count: 0 },
+      { id: "B", title: "Other chat", created_at: "", updated_at: "", message_count: 0 },
+    ]);
+    let aReads = 0;
+    let resolveHistory!: (detail: apiClient.ConversationDetail) => void;
+    vi.mocked(apiClient.fetchConversationDetail).mockImplementation((id) => {
+      if (id === "A" && ++aReads === 2) return new Promise((resolve) => { resolveHistory = resolve; });
+      return Promise.resolve({ id, title: "", created_at: "", updated_at: "", messages: [] });
+    });
+    let resolveQuery!: (response: QueryResponse) => void;
+    let request: { session_id: string; turn_id: string } | undefined;
+    vi.mocked(apiClient.askQuery).mockImplementation((payload) => {
+      request = payload;
+      return new Promise((resolve) => { resolveQuery = resolve; });
+    });
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    HTMLDialogElement.prototype.close = vi.fn();
+
+    render(<WorkspacePage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Sensitive first question" }));
+    await screen.findByPlaceholderText(/Ask a question about your data/i);
+    fireEvent.change(screen.getByPlaceholderText(/Ask a question about your data/i), { target: { value: "Sensitive first question" } });
+    fireEvent.click(screen.getByRole("button", { name: /Send question/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Other chat" }));
+    await waitFor(() => expect(apiClient.fetchConversationDetail).toHaveBeenCalledWith("B"));
+
+    await act(async () => {
+      resolveQuery({ ...mockResponse, session_id: "A", turn_id: request!.turn_id });
+    });
+    const open = await screen.findByRole("button", { name: "Open conversation" });
+    expect(open.closest('[role="group"]')).toHaveTextContent("Conversation");
+    expect(open.closest('[role="group"]')).not.toHaveTextContent("Sensitive first question");
+    fireEvent.click(open);
+
+    await waitFor(() => expect(aReads).toBe(2));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.querySelector(`[data-turn-id="${request!.turn_id}"]`)).not.toHaveFocus();
+
+    await act(async () => {
+      resolveHistory({
+        id: "A", title: "", created_at: "", updated_at: "", messages: [
+          { id: "user", turn_id: request!.turn_id, sender: "user", content: "Question", status: "COMPLETED", created_at: "" },
+          { id: "assistant", turn_id: request!.turn_id, sender: "assistant", content: "Done", status: "COMPLETED", created_at: "",
+            metadata_json: { ...mockResponse, session_id: "A", turn_id: request!.turn_id } },
+        ],
+      });
+    });
+
+    await waitFor(() => {
+      const target = document.querySelector(`[data-turn-id="${request!.turn_id}"]`);
+      expect(target).toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    });
   });
 });

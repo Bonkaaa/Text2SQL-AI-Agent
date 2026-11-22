@@ -20,6 +20,7 @@ interface ConversationDrawerProps {
   onToggle: () => void;
   conversations: ConversationItem[];
   activeConversationId: string | null;
+  unreadConversationIds?: ReadonlySet<string>;
   onSelectConversation: (id: string) => void;
   onNewConversation: () => void;
   onRenameConversation: (id: string, newTitle: string) => void | Promise<void>;
@@ -36,6 +37,7 @@ export function ConversationDrawer({
   onToggle,
   conversations,
   activeConversationId,
+  unreadConversationIds = new Set<string>(),
   onSelectConversation,
   onNewConversation,
   onRenameConversation,
@@ -56,6 +58,7 @@ export function ConversationDrawer({
   const [deleteTarget, setDeleteTarget] = useState<ConversationItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const unreadCount = unreadConversationIds.size;
 
   const startEdit = (e: React.MouseEvent, conv: ConversationItem) => {
     e.stopPropagation();
@@ -104,7 +107,7 @@ export function ConversationDrawer({
   return (
     <aside
       aria-label={t("workspace.historyTitle")}
-      className={`relative transition-all duration-300 flex flex-col bg-surface border border-line rounded-xl shadow-panel overflow-hidden shrink-0 min-h-full ${
+      className={`relative h-full transition-all duration-300 flex flex-col bg-surface border border-line rounded-xl shadow-panel overflow-hidden shrink-0 min-h-0 ${
         isOpen ? "w-64 md:w-72" : "w-12"
       }`}
     >
@@ -131,10 +134,11 @@ export function ConversationDrawer({
           <button
             type="button"
             onClick={onToggle}
-            aria-label={t("workspace.openHistory")} aria-expanded={false}
-            className="w-full flex justify-center text-muted hover:text-foreground transition"
+            aria-label={`${t("workspace.openHistory")}${unreadCount ? `, ${unreadCount} ${t("workspace.unreadConversations")}` : ""}`} aria-expanded={false}
+            className="relative w-full flex justify-center text-muted hover:text-foreground transition"
           >
             <ChevronRight className="w-4 h-4" />
+            {unreadCount > 0 && <span aria-hidden className="absolute right-2 top-0.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
           </button>
         )}
       </div>
@@ -221,9 +225,13 @@ export function ConversationDrawer({
                     ) : (
                       <div className="flex items-center justify-between gap-1.5">
                         <button type="button" className="truncate flex-1 text-left" title={conv.title}
+                          aria-label={`${conv.title}${unreadConversationIds.has(conv.id) ? `, ${t("workspace.unreadConversation")}` : ""}`}
                           aria-current={isActive ? "true" : undefined}
                           onClick={() => onSelectConversation(conv.id)}>
-                          {conv.title}
+                          <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                            <span className="truncate">{conv.title}</span>
+                            {unreadConversationIds.has(conv.id) && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />}
+                          </span>
                         </button>
 
                         {/* Inline Actions on Hover */}
