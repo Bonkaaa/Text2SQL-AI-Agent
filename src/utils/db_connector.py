@@ -1,6 +1,7 @@
 import concurrent.futures
 import json
 import logging
+import threading
 import time
 from abc import ABC, abstractmethod
 from decimal import Decimal
@@ -86,15 +87,26 @@ class DuckDBConnector(BaseWarehouseConnector):
         read_only: bool = True,
     ) -> None:
         self.db_path = db_path or get_settings().duckdb_path
+        self._cursor_lock = threading.Lock()
+        connection_config = {"enable_external_access": "false"}
         if connection:
             self._conn = connection
         elif self.db_path == ":memory:":
-            self._conn = duckdb.connect(self.db_path)
+            self._conn = duckdb.connect(self.db_path, config=connection_config)
         else:
-            try:
-                self._conn = duckdb.connect(self.db_path, read_only=read_only)
-            except duckdb.ConnectionException:
-                self._conn = duckdb.connect(self.db_path, read_only=not read_only)
+            self._conn = duckdb.connect(
+                self.db_path,
+                read_only=read_only,
+                config=connection_config,
+            )
+        if connection:
+            # The seeder hands out an existing connection; constrain it as well.
+            self._conn.execute("SET enable_external_access = false")
+
+    def close(self) -> None:
+        """Close this connector after it is no longer published to new requests."""
+        with self._cursor_lock:
+            self._conn.close()
 
     def estimate_query_cost(
         self,
@@ -113,11 +125,17 @@ class DuckDBConnector(BaseWarehouseConnector):
         total_estimated_rows = 0
         total_estimated_bytes = 0
         scanned_tables_info: list[str] = []
+        cursor: duckdb.DuckDBPyConnection
 
         try:
             # Chạy EXPLAIN (FORMAT JSON) trực tiếp trên DuckDB để lấy kế hoạch vật lý thực tế
             explain_query = f"EXPLAIN (FORMAT JSON) {sql}"
-            res = self._conn.execute(explain_query).fetchall()
+            with self._cursor_lock:
+                cursor = self._conn.cursor()
+            try:
+                res = cursor.execute(explain_query).fetchall()
+            finally:
+                cursor.close()
 
             if not res or len(res[0]) < 2:
                 raise ValueError("Missing DuckDB EXPLAIN plan")
@@ -229,16 +247,22 @@ class DuckDBConnector(BaseWarehouseConnector):
             QueryResult: Dữ liệu bảng kết quả hoặc thông báo lỗi.
         """
         start_time = time.perf_counter()
+        cursor: duckdb.DuckDBPyConnection | None = None
 
         def _execute_sync() -> tuple[list[str], list[Any]]:
-            cursor = self._conn.cursor()
-            cursor.execute(sql)
-            desc = cursor.description
-            cols = [d[0] for d in desc] if desc else []
-            r = cursor.fetchall()
-            return cols, r
+            assert cursor is not None
+            try:
+                cursor.execute(sql)
+                desc = cursor.description
+                cols = [d[0] for d in desc] if desc else []
+                r = cursor.fetchall()
+                return cols, r
+            finally:
+                cursor.close()
 
         try:
+            with self._cursor_lock:
+                cursor = self._conn.cursor()
             if timeout_seconds > 0:
                 with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
                     future = executor.submit(_execute_sync)
@@ -246,7 +270,8 @@ class DuckDBConnector(BaseWarehouseConnector):
                         columns, rows = future.result(timeout=timeout_seconds)
                     except concurrent.futures.TimeoutError:
                         try:
-                            self._conn.interrupt()
+                            assert cursor is not None
+                            cursor.interrupt()
                         except Exception as int_exc:  # noqa: BLE001
                             logger.debug(
                                 "Failed to interrupt DuckDB connection: %s", int_exc
@@ -304,14 +329,66 @@ class DuckDBConnector(BaseWarehouseConnector):
 
 # Singleton instance cho DuckDB Connector
 _default_duckdb_connector: DuckDBConnector | None = None
+_connector_lock = threading.RLock()
+_reconnect_lock = threading.Lock()
+_last_reconnect_at = 0.0
+_last_reconnect_result: bool | None = None
 
 
 def get_duckdb_connector(db_path: str | None = None) -> DuckDBConnector:
     """Singleton getter trả về DuckDBConnector kết nối tới file database cấu hình."""
     global _default_duckdb_connector
-    if _default_duckdb_connector is None or db_path is not None:
-        _default_duckdb_connector = DuckDBConnector(db_path=db_path)
-    return _default_duckdb_connector
+    with _connector_lock:
+        if _default_duckdb_connector is None or db_path is not None:
+            _default_duckdb_connector = DuckDBConnector(db_path=db_path)
+        return _default_duckdb_connector
+
+
+def _probe_duckdb_connector(connector: DuckDBConnector) -> bool:
+    from src.utils.tpch_seeder import TPCH_TABLES
+
+    for table in TPCH_TABLES:
+        result = connector.execute_query(
+            f"SELECT 1 FROM {table} LIMIT 1", timeout_seconds=5
+        )
+        if not result.success or result.row_count < 1:
+            return False
+    return True
+
+
+def check_duckdb_connection() -> bool:
+    """Check the currently published warehouse connector without exposing details."""
+    try:
+        return _probe_duckdb_connector(get_duckdb_connector())
+    except (OSError, RuntimeError, ValueError, duckdb.Error) as exc:
+        logger.warning("DuckDB connection probe failed (%s).", type(exc).__name__)
+        return False
+
+
+def reconnect_duckdb_connector() -> bool:
+    """Open and verify a replacement connector before publishing it to new requests."""
+    global _default_duckdb_connector, _last_reconnect_at, _last_reconnect_result
+    with _reconnect_lock:
+        now = time.monotonic()
+        if _last_reconnect_result is not None and now - _last_reconnect_at < 2:
+            return _last_reconnect_result
+        candidate: DuckDBConnector | None = None
+        try:
+            candidate = DuckDBConnector(db_path=get_settings().duckdb_path, read_only=True)
+            connected = _probe_duckdb_connector(candidate)
+            if connected:
+                with _connector_lock:
+                    _default_duckdb_connector = candidate
+                candidate = None
+            _last_reconnect_result = connected
+        except (OSError, RuntimeError, ValueError, duckdb.Error) as exc:
+            logger.warning("DuckDB reconnect failed (%s).", type(exc).__name__)
+            _last_reconnect_result = False
+        finally:
+            if candidate is not None:
+                candidate.close()
+            _last_reconnect_at = time.monotonic()
+        return bool(_last_reconnect_result)
 
 
 class BigQueryConnector(BaseWarehouseConnector):

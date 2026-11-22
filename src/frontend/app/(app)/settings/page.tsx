@@ -1,323 +1,234 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Settings,
-  Shield,
-  Sliders,
-  User,
-  Check,
-  RotateCcw,
-  Layers,
-  Globe,
-} from "lucide-react";
+import React, { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { LockKeyhole, Moon, Monitor, Sun, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useSettings } from "@/hooks/useSettings";
 import { useLanguage } from "@/context/LanguageContext";
+import { ApiError, changeAccountPassword } from "@/lib/api-client";
 
 export default function SettingsPage() {
-  const { user } = useAuth();
-  const { settings, updateSettings, resetSettings } = useSettings();
-  const { t, locale, setLocale } = useLanguage();
+  const router = useRouter();
+  const { user, updateDisplayName, updateTheme, logout } = useAuth();
+  const { t } = useLanguage();
+  const [displayName, setDisplayName] = useState(user.name);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [themeBusy, setThemeBusy] = useState(false);
+  const [themeError, setThemeError] = useState(false);
 
-  const [saved, setSaved] = useState(false);
-  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  useEffect(() => setDisplayName(user.name), [user.name]);
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProfileBusy(true);
+    setProfileError(false);
+    setProfileSaved(false);
+    try {
+      await updateDisplayName(displayName.trim());
+      setProfileSaved(true);
+    } catch {
+      setProfileError(true);
+    } finally {
+      setProfileBusy(false);
+    }
   };
 
-  const handleResetData = () => {
-    resetSettings();
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.removeItem("querypilot_settings");
-        localStorage.removeItem("querypilot_query_history");
-        localStorage.removeItem("querypilot_saved_queries");
-      } catch {
-        // Ignore
-      }
+  const handleChangePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordError(null);
+    if (newPassword !== confirmPassword) {
+      setPasswordError("settings.passwordMismatch");
+      return;
     }
-    setResetMessage("Data & Cache Reset Successfully! Session telemetry restored to defaults.");
-    setTimeout(() => setResetMessage(null), 3000);
+    setPasswordBusy(true);
+    try {
+      await changeAccountPassword(currentPassword, newPassword);
+      try {
+        window.sessionStorage.setItem("querypilot_password_changed", "1");
+      } catch {
+        // The password change still succeeds when session storage is unavailable.
+      }
+      logout();
+      router.replace("/login");
+    } catch (error) {
+      setPasswordError(
+        error instanceof ApiError && error.code === "INCORRECT_PASSWORD"
+          ? "settings.passwordWrong"
+          : "settings.passwordError"
+      );
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
+  const handleThemeChange = async (theme: "light" | "dark" | "system") => {
+    setThemeError(false);
+    setThemeBusy(true);
+    try {
+      await updateTheme(theme);
+    } catch {
+      setThemeError(true);
+    } finally {
+      setThemeBusy(false);
+    }
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Page Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-primary">
+          {t("settings.eyebrow")}
+        </p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
+          {t("settings.title")}
+        </h1>
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted md:text-sm">
+          {t("settings.description")}
+        </p>
+      </div>
+
+      <form onSubmit={handleSaveProfile} className="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-panel md:p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <User aria-hidden className="size-4 text-primary" />
+            <h2>{t("settings.profileTitle")}</h2>
+          </div>
+          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+            {user.role}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+          <div>
+            <label htmlFor="user-display-name" className="mb-1 block text-[11px] font-bold text-muted">
+              {t("settings.displayName")}
+            </label>
+            <input
+              id="user-display-name"
+              type="text"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              minLength={2}
+              maxLength={255}
+              required
+              disabled={user.isDemo || profileBusy}
+              className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-foreground outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label htmlFor="user-email-address" className="mb-1 block text-[11px] font-bold text-muted">
+              {t("settings.emailAddress")}
+            </label>
+            <input
+              id="user-email-address"
+              type="email"
+              value={user.email}
+              readOnly
+              className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-muted"
+            />
+          </div>
+        </div>
+        {user.isDemo && <p className="text-xs text-muted">{t("settings.demoNameLocked")}</p>}
+        {profileSaved && <p role="status" className="text-xs text-emerald">{t("settings.profileSaved")}</p>}
+        {profileError && <p role="alert" className="text-xs text-rose">{t("settings.profileError")}</p>}
+        {!user.isDemo && (
+          <button
+            type="submit"
+            disabled={profileBusy || displayName.trim() === user.name || displayName.trim().length < 2}
+            className="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary-strong disabled:opacity-50"
+          >
+            {profileBusy ? t("settings.profileSaving") : t("settings.profileSave")}
+          </button>
+        )}
+      </form>
+
+      <section className="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-panel md:p-5">
         <div>
-          <div className="text-primary text-[10px] font-extrabold uppercase tracking-widest mb-1.5">
-            {t("settings.eyebrow")}
+          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <Sun aria-hidden className="size-4 text-primary" />
+            <h2>{t("settings.themeTitle")}</h2>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-            {t("settings.title")}
-          </h1>
-          <p className="text-muted text-xs md:text-sm mt-1 max-w-2xl leading-relaxed">
-            {t("settings.description")}
-          </p>
+          <p className="mt-1 text-xs text-muted">{t("settings.themeDescription")}</p>
         </div>
+        <fieldset disabled={themeBusy}>
+          <legend className="sr-only">{t("settings.themeTitle")}</legend>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {([
+              ["light", "settings.themeLight", Sun],
+              ["dark", "settings.themeDark", Moon],
+              ["system", "settings.themeSystem", Monitor],
+            ] as const).map(([theme, label, Icon]) => (
+              <label
+                key={theme}
+                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                  user.theme === theme
+                    ? "border-primary bg-primary-soft text-primary"
+                    : "border-line bg-surface-2 text-foreground hover:border-line-strong"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={theme}
+                  checked={user.theme === theme}
+                  onChange={() => void handleThemeChange(theme)}
+                  className="accent-primary"
+                />
+                <Icon aria-hidden className="size-4" />
+                <span>{t(label)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {themeBusy && <p role="status" className="text-xs text-muted">{t("settings.themeSaving")}</p>}
+        {themeError && <p role="alert" className="text-xs text-rose">{t("settings.themeError")}</p>}
+      </section>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-strong text-white px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-sm"
-        >
-          {saved ? <Check className="w-4 h-4 text-emerald" /> : <Settings className="w-4 h-4" />}
-          {saved ? t("settings.saved") : t("settings.saveChanges")}
-        </button>
-      </div>
-
-      {resetMessage && (
-        <div className="p-3 rounded-lg bg-emerald-soft border border-emerald/30 text-emerald text-xs font-semibold flex items-center gap-2 transition-all">
-          <Check className="w-4 h-4 shrink-0" />
-          <span>{resetMessage}</span>
-        </div>
+      {!user.isDemo && (
+        <form onSubmit={handleChangePassword} className="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-panel md:p-5">
+          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <LockKeyhole aria-hidden className="size-4 text-primary" />
+            <h2>{t("settings.passwordTitle")}</h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {([
+              ["current-password", "settings.passwordCurrent", currentPassword, setCurrentPassword, 1],
+              ["new-password", "settings.passwordNew", newPassword, setNewPassword, 6],
+              ["confirm-password", "settings.passwordConfirm", confirmPassword, setConfirmPassword, 6],
+            ] as const).map(([id, label, value, setValue, minimum]) => (
+              <div key={id}>
+                <label htmlFor={id} className="mb-1 block text-[11px] font-bold text-muted">{t(label)}</label>
+                <input
+                  id={id}
+                  type="password"
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                  autoComplete={id === "current-password" ? "current-password" : "new-password"}
+                  minLength={minimum}
+                  maxLength={72}
+                  required
+                  className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-medium text-foreground outline-none focus:border-primary"
+                />
+              </div>
+            ))}
+          </div>
+          {passwordError && <p role="alert" className="text-xs text-rose">{t(passwordError)}</p>}
+          <button
+            type="submit"
+            disabled={passwordBusy || newPassword.length < 6 || !currentPassword || !confirmPassword}
+            className="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary-strong disabled:opacity-50"
+          >
+            {passwordBusy ? t("settings.passwordChanging") : t("settings.passwordSave")}
+          </button>
+        </form>
       )}
-
-      <div className="space-y-5">
-        {/* Profile Section */}
-        <section className="bg-surface border border-line rounded-xl p-4 md:p-5 shadow-panel space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-foreground font-bold text-sm">
-              <User className="w-4 h-4 text-primary" />
-              <h3>{t("settings.profileTitle")}</h3>
-            </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-primary-soft text-primary uppercase tracking-wider">
-              {user.role}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
-              <label htmlFor="user-display-name" className="text-muted text-[11px] font-bold block mb-1">
-                {t("settings.displayName")}
-              </label>
-              <input
-                id="user-display-name"
-                type="text"
-                defaultValue={user.name}
-                className="w-full bg-surface-2 border border-line rounded-lg px-3 py-2 text-foreground text-xs outline-none focus:border-primary font-medium"
-              />
-            </div>
-            <div>
-              <label htmlFor="user-email-address" className="text-muted text-[11px] font-bold block mb-1">
-                {t("settings.emailAddress")}
-              </label>
-              <input
-                id="user-email-address"
-                type="email"
-                defaultValue={user.email}
-                className="w-full bg-surface-2 border border-line rounded-lg px-3 py-2 text-foreground text-xs outline-none focus:border-primary font-medium"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Safety & Query Execution Section */}
-        <section className="bg-surface border border-line rounded-xl p-4 md:p-5 shadow-panel space-y-4">
-          <div className="flex items-center gap-2 text-foreground font-bold text-sm">
-            <Shield className="w-4 h-4 text-emerald" />
-            <h3>{t("settings.safetyTitle")}</h3>
-          </div>
-
-          <div className="divide-y divide-line text-xs">
-            {/* Strict Read-Only Mode */}
-            <div className="flex items-center justify-between py-3">
-              <div>
-                <strong className="text-foreground block">{t("settings.readOnlyTitle")}</strong>
-                <span className="text-muted text-[11px]">
-                  {t("settings.readOnlyDesc")}
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-label={t("settings.readOnlyTitle")}
-                aria-checked={settings.readOnly}
-                onClick={() => updateSettings({ readOnly: !settings.readOnly })}
-                className={`w-10 h-6 rounded-full transition-colors relative p-0.5 ${
-                  settings.readOnly ? "bg-primary" : "bg-line-strong"
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
-                    settings.readOnly ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Require HITL Review */}
-            <div className="flex items-center justify-between py-3">
-              <div>
-                <strong className="text-foreground block">{t("settings.hitlTitle")}</strong>
-                <span className="text-muted text-[11px]">
-                  {t("settings.hitlDesc")}
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-label={t("settings.hitlTitle")}
-                aria-checked={settings.requireHitlApproval}
-                onClick={() =>
-                  updateSettings({ requireHitlApproval: !settings.requireHitlApproval })
-                }
-                className={`w-10 h-6 rounded-full transition-colors relative p-0.5 ${
-                  settings.requireHitlApproval ? "bg-primary" : "bg-line-strong"
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
-                    settings.requireHitlApproval ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Row Limit Dropdown */}
-            <div className="flex items-center justify-between py-3">
-              <div>
-                <strong className="text-foreground block">{t("settings.rowLimitTitle")}</strong>
-                <span className="text-muted text-[11px]">
-                  {t("settings.rowLimitDesc")}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="default-row-limit-select" className="sr-only">
-                  {t("settings.rowLimitTitle")}
-                </label>
-                <select
-                  id="default-row-limit-select"
-                  aria-label={t("settings.rowLimitTitle")}
-                  value={settings.defaultRowLimit}
-                  onChange={(e) =>
-                    updateSettings({ defaultRowLimit: Number(e.target.value) })
-                  }
-                  className="bg-surface-2 border border-line text-foreground text-xs font-bold rounded-lg px-2.5 py-1.5 outline-none focus:border-primary cursor-pointer"
-                >
-                  <option value="50">50 {t("common.rows")}</option>
-                  <option value="100">100 {t("common.rows")}</option>
-                  <option value="250">250 {t("common.rows")}</option>
-                  <option value="500">500 {t("common.rows")}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Language & Localization Section */}
-        <section className="bg-surface border border-line rounded-xl p-4 md:p-5 shadow-panel space-y-4">
-          <div className="flex items-center gap-2 text-foreground font-bold text-sm">
-            <Globe className="w-4 h-4 text-primary" />
-            <h3>{t("settings.languageTitle")}</h3>
-          </div>
-          <p className="text-muted text-xs leading-relaxed">
-            {t("settings.languageDesc")}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setLocale("vi")}
-              className={`flex items-center justify-between p-3 rounded-lg border text-xs font-bold transition-all text-left ${
-                locale === "vi"
-                  ? "border-primary bg-primary-soft/40 text-foreground shadow-xs ring-1 ring-primary"
-                  : "border-line bg-surface-2 hover:bg-surface text-muted"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">🇻🇳</span>
-                <div>
-                  <div className="font-bold text-foreground">Tiếng Việt</div>
-                  <div className="text-[10px] text-muted font-normal">Vietnamese</div>
-                </div>
-              </div>
-              {locale === "vi" && <Check className="w-4 h-4 text-primary shrink-0" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLocale("en")}
-              className={`flex items-center justify-between p-3 rounded-lg border text-xs font-bold transition-all text-left ${
-                locale === "en"
-                  ? "border-primary bg-primary-soft/40 text-foreground shadow-xs ring-1 ring-primary"
-                  : "border-line bg-surface-2 hover:bg-surface text-muted"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">🇬🇧</span>
-                <div>
-                  <div className="font-bold text-foreground">English</div>
-                  <div className="text-[10px] text-muted font-normal">Tiếng Anh</div>
-                </div>
-              </div>
-              {locale === "en" && <Check className="w-4 h-4 text-primary shrink-0" />}
-            </button>
-          </div>
-        </section>
-
-        {/* Developer Telemetry Section */}
-        <section className="bg-surface border border-line rounded-xl p-4 md:p-5 shadow-panel space-y-4">
-          <div className="flex items-center gap-2 text-foreground font-bold text-sm">
-            <Sliders className="w-4 h-4 text-primary" />
-            <h3>{t("settings.developerTitle")}</h3>
-          </div>
-
-          <div className="divide-y divide-line text-xs">
-            <div className="flex items-center justify-between py-2">
-              <div>
-                <strong className="text-foreground block">
-                  {t("settings.showTraceTitle")}
-                </strong>
-                <span className="text-muted text-[11px]">
-                  {t("settings.showTraceDesc")}
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-label={t("settings.showTraceTitle")}
-                aria-checked={settings.showTrace}
-                onClick={() => updateSettings({ showTrace: !settings.showTrace })}
-                className={`w-10 h-6 rounded-full transition-colors relative p-0.5 ${
-                  settings.showTrace ? "bg-primary" : "bg-line-strong"
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
-                    settings.showTrace ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Maintenance & Demo Data Section */}
-        <section className="bg-surface border border-line rounded-xl p-4 md:p-5 shadow-panel space-y-3">
-          <div className="flex items-center gap-2 text-foreground font-bold text-sm">
-            <Layers className="w-4 h-4 text-amber" />
-            <h3>{t("settings.cacheTitle")}</h3>
-          </div>
-          <p className="text-muted text-xs leading-relaxed">
-            {t("settings.cacheDesc")}
-          </p>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={handleResetData}
-              className="inline-flex items-center gap-2 bg-surface-2 hover:bg-red-50 text-foreground hover:text-red-600 border border-line hover:border-red-200 px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-xs"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {t("settings.resetCacheBtn")}
-            </button>
-          </div>
-        </section>
-      </div>
     </div>
   );
 }

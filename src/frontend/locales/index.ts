@@ -9,4 +9,4 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
   vi,
 };
 
-export const defaultLocale: Locale = "en";
+export const defaultLocale: Locale = "vi";

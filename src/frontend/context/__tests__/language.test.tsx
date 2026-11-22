@@ -8,19 +8,19 @@ describe("LanguageContext & Bilingual Support (Ponytail i18n)", () => {
     localStorage.clear();
   });
 
-  it("should provide default English locale and correct translation keys", () => {
+  it("should provide default Vietnamese locale and correct translation keys", () => {
     const { result } = renderHook(() => useLanguage(), {
       wrapper: ({ children }) => <LanguageProvider>{children}</LanguageProvider>,
     });
 
-    expect(result.current.locale).toBe("en");
-    expect(result.current.t("nav.workspace")).toBe("Workspace");
-    expect(result.current.t("workspace.tabAnswer")).toBe("Answer");
-    expect(result.current.t("workspace.tabTable")).toBe("Table");
-    expect(result.current.t("workspace.tabChart")).toBe("Chart");
-    expect(result.current.t("workspace.tabSql")).toBe("SQL");
-    expect(result.current.t("workspace.tabTrace")).toBe("Trace");
-    expect(result.current.t("settings.title")).toBe("Workspace Settings");
+    expect(result.current.locale).toBe("vi");
+    expect(result.current.t("nav.workspace")).toBe("Không gian làm việc");
+    expect(result.current.t("workspace.tabAnswer")).toBe("Câu trả lời");
+    expect(result.current.t("workspace.tabTable")).toBe("Bảng dữ liệu");
+    expect(result.current.t("workspace.tabChart")).toBe("Biểu đồ");
+    expect(result.current.t("workspace.tabSql")).toBe("Mã SQL");
+    expect(result.current.t("workspace.tabTrace")).toBe("Tiến trình");
+    expect(result.current.t("settings.title")).toBe("Cài đặt không gian làm việc");
   });
 
   it("should switch to Vietnamese locale and return Vietnamese translations across all tabs", () => {
@@ -78,7 +78,7 @@ describe("LanguageContext & Bilingual Support (Ponytail i18n)", () => {
   it("should not crash if used outside LanguageProvider and provide safe defaults", () => {
     const { result } = renderHook(() => useLanguage());
 
-    expect(result.current.locale).toBe("en");
-    expect(result.current.t("nav.workspace")).toBe("Workspace");
+    expect(result.current.locale).toBe("vi");
+    expect(result.current.t("nav.workspace")).toBe("Không gian làm việc");
   });
 });

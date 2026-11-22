@@ -6,16 +6,20 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, status, restoreSession } = useAuth();
+  const { user, status, logoutRequested, restoreSession } = useAuth();
   const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (status === "anonymous") {
+      if (logoutRequested) {
+        router.replace("/login");
+        return;
+      }
       router.replace("/login?from=" + encodeURIComponent((pathname || "/workspace") + window.location.search));
     }
-  }, [status, pathname, router]);
+  }, [status, pathname, router, logoutRequested]);
 
   if (status === "authenticated") return <React.Fragment key={user.id}>{children}</React.Fragment>;
 

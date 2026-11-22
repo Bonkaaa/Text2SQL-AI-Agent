@@ -5,7 +5,7 @@
 | Ngày chốt | 2026-11-10 |
 | Trạng thái | Đã chốt quyết định sản phẩm. Chờ triển khai theo phase. |
 | Phạm vi | Bản demo dùng chung cho một nhóm nhỏ, với đăng ký tự phục vụ |
-| Tài liệu liên quan | [Kế hoạch triển khai](../CHAT_FIRST_IMPLEMENTATION_PLAN.md) · [Rà soát chức năng](../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md) · [PRD](../PRD.md) |
+| Tài liệu liên quan | [Kế hoạch triển khai](../chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md) · [Rà soát chức năng](../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md) · [PRD](../PRD.md) |
 
 ## Bối cảnh
 

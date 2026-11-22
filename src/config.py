@@ -231,6 +231,11 @@ class Settings(BaseSettings):
         default=True,
         description="Bật/tắt cơ chế đánh giá rủi ro và phê duyệt Human-In-The-Loop (HITL)",
     )
+    sql_run_approval_ttl_seconds: int = Field(
+        default=900,
+        gt=0,
+        description="Thời hạn xác nhận truy vấn SQL viết tay (giây)",
+    )
     hitl_lease_timeout_seconds: int = Field(
         default=60,
         gt=0,

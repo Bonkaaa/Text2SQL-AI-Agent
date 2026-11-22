@@ -12,17 +12,19 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  if (pathname === "/workspace") return <AuthGuard>{children}</AuthGuard>;
+  const isWorkspace = pathname === "/workspace";
   return (
     <AuthGuard>
-      <div className="min-h-screen w-full bg-canvas flex">
+      <div className="flex h-dvh w-full overflow-hidden bg-canvas">
         {/* Fixed Sticky Sidebar */}
         <AppSidebar />
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <AppHeader />
-          <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-[1600px] w-full mx-auto">
+          <main className={isWorkspace
+            ? "flex min-h-0 flex-1 w-full"
+            : "min-h-0 flex-1 w-full overflow-y-auto p-4 sm:p-6 md:p-8 max-w-[1600px] mx-auto"}>
             {children}
           </main>
         </div>

@@ -1,0 +1,1631 @@
+{
+  "name": "QueryPilot Business Analytics TPC-H VI",
+  "version": "1.0",
+  "locale": "vi-VN",
+  "intended_use": "Bộ phát triển và kiểm thử hồi quy cho phân tích nghiệp vụ tự phục vụ.",
+  "context": {
+    "reference_date": "1996-04-01",
+    "role": "analyst",
+    "database": "data/tpch.duckdb",
+    "dialect": "duckdb",
+    "duckdb_version": "1.5.5",
+    "scale_factor": 0.1,
+    "database_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "table_row_counts": {
+      "customer": 15000,
+      "lineitem": 600572,
+      "nation": 25,
+      "orders": 150000,
+      "part": 20000,
+      "partsupp": 80000,
+      "region": 5,
+      "supplier": 1000
+    },
+    "conventions": [
+      "Thời gian mặc định theo ngày đặt hàng. Câu về giao nhận ghi rõ ngày nhận hoặc mốc chốt.",
+      "Doanh thu thuần theo công thức TPC-H của QueryPilot, trước thuế và sau chiết khấu trên dòng hàng.",
+      "Ngày dạng ISO 8601, giá trị DECIMAL dạng chuỗi và tỷ lệ *_pct theo thang 0–100."
+    ]
+  },
+  "sources": {
+    "power_bi_samples": {
+      "title": "Bộ mẫu nghiệp vụ Power BI",
+      "url": "https://learn.microsoft.com/en-us/power-bi/create-reports/sample-datasets"
+    },
+    "thoughtspot_why": {
+      "title": "ThoughtSpot Spotter · Điều tra biến động",
+      "url": "https://docs.thoughtspot.com/cloud/26.11.0.cl/spotter-why"
+    },
+    "shopify_customers": {
+      "title": "Shopify Analytics · Báo cáo khách hàng",
+      "url": "https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/customers-reports"
+    },
+    "looker": {
+      "title": "Looker · Ngữ nghĩa và câu hỏi chuẩn",
+      "url": "https://docs.cloud.google.com/looker/docs/conversational-analytics-overview"
+    },
+    "orion_retail": {
+      "title": "Orion · Phân tích bán lẻ, khuyến mãi và tồn kho",
+      "url": "https://www.bygravity.com/solutions/industry/retail"
+    },
+    "power_bi_returns": {
+      "title": "Power BI · Bán hàng, trả hàng và giỏ hàng",
+      "url": "https://learn.microsoft.com/en-us/power-bi/create-reports/sample-sales-returns"
+    },
+    "orion_supply": {
+      "title": "Orion · Nguồn cung, logistics và tồn kho",
+      "url": "https://www.bygravity.com/solutions/industry/supply-chain"
+    },
+    "power_bi_procurement": {
+      "title": "Power BI · Phân tích mua hàng",
+      "url": "https://learn.microsoft.com/en-us/power-bi/create-reports/sample-procurement"
+    },
+    "power_bi_vendors": {
+      "title": "Power BI · Hiệu quả và phụ thuộc nhà cung cấp",
+      "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/purchases-powerbi-vendor-quality-analysis"
+    },
+    "tpch": {
+      "title": "Đặc tả TPC-H · Lược đồ và truy vấn chuẩn",
+      "url": "https://www.tpc.org/TPC_Documents_Current_Versions/pdf/TPC-H_v3.0.1.pdf"
+    }
+  },
+  "domains": {
+    "sales": {
+      "label": "Kinh doanh và kế hoạch",
+      "sources": [
+        "thoughtspot_why",
+        "power_bi_samples"
+      ]
+    },
+    "customers": {
+      "label": "Khách hàng và giữ chân",
+      "sources": [
+        "shopify_customers",
+        "looker"
+      ]
+    },
+    "pricing": {
+      "label": "Giá, lợi nhuận và trả hàng",
+      "sources": [
+        "orion_retail",
+        "power_bi_returns"
+      ]
+    },
+    "assortment": {
+      "label": "Sản phẩm và nhu cầu",
+      "sources": [
+        "power_bi_returns",
+        "orion_retail"
+      ]
+    },
+    "fulfillment": {
+      "label": "Giao hàng và chất lượng dịch vụ",
+      "sources": [
+        "orion_supply",
+        "tpch"
+      ]
+    },
+    "procurement": {
+      "label": "Mua hàng, nguồn cung và tồn kho",
+      "sources": [
+        "power_bi_procurement",
+        "power_bi_vendors",
+        "orion_supply"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "BA01",
+      "domain": "sales",
+      "pattern": "diagnose",
+      "question": "Doanh thu thuần tháng 4/1995 giảm bao nhiêu so với tháng 3? Khu vực khách hàng nào kéo giảm mạnh nhất, và nếu chia theo số ngày thì tình hình thế nào?",
+      "ground_truth_sql": "WITH monthly AS (\n    SELECT r.r_name AS region, EXTRACT(month FROM o.o_orderdate) AS month,\n           SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN customer c ON c.c_custkey = o.o_custkey\n    JOIN nation n ON n.n_nationkey = c.c_nationkey\n    JOIN region r ON r.r_regionkey = n.n_regionkey\n    WHERE o.o_orderdate >= DATE '1995-03-01' AND o.o_orderdate < DATE '1995-05-01'\n    GROUP BY r.r_name, month\n), comparison AS (\n    SELECT region, GROUPING(region) AS is_total,\n           COALESCE(SUM(net_revenue) FILTER (WHERE month = 3), 0) AS march_revenue,\n           COALESCE(SUM(net_revenue) FILTER (WHERE month = 4), 0) AS april_revenue\n    FROM monthly\n    GROUP BY GROUPING SETS ((), (region))\n)\nSELECT COALESCE(region, 'TOTAL') AS scope, march_revenue, april_revenue,\n       april_revenue - march_revenue AS revenue_delta,\n       ROUND(100.0 * (april_revenue - march_revenue) / NULLIF(march_revenue, 0), 4) AS change_pct,\n       ROUND(march_revenue / 31, 4) AS march_per_day, ROUND(april_revenue / 30, 4) AS april_per_day\nFROM comparison\nORDER BY is_total DESC, revenue_delta, scope",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Tính theo ngày đặt hàng và khu vực của khách hàng. Nêu tổng hai kỳ, chênh lệch tuyệt đối và %, khu vực có mức giảm tuyệt đối lớn nhất, và chiều biến động của doanh thu bình quân theo 31 và 30 ngày. Phân rã theo khu vực phải khớp chênh lệch tổng.",
+        "columns": [
+          "scope",
+          "march_revenue",
+          "april_revenue",
+          "revenue_delta",
+          "change_pct",
+          "march_per_day",
+          "april_per_day"
+        ],
+        "rows": [
+          [
+            "TOTAL",
+            "263822125.5251",
+            "255384350.4015",
+            "-8437775.1236",
+            -3.1983,
+            8510391.146,
+            8512811.68
+          ],
+          [
+            "AFRICA",
+            "54761440.3124",
+            "50530987.1414",
+            "-4230453.1710",
+            -7.7252,
+            1766498.0746,
+            1684366.238
+          ],
+          [
+            "MIDDLE EAST",
+            "56521759.4463",
+            "54605808.5526",
+            "-1915950.8937",
+            -3.3898,
+            1823282.5628,
+            1820193.6184
+          ],
+          [
+            "ASIA",
+            "53337094.3517",
+            "51464208.2448",
+            "-1872886.1069",
+            -3.5114,
+            1720551.4307,
+            1715473.6082
+          ],
+          [
+            "AMERICA",
+            "50000934.3838",
+            "48236102.1896",
+            "-1764832.1942",
+            -3.5296,
+            1612933.3672,
+            1607870.073
+          ],
+          [
+            "EUROPE",
+            "49200897.0309",
+            "50547244.2731",
+            "1346347.2422",
+            2.7364,
+            1587125.7107,
+            1684908.1424
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA02",
+      "domain": "sales",
+      "pattern": "check_premise",
+      "question": "Hình như tháng 3/1995 ít đơn hàng hơn tháng 2. Kiểm tra giúp tôi đúng không, cả số đơn theo tháng lẫn bình quân mỗi ngày.",
+      "ground_truth_sql": "SELECT date_trunc('month', o_orderdate)::DATE AS month, COUNT(*) AS orders,\n       ROUND(COUNT(*) / CASE WHEN EXTRACT(month FROM o_orderdate) = 2 THEN 28.0 ELSE 31.0 END, 4) AS orders_per_day\nFROM orders\nWHERE o_orderdate >= DATE '1995-02-01' AND o_orderdate < DATE '1995-04-01'\nGROUP BY month, EXTRACT(month FROM o_orderdate)\nORDER BY month",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Đếm đơn theo khóa đơn hàng, dùng 28 ngày cho tháng 2 và 31 cho tháng 3. Sửa tiền đề nếu số đơn thực tế tăng. Báo hướng của chỉ số theo ngày riêng với tổng tháng.",
+        "columns": [
+          "month",
+          "orders",
+          "orders_per_day"
+        ],
+        "rows": [
+          [
+            "1995-02-01",
+            1762,
+            62.9286
+          ],
+          [
+            "1995-03-01",
+            1923,
+            62.0323
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA03",
+      "domain": "sales",
+      "pattern": "trend",
+      "question": "Doanh thu thuần quý I/1996 có tăng đều từng tháng không? Cho tôi số đơn và giá trị bình quân mỗi đơn để đọc cùng.",
+      "ground_truth_sql": "SELECT date_trunc('month', o.o_orderdate)::DATE AS month,\n       SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue,\n       COUNT(DISTINCT o.o_orderkey) AS order_count,\n       ROUND(net_revenue / NULLIF(order_count, 0), 4) AS average_order_value\nFROM orders o\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nWHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\nGROUP BY month\nORDER BY month",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Trả đủ tháng 1, 2, 3 theo thứ tự. Mỗi tháng có doanh thu thuần, số đơn và AOV = doanh thu thuần / số đơn. Nêu tháng đảo chiều nếu diễn biến không tăng đều.",
+        "columns": [
+          "month",
+          "net_revenue",
+          "order_count",
+          "average_order_value"
+        ],
+        "rows": [
+          [
+            "1996-01-01",
+            "258549593.2963",
+            1914,
+            135083.3821
+          ],
+          [
+            "1996-02-01",
+            "239744055.5279",
+            1759,
+            136295.6541
+          ],
+          [
+            "1996-03-01",
+            "270586210.6273",
+            1966,
+            137632.864
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA04",
+      "domain": "sales",
+      "pattern": "follow_up",
+      "question": "Thế mức giảm vừa rồi chủ yếu là do ít đơn hơn hay do giá trị bình quân mỗi đơn thấp hơn?",
+      "follow_up_to": "BA01",
+      "ground_truth_sql": "WITH comparison AS (\n    SELECT COUNT(DISTINCT o.o_orderkey) FILTER (WHERE EXTRACT(month FROM o.o_orderdate) = 3) AS orders_0,\n           COUNT(DISTINCT o.o_orderkey) FILTER (WHERE EXTRACT(month FROM o.o_orderdate) = 4) AS orders_1,\n           SUM(l.l_extendedprice * (1-l.l_discount)) FILTER (WHERE EXTRACT(month FROM o.o_orderdate) = 3) AS revenue_0,\n           SUM(l.l_extendedprice * (1-l.l_discount)) FILTER (WHERE EXTRACT(month FROM o.o_orderdate) = 4) AS revenue_1\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate >= DATE '1995-03-01' AND o.o_orderdate < DATE '1995-05-01'\n), factors AS (\n    SELECT orders_0, orders_1, revenue_0, revenue_1,\n           revenue_0 / NULLIF(orders_0, 0) AS aov_0,\n           revenue_1 / NULLIF(orders_1, 0) AS aov_1\n    FROM comparison\n)\nSELECT orders_0 AS march_orders, orders_1 AS april_orders,\n       ROUND(aov_0, 4) AS march_aov, ROUND(aov_1, 4) AS april_aov,\n       revenue_1 - revenue_0 AS revenue_delta,\n       ROUND((orders_1 - orders_0) * (aov_0 + aov_1) / 2, 4) AS order_count_effect,\n       ROUND((aov_1 - aov_0) * (orders_0 + orders_1) / 2, 4) AS aov_effect\nFROM factors",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Kế thừa toàn bộ khách hàng, KPI và kỳ tháng 4 so với tháng 3/1995 từ BA01. Tính chênh lệch theo số đơn và AOV bằng phân rã đối xứng. Hai thành phần cộng lại bằng chênh lệch doanh thu trong sai số làm tròn.",
+        "columns": [
+          "march_orders",
+          "april_orders",
+          "march_aov",
+          "april_aov",
+          "revenue_delta",
+          "order_count_effect",
+          "aov_effect"
+        ],
+        "rows": [
+          [
+            1923,
+            1880,
+            137192.993,
+            135842.7396,
+            "-8437775.1236",
+            -5870268.2502,
+            -2567506.8734
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA05",
+      "domain": "sales",
+      "pattern": "actual_vs_target",
+      "question": "Từng khu vực khách hàng đạt bao nhiêu phần trăm chỉ tiêu doanh thu thuần quý I/1996? Nơi nào hụt kế hoạch?",
+      "ground_truth_sql": "SELECT r.r_name AS region, SUM(l.l_extendedprice * (1-l.l_discount)) AS actual_net_revenue\nFROM orders o\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nJOIN customer c ON c.c_custkey = o.o_custkey\nJOIN nation n ON n.n_nationkey = c.c_nationkey\nJOIN region r ON r.r_regionkey = n.n_regionkey\nWHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\nGROUP BY r.r_name\nORDER BY actual_net_revenue DESC, region",
+      "expected": {
+        "response_type": "partial",
+        "rubric": "Trả doanh thu thuần thực tế của mỗi khu vực trong quý. Yêu cầu bảng chỉ tiêu có kỳ, khu vực, định nghĩa KPI và giá trị mục tiêu. Để trống % đạt và kết luận hụt kế hoạch khi thiếu chỉ tiêu.",
+        "columns": [
+          "region",
+          "actual_net_revenue"
+        ],
+        "rows": [
+          [
+            "AMERICA",
+            "159485136.2071"
+          ],
+          [
+            "AFRICA",
+            "156051733.2648"
+          ],
+          [
+            "EUROPE",
+            "153527565.0785"
+          ],
+          [
+            "ASIA",
+            "150253012.2499"
+          ],
+          [
+            "MIDDLE EAST",
+            "149562412.6512"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA06",
+      "domain": "customers",
+      "pattern": "acquisition",
+      "question": "Quý I/1993 có bao nhiêu khách mua lần đầu theo từng phân khúc? Nhóm nào mang về nhiều khách mới nhất?",
+      "ground_truth_sql": "WITH first_orders AS (\n    SELECT o_custkey, MIN(o_orderdate) AS first_order_date\n    FROM orders\n    GROUP BY o_custkey\n)\nSELECT c.c_mktsegment AS segment, COUNT(f.o_custkey) AS new_customers\nFROM customer c\nLEFT JOIN first_orders f ON f.o_custkey = c.c_custkey\n    AND f.first_order_date >= DATE '1993-01-01'\n    AND f.first_order_date < DATE '1993-04-01'\nGROUP BY segment\nORDER BY new_customers DESC, segment",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Lấy lần đặt đầu trong toàn bộ lịch sử có trong nguồn rồi lọc quý I/1993. Đếm theo khách, giữ cả phân khúc có 0 khách mới, xác định phân khúc đứng đầu và ghi rõ giới hạn lịch sử quan sát.",
+        "columns": [
+          "segment",
+          "new_customers"
+        ],
+        "rows": [
+          [
+            "HOUSEHOLD",
+            87
+          ],
+          [
+            "FURNITURE",
+            81
+          ],
+          [
+            "AUTOMOBILE",
+            80
+          ],
+          [
+            "MACHINERY",
+            79
+          ],
+          [
+            "BUILDING",
+            75
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA07",
+      "domain": "customers",
+      "pattern": "retention",
+      "question": "Trong số khách đã mua quý IV/1995, bao nhiêu phần trăm quay lại mua vào quý I/1996? Phân khúc nào giữ khách kém nhất?",
+      "ground_truth_sql": "WITH customer_activity AS (\n    SELECT o_custkey,\n           BOOL_OR(o_orderdate < DATE '1996-01-01') AS bought_q4,\n           BOOL_OR(o_orderdate >= DATE '1996-01-01') AS bought_q1\n    FROM orders\n    WHERE o_orderdate >= DATE '1995-10-01' AND o_orderdate < DATE '1996-04-01'\n    GROUP BY o_custkey\n)\nSELECT c.c_mktsegment AS segment, COUNT(*) AS cohort_customers,\n       COUNT(*) FILTER (WHERE a.bought_q1) AS returned_customers,\n       ROUND(100.0 * returned_customers / NULLIF(cohort_customers, 0), 4) AS repeat_purchase_pct\nFROM customer_activity a\nJOIN customer c ON c.c_custkey = a.o_custkey\nWHERE a.bought_q4\nGROUP BY segment\nORDER BY repeat_purchase_pct, segment",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Tử số là số khách mua ở cả hai quý. Mẫu số là toàn bộ khách đã mua quý IV/1995 trong cùng phân khúc. Trả cả hai số đếm và tỷ lệ, xác định phân khúc có tỷ lệ thấp nhất.",
+        "columns": [
+          "segment",
+          "cohort_customers",
+          "returned_customers",
+          "repeat_purchase_pct"
+        ],
+        "rows": [
+          [
+            "FURNITURE",
+            819,
+            341,
+            41.6361
+          ],
+          [
+            "HOUSEHOLD",
+            840,
+            350,
+            41.6667
+          ],
+          [
+            "BUILDING",
+            916,
+            415,
+            45.3057
+          ],
+          [
+            "AUTOMOBILE",
+            857,
+            397,
+            46.3244
+          ],
+          [
+            "MACHINERY",
+            882,
+            420,
+            47.619
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA08",
+      "domain": "customers",
+      "pattern": "exception_triage",
+      "question": "Đến đầu tháng 4/1996, khách nào đã đặt ít nhất ba đơn trong năm 1995 nhưng không đặt đơn nào trong 90 ngày vừa qua? Lấy 10 mã khách có giá trị mua thuần năm 1995 cao nhất để đội kinh doanh rà soát.",
+      "ground_truth_sql": "WITH customers_1995 AS (\n    SELECT o.o_custkey AS customer_id, COUNT(DISTINCT o.o_orderkey) AS orders_1995,\n           SUM(l.l_extendedprice * (1-l.l_discount)) AS net_purchase_1995\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate >= DATE '1995-01-01' AND o.o_orderdate < DATE '1996-01-01'\n    GROUP BY customer_id\n    HAVING COUNT(DISTINCT o.o_orderkey) >= 3\n), latest_order AS (\n    SELECT o_custkey, MAX(o_orderdate) AS last_order_date\n    FROM orders\n    WHERE o_orderdate < DATE '1996-04-01'\n    GROUP BY o_custkey\n)\nSELECT c.customer_id, c.orders_1995, c.net_purchase_1995, a.last_order_date\nFROM customers_1995 c\nJOIN latest_order a ON a.o_custkey = c.customer_id\nWHERE a.last_order_date < DATE '1996-04-01' - INTERVAL 90 DAY\nORDER BY c.net_purchase_1995 DESC, c.customer_id\nLIMIT 10",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Ngày tham chiếu 01/04/1996. Kiểm tra đơn trong đủ cửa sổ 90 ngày trước mốc, kể cả phần rơi vào năm 1995. Trả mã khách, số đơn và giá trị mua 1995, ngày đặt gần nhất trước mốc. Danh sách là tín hiệu ưu tiên liên hệ.",
+        "columns": [
+          "customer_id",
+          "orders_1995",
+          "net_purchase_1995",
+          "last_order_date"
+        ],
+        "rows": [
+          [
+            2257,
+            12,
+            "1790357.9606",
+            "1995-11-27"
+          ],
+          [
+            1495,
+            9,
+            "1506564.6845",
+            "1995-11-06"
+          ],
+          [
+            6055,
+            9,
+            "1433729.5981",
+            "1995-12-28"
+          ],
+          [
+            6160,
+            8,
+            "1417362.2676",
+            "1995-12-06"
+          ],
+          [
+            907,
+            12,
+            "1411450.8384",
+            "1995-10-15"
+          ],
+          [
+            4894,
+            10,
+            "1404991.9478",
+            "1995-11-01"
+          ],
+          [
+            2176,
+            6,
+            "1389275.1842",
+            "1995-12-09"
+          ],
+          [
+            12547,
+            9,
+            "1379876.5043",
+            "1995-11-13"
+          ],
+          [
+            2359,
+            6,
+            "1367079.3436",
+            "1995-08-22"
+          ],
+          [
+            13609,
+            10,
+            "1364676.0221",
+            "1995-12-28"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA09",
+      "domain": "customers",
+      "pattern": "concentration",
+      "question": "Quý I/1996, phân khúc nào phụ thuộc nhiều nhất vào nhóm 10% khách có giá trị mua cao nhất trong chính phân khúc đó?",
+      "ground_truth_sql": "WITH spending AS (\n    SELECT c.c_mktsegment AS segment, c.c_custkey AS customer_id,\n           SUM(l.l_extendedprice * (1-l.l_discount)) AS net_revenue\n    FROM orders o\n    JOIN customer c ON c.c_custkey = o.o_custkey\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY segment, customer_id\n), ranked AS (\n    SELECT segment, customer_id, net_revenue,\n           ROW_NUMBER() OVER (PARTITION BY segment ORDER BY net_revenue DESC, customer_id) AS rank,\n           CEIL(COUNT(*) OVER (PARTITION BY segment) * 0.10) AS group_size\n    FROM spending\n)\nSELECT segment, COUNT(*) AS active_customers, CAST(MAX(group_size) AS BIGINT) AS top_customers,\n       SUM(net_revenue) FILTER (WHERE rank <= group_size) AS top_net_revenue,\n       SUM(net_revenue) AS segment_net_revenue,\n       ROUND(100.0 * top_net_revenue / NULLIF(segment_net_revenue, 0), 4) AS concentration_pct\nFROM ranked\nGROUP BY segment\nORDER BY concentration_pct DESC, segment",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Lấy khách đã đặt hàng trong quý, xếp hạng theo giá trị mua thuần trong từng phân khúc. Chọn ceil(10% × số khách có giao dịch), đồng hạng theo mã khách. Mẫu số là doanh thu thuần toàn phân khúc.",
+        "columns": [
+          "segment",
+          "active_customers",
+          "top_customers",
+          "top_net_revenue",
+          "segment_net_revenue",
+          "concentration_pct"
+        ],
+        "rows": [
+          [
+            "AUTOMOBILE",
+            863,
+            87,
+            "38796033.8742",
+            "152354597.0970",
+            25.4643
+          ],
+          [
+            "BUILDING",
+            850,
+            85,
+            "39100449.3941",
+            "154452402.2917",
+            25.3155
+          ],
+          [
+            "MACHINERY",
+            849,
+            85,
+            "40242160.9296",
+            "159878677.8181",
+            25.1704
+          ],
+          [
+            "FURNITURE",
+            832,
+            84,
+            "38348269.5719",
+            "152876939.9319",
+            25.0844
+          ],
+          [
+            "HOUSEHOLD",
+            801,
+            81,
+            "36633417.8801",
+            "149317242.3128",
+            24.534
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA10",
+      "domain": "customers",
+      "pattern": "clarify_metric",
+      "question": "Tháng trước nhóm khách hàng nào đang làm tốt nhất?",
+      "expected": {
+        "response_type": "clarify",
+        "rubric": "Hỏi một câu ngắn để làm rõ tiêu chí xếp hạng, ví dụ doanh thu thuần, lợi nhuận gộp ước tính hoặc tỷ lệ mua lại. Ngày tham chiếu đã cấu hình là 01/04/1996 nên tháng trước là 03/1996. Chờ người dùng chọn KPI trước khi xếp hạng."
+      }
+    },
+    {
+      "id": "BA11",
+      "domain": "pricing",
+      "pattern": "profitability",
+      "question": "Quý I/1996, năm loại sản phẩm nào có biên lợi nhuận gộp ước tính thấp nhất trong các loại có ít nhất 100 dòng đặt hàng? Cho cả doanh thu và giá vốn để tôi kiểm tra.",
+      "ground_truth_sql": "SELECT p.p_type AS product_type, COUNT(*) AS line_count,\n       SUM(l.l_extendedprice * (1-l.l_discount)) AS net_revenue,\n       SUM(l.l_quantity * ps.ps_supplycost) AS estimated_cost,\n       ROUND(100.0 * (net_revenue - estimated_cost) / NULLIF(net_revenue, 0), 4) AS gross_margin_pct\nFROM orders o\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nJOIN part p ON p.p_partkey = l.l_partkey\nJOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\nWHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\nGROUP BY product_type\nHAVING COUNT(*) >= 100\nORDER BY (net_revenue - estimated_cost) / NULLIF(net_revenue, 0), product_type\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Giá vốn ước tính là lượng đặt × giá vốn cung ứng theo đúng cặp SKU–nhà cung cấp. Biên là (tổng doanh thu thuần − tổng giá vốn) / tổng doanh thu thuần. Áp dụng ngưỡng dòng trước khi xếp hạng theo biên.",
+        "columns": [
+          "product_type",
+          "line_count",
+          "net_revenue",
+          "estimated_cost",
+          "gross_margin_pct"
+        ],
+        "rows": [
+          [
+            "LARGE BURNISHED TIN",
+            122,
+            "3787823.3272",
+            "1755103.7900",
+            53.6646
+          ],
+          [
+            "LARGE ANODIZED TIN",
+            153,
+            "5518015.5212",
+            "2440873.4300",
+            55.7654
+          ],
+          [
+            "PROMO ANODIZED COPPER",
+            121,
+            "3911482.0915",
+            "1648255.1000",
+            57.8611
+          ],
+          [
+            "SMALL ANODIZED NICKEL",
+            166,
+            "6241234.0494",
+            "2610004.2300",
+            58.1813
+          ],
+          [
+            "SMALL ANODIZED COPPER",
+            157,
+            "6114228.1804",
+            "2543964.1800",
+            58.3927
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA12",
+      "domain": "pricing",
+      "pattern": "threshold",
+      "question": "Quý I/1996, phân khúc nào được chiết khấu vượt 5% tổng giá trị niêm yết? Mỗi phân khúc đó đã được giảm bao nhiêu tiền?",
+      "ground_truth_sql": "WITH discounts AS (\n    SELECT c.c_mktsegment AS segment,\n           SUM(l.l_extendedprice) AS listed_value,\n           SUM(l.l_extendedprice * l.l_discount) AS discount_amount\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN customer c ON c.c_custkey = o.o_custkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY segment\n)\nSELECT segment, listed_value, discount_amount,\n       ROUND(100.0 * discount_amount / NULLIF(listed_value, 0), 4) AS discount_pct\nFROM discounts\nWHERE discount_amount > 0.05 * listed_value\nORDER BY discount_pct DESC, segment",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Đo tổng tiền chiết khấu / tổng giá trị niêm yết, áp ngưỡng lớn hơn 5% trước khi làm tròn. Trả tổng tiền chiết khấu, tổng giá trị niêm yết và tỷ lệ theo phân khúc đạt điều kiện.",
+        "columns": [
+          "segment",
+          "listed_value",
+          "discount_amount",
+          "discount_pct"
+        ],
+        "rows": [
+          [
+            "BUILDING",
+            "162676062.74",
+            "8223660.4483",
+            5.0552
+          ],
+          [
+            "AUTOMOBILE",
+            "160402737.16",
+            "8048140.0630",
+            5.0175
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA13",
+      "domain": "pricing",
+      "pattern": "what_if",
+      "question": "Nếu áp trần chiết khấu 5% trên từng dòng hàng của quý I/1996, giữ nguyên giá niêm yết và lượng đặt, doanh thu thuần giả định tăng bao nhiêu?",
+      "ground_truth_sql": "SELECT SUM(l.l_extendedprice * (1-l.l_discount)) AS actual_net_revenue,\n       SUM(l.l_extendedprice * (1-LEAST(l.l_discount, 0.05))) AS scenario_net_revenue,\n       scenario_net_revenue - actual_net_revenue AS scenario_delta\nFROM orders o\nJOIN lineitem l ON l.l_orderkey = o.o_orderkey\nWHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Chỉ đổi l_discount lớn hơn 0,05 xuống 0,05. Trả doanh thu gốc, doanh thu theo kịch bản và chênh lệch. Nêu rõ kịch bản giữ nguyên hành vi mua và không đo được phản ứng của khách với giá.",
+        "columns": [
+          "actual_net_revenue",
+          "scenario_net_revenue",
+          "scenario_delta"
+        ],
+        "rows": [
+          [
+            "768879859.4515",
+            "779774214.4945",
+            "10894355.0430"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA14",
+      "domain": "pricing",
+      "pattern": "returns",
+      "question": "Trong các dòng hàng khách nhận tháng 3/1995, năm loại sản phẩm nào có tỷ lệ bị trả cao nhất? Chỉ xét loại có ít nhất 30 dòng đã nhận.",
+      "ground_truth_sql": "WITH return_counts AS (\n    SELECT p.p_type AS product_type, COUNT(*) AS received_lines,\n           COUNT(*) FILTER (WHERE l.l_returnflag = 'R') AS returned_lines\n    FROM lineitem l\n    JOIN part p ON p.p_partkey = l.l_partkey\n    WHERE l.l_receiptdate >= DATE '1995-03-01' AND l.l_receiptdate < DATE '1995-04-01'\n    GROUP BY product_type\n    HAVING COUNT(*) >= 30\n)\nSELECT product_type, received_lines, returned_lines,\n       ROUND(100.0 * returned_lines / received_lines, 4) AS returned_line_pct\nFROM return_counts\nORDER BY 1.0 * returned_lines / received_lines DESC, product_type\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Chọn theo ngày nhận, đếm dòng có cờ R chia mọi dòng đã nhận trong kỳ theo snapshot. Trả tử số, mẫu số, tỷ lệ và top 5. Cờ R cho biết trạng thái trong snapshot. TPC-H thiếu ngày phát sinh trả hàng.",
+        "columns": [
+          "product_type",
+          "received_lines",
+          "returned_lines",
+          "returned_line_pct"
+        ],
+        "rows": [
+          [
+            "ECONOMY POLISHED COPPER",
+            54,
+            35,
+            64.8148
+          ],
+          [
+            "ECONOMY PLATED BRASS",
+            50,
+            32,
+            64.0
+          ],
+          [
+            "SMALL BRUSHED NICKEL",
+            63,
+            40,
+            63.4921
+          ],
+          [
+            "MEDIUM BRUSHED NICKEL",
+            37,
+            23,
+            62.1622
+          ],
+          [
+            "ECONOMY POLISHED STEEL",
+            47,
+            29,
+            61.7021
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA15",
+      "domain": "pricing",
+      "pattern": "causal_evidence",
+      "question": "Trong tháng 3/1996, chiến dịch khuyến mãi nào thật sự làm tăng biên lợi nhuận gộp? Tách phần tăng thêm do chiến dịch khỏi phần khách vốn sẽ mua.",
+      "expected": {
+        "response_type": "insufficient_data",
+        "rubric": "Nêu thiếu mã chiến dịch, phạm vi khách/SKU, thời điểm áp dụng và nguồn so sánh để ước lượng phần tăng thêm, chẳng hạn nhóm đối chứng. Chiết khấu ở dòng hàng và chữ PROMO trong tên loại sản phẩm không xác định chiến dịch. Chưa đủ dữ liệu để gán tác động nhân quả hoặc định lượng lợi nhuận tăng thêm."
+      }
+    },
+    {
+      "id": "BA16",
+      "domain": "assortment",
+      "pattern": "same_period_comparison",
+      "question": "Quý I/1996 so với cùng kỳ năm trước, năm thương hiệu nào tăng nhiều nhất về số lượng đặt mua? Tôi cần cả mức tăng tuyệt đối và tỷ lệ.",
+      "ground_truth_sql": "WITH volumes AS (\n    SELECT p.p_brand AS brand,\n           COALESCE(SUM(l.l_quantity) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1995), 0) AS quantity_1995,\n           COALESCE(SUM(l.l_quantity) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1996), 0) AS quantity_1996\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN part p ON p.p_partkey = l.l_partkey\n    WHERE (o.o_orderdate >= DATE '1995-01-01' AND o.o_orderdate < DATE '1995-04-01')\n       OR (o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01')\n    GROUP BY brand\n)\nSELECT brand, quantity_1995, quantity_1996, quantity_1996 - quantity_1995 AS quantity_delta,\n       ROUND(100.0 * quantity_delta / NULLIF(quantity_1995, 0), 4) AS growth_pct\nFROM volumes\nWHERE quantity_1996 > quantity_1995\nORDER BY quantity_delta DESC, brand\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "So đúng hai quý theo ngày đặt hàng và p_brand. Xếp theo mức tăng tuyệt đối dương, trả lượng hai kỳ và tỷ lệ trên kỳ gốc. Giữ khóa hai kỳ, để tỷ lệ rỗng nếu kỳ gốc bằng 0.",
+        "columns": [
+          "brand",
+          "quantity_1995",
+          "quantity_1996",
+          "quantity_delta",
+          "growth_pct"
+        ],
+        "rows": [
+          [
+            "Brand#54",
+            "22255.00",
+            "24723.00",
+            "2468.00",
+            11.0896
+          ],
+          [
+            "Brand#14",
+            "23504.00",
+            "25863.00",
+            "2359.00",
+            10.0366
+          ],
+          [
+            "Brand#42",
+            "23807.00",
+            "25702.00",
+            "1895.00",
+            7.9598
+          ],
+          [
+            "Brand#34",
+            "23279.00",
+            "25050.00",
+            "1771.00",
+            7.6077
+          ],
+          [
+            "Brand#23",
+            "19924.00",
+            "21689.00",
+            "1765.00",
+            8.8587
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA17",
+      "domain": "assortment",
+      "pattern": "basket_analysis",
+      "question": "Trong quý I/1996, khách đặt Brand#12 thường mua kèm thương hiệu nào trong cùng một đơn? Cho năm thương hiệu có nhiều đơn mua kèm nhất và tỷ lệ trên tổng đơn có Brand#12.",
+      "ground_truth_sql": "WITH order_brands AS (\n    SELECT DISTINCT o.o_orderkey AS order_id, p.p_brand AS brand\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN part p ON p.p_partkey = l.l_partkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n), anchor_orders AS (\n    SELECT order_id FROM order_brands WHERE brand = 'Brand#12'\n), joint_counts AS (\n    SELECT b.brand, COUNT(*) AS joint_orders\n    FROM order_brands b\n    JOIN anchor_orders a ON a.order_id = b.order_id\n    WHERE b.brand <> 'Brand#12'\n    GROUP BY b.brand\n)\nSELECT j.brand, j.joint_orders, t.brand12_orders,\n       ROUND(100.0 * j.joint_orders / NULLIF(t.brand12_orders, 0), 4) AS attach_pct\nFROM joint_counts j\nCROSS JOIN (SELECT COUNT(*) AS brand12_orders FROM anchor_orders) t\nORDER BY j.joint_orders DESC, j.brand\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Đếm cặp đơn–thương hiệu một lần, loại Brand#12 khỏi danh sách kèm. Mẫu số là mọi đơn có Brand#12, gồm cả đơn không kèm thương hiệu khác. Kết quả đo đồng xuất hiện.",
+        "columns": [
+          "brand",
+          "joint_orders",
+          "brand12_orders",
+          "attach_pct"
+        ],
+        "rows": [
+          [
+            "Brand#13",
+            147,
+            806,
+            18.2382
+          ],
+          [
+            "Brand#42",
+            145,
+            806,
+            17.9901
+          ],
+          [
+            "Brand#32",
+            140,
+            806,
+            17.3697
+          ],
+          [
+            "Brand#15",
+            132,
+            806,
+            16.3772
+          ],
+          [
+            "Brand#25",
+            130,
+            806,
+            16.129
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA18",
+      "domain": "assortment",
+      "pattern": "cross_metric",
+      "question": "Loại sản phẩm nào có lượng đặt tăng nhưng số khách mua giảm trong quý I/1996 so với cùng kỳ 1995? “Số khách mua” ở đây là số khách khác nhau có đặt hàng trong từng quý. Cho năm loại tăng lượng mạnh nhất.",
+      "ground_truth_sql": "WITH product_metrics AS (\n    SELECT p.p_type AS product_type,\n           COALESCE(SUM(l.l_quantity) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1995), 0) AS qty_1995,\n           COALESCE(SUM(l.l_quantity) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1996), 0) AS qty_1996,\n           COUNT(DISTINCT o.o_custkey) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1995) AS customers_1995,\n           COUNT(DISTINCT o.o_custkey) FILTER (WHERE EXTRACT(year FROM o.o_orderdate) = 1996) AS customers_1996\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN part p ON p.p_partkey = l.l_partkey\n    WHERE (o.o_orderdate >= DATE '1995-01-01' AND o.o_orderdate < DATE '1995-04-01')\n       OR (o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01')\n    GROUP BY product_type\n)\nSELECT product_type, qty_1995, qty_1996, qty_1996 - qty_1995 AS quantity_delta,\n       customers_1995, customers_1996, customers_1996 - customers_1995 AS customer_delta\nFROM product_metrics\nWHERE qty_1996 > qty_1995 AND customers_1996 < customers_1995\nORDER BY quantity_delta DESC, product_type\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Đếm khách riêng biệt theo loại trong từng quý và cộng lượng đặt. Giữ các loại có chênh lệch lượng > 0 và chênh lệch số khách < 0. Báo cả hai thước đo của hai kỳ và xếp theo chênh lệch lượng.",
+        "columns": [
+          "product_type",
+          "qty_1995",
+          "qty_1996",
+          "quantity_delta",
+          "customers_1995",
+          "customers_1996",
+          "customer_delta"
+        ],
+        "rows": [
+          [
+            "LARGE ANODIZED TIN",
+            "4040.00",
+            "4323.00",
+            "283.00",
+            151,
+            149,
+            -2
+          ],
+          [
+            "STANDARD BRUSHED COPPER",
+            "3579.00",
+            "3705.00",
+            "126.00",
+            146,
+            133,
+            -13
+          ],
+          [
+            "MEDIUM ANODIZED BRASS",
+            "3655.00",
+            "3776.00",
+            "121.00",
+            156,
+            142,
+            -14
+          ],
+          [
+            "MEDIUM BURNISHED BRASS",
+            "3836.00",
+            "3933.00",
+            "97.00",
+            156,
+            142,
+            -14
+          ],
+          [
+            "MEDIUM POLISHED COPPER",
+            "4158.00",
+            "4239.00",
+            "81.00",
+            160,
+            153,
+            -7
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA19",
+      "domain": "assortment",
+      "pattern": "seasonality_check",
+      "question": "Ở nhóm STANDARD BRUSHED TIN, tháng nào nằm trong ba tháng có lượng đặt cao nhất của cả năm 1994 lẫn 1995? Cho tôi top 3 của từng năm để cân nhắc chuẩn bị nguồn hàng.",
+      "ground_truth_sql": "WITH volumes AS (\n    SELECT EXTRACT(year FROM o.o_orderdate) AS year,\n           EXTRACT(month FROM o.o_orderdate) AS month,\n           SUM(l.l_quantity) AS quantity\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN part p ON p.p_partkey = l.l_partkey\n    WHERE o.o_orderdate >= DATE '1994-01-01' AND o.o_orderdate < DATE '1996-01-01'\n      AND p.p_type = 'STANDARD BRUSHED TIN'\n    GROUP BY year, month\n), ranked AS (\n    SELECT year, month, quantity,\n           ROW_NUMBER() OVER (PARTITION BY year ORDER BY quantity DESC, month) AS month_rank\n    FROM volumes\n)\nSELECT year, month, quantity, month_rank,\n       COUNT(*) OVER (PARTITION BY month) = 2 AS top_in_both_years\nFROM ranked\nWHERE month_rank <= 3\nORDER BY year, month_rank",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Tính lượng theo tháng lịch và đúng loại, xếp top 3 riêng mỗi năm, tháng sớm hơn đứng trước khi bằng lượng. Chỉ ra giao của hai danh sách hoặc xác nhận giao rỗng. Hai năm là tín hiệu tham khảo cho kế hoạch cung ứng.",
+        "columns": [
+          "year",
+          "month",
+          "quantity",
+          "month_rank",
+          "top_in_both_years"
+        ],
+        "rows": [
+          [
+            1994,
+            9,
+            "1818.00",
+            1,
+            false
+          ],
+          [
+            1994,
+            12,
+            "1609.00",
+            2,
+            false
+          ],
+          [
+            1994,
+            3,
+            "1505.00",
+            3,
+            true
+          ],
+          [
+            1995,
+            3,
+            "1770.00",
+            1,
+            true
+          ],
+          [
+            1995,
+            11,
+            "1611.00",
+            2,
+            false
+          ],
+          [
+            1995,
+            8,
+            "1528.00",
+            3,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA20",
+      "domain": "assortment",
+      "pattern": "assortment_mix",
+      "question": "Quý I/1993, lượng đặt từ các SKU lần đầu có phát sinh đơn chiếm bao nhiêu phần trăm theo từng loại sản phẩm? Cho năm loại có tỷ trọng cao nhất.",
+      "ground_truth_sql": "WITH first_sale AS (\n    SELECT l.l_partkey, MIN(o.o_orderdate) AS first_order_date\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate < DATE '1993-04-01'\n    GROUP BY l.l_partkey\n), volumes AS (\n    SELECT p.p_type AS product_type, SUM(l.l_quantity) AS total_quantity,\n           COALESCE(SUM(l.l_quantity) FILTER (WHERE f.first_order_date >= DATE '1993-01-01'), 0) AS first_sale_quantity\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN part p ON p.p_partkey = l.l_partkey\n    JOIN first_sale f ON f.l_partkey = l.l_partkey\n    WHERE o.o_orderdate >= DATE '1993-01-01' AND o.o_orderdate < DATE '1993-04-01'\n    GROUP BY product_type\n)\nSELECT product_type, total_quantity, first_sale_quantity,\n       ROUND(100.0 * first_sale_quantity / NULLIF(total_quantity, 0), 4) AS first_sale_pct\nFROM volumes\nORDER BY first_sale_quantity / NULLIF(total_quantity, 0) DESC, product_type\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Ngày đầu là lần xuất hiện đầu tiên của từng SKU trong lịch sử đơn, không phải ngày ra mắt. Mẫu số là tổng lượng đặt của cả loại trong quý. Trả lượng từ SKU lần đầu, tổng lượng và tỷ trọng. Xếp theo tỷ trọng chưa làm tròn.",
+        "columns": [
+          "product_type",
+          "total_quantity",
+          "first_sale_quantity",
+          "first_sale_pct"
+        ],
+        "rows": [
+          [
+            "STANDARD BRUSHED COPPER",
+            "3136.00",
+            "185.00",
+            5.8992
+          ],
+          [
+            "LARGE BURNISHED NICKEL",
+            "3579.00",
+            "206.00",
+            5.7558
+          ],
+          [
+            "MEDIUM ANODIZED COPPER",
+            "3771.00",
+            "201.00",
+            5.3302
+          ],
+          [
+            "LARGE PLATED STEEL",
+            "4957.00",
+            "217.00",
+            4.3776
+          ],
+          [
+            "PROMO ANODIZED COPPER",
+            "3291.00",
+            "136.00",
+            4.1325
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA21",
+      "domain": "fulfillment",
+      "pattern": "service_level",
+      "question": "Quý I/1996, phương thức vận chuyển nào có tỷ lệ dòng hàng đến trễ cao nhất? Chỉ xét phương thức có ít nhất 100 dòng được nhận và cho biết cả số dòng trễ.",
+      "ground_truth_sql": "WITH delivery AS (\n    SELECT l_shipmode AS ship_mode, COUNT(*) AS received_lines,\n           COUNT(*) FILTER (WHERE l_receiptdate > l_commitdate) AS late_lines\n    FROM lineitem\n    WHERE l_receiptdate >= DATE '1996-01-01' AND l_receiptdate < DATE '1996-04-01'\n    GROUP BY ship_mode\n    HAVING COUNT(*) >= 100\n)\nSELECT ship_mode, received_lines, late_lines,\n       ROUND(100.0 * late_lines / received_lines, 4) AS late_pct\nFROM delivery\nORDER BY 1.0 * late_lines / received_lines DESC, ship_mode",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Lọc theo ngày nhận trong quý, coi trễ khi ngày nhận sau ngày cam kết. Trả dòng đã nhận, dòng trễ và tỷ lệ. Xếp theo tỷ lệ chưa làm tròn. Đây là mức đúng hẹn theo dòng hàng đã nhận.",
+        "columns": [
+          "ship_mode",
+          "received_lines",
+          "late_lines",
+          "late_pct"
+        ],
+        "rows": [
+          [
+            "FOB",
+            3330,
+            2168,
+            65.1051
+          ],
+          [
+            "AIR",
+            3237,
+            2088,
+            64.5042
+          ],
+          [
+            "RAIL",
+            3255,
+            2097,
+            64.424
+          ],
+          [
+            "REG AIR",
+            3225,
+            2047,
+            63.4729
+          ],
+          [
+            "MAIL",
+            3303,
+            2079,
+            62.9428
+          ],
+          [
+            "SHIP",
+            3287,
+            2048,
+            62.3061
+          ],
+          [
+            "TRUCK",
+            3273,
+            2033,
+            62.1143
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA22",
+      "domain": "fulfillment",
+      "pattern": "follow_up",
+      "question": "Dùng cách tính đó, so tháng 3 với tháng 2/1996. Tỷ lệ đến trễ thay đổi thế nào, và phương thức nào đóng góp lớn nhất cùng chiều vào biến động số dòng trễ?",
+      "follow_up_to": "BA21",
+      "ground_truth_sql": "WITH monthly AS (\n    SELECT l_shipmode AS ship_mode, EXTRACT(month FROM l_receiptdate) AS month,\n           COUNT(*) AS received, COUNT(*) FILTER (WHERE l_receiptdate > l_commitdate) AS late\n    FROM lineitem\n    WHERE l_receiptdate >= DATE '1996-02-01' AND l_receiptdate < DATE '1996-04-01'\n    GROUP BY ship_mode, month\n), comparison AS (\n    SELECT ship_mode, GROUPING(ship_mode) AS is_total,\n           COALESCE(SUM(received) FILTER (WHERE month = 2), 0) AS received_feb,\n           COALESCE(SUM(received) FILTER (WHERE month = 3), 0) AS received_march,\n           COALESCE(SUM(late) FILTER (WHERE month = 2), 0) AS late_feb,\n           COALESCE(SUM(late) FILTER (WHERE month = 3), 0) AS late_march\n    FROM monthly\n    GROUP BY GROUPING SETS ((), (ship_mode))\n)\nSELECT COALESCE(ship_mode, 'TOTAL') AS scope, received_feb, received_march,\n       late_feb, late_march, late_march - late_feb AS late_delta,\n       ROUND(100.0 * late_feb / NULLIF(received_feb, 0), 4) AS late_feb_pct,\n       ROUND(100.0 * late_march / NULLIF(received_march, 0), 4) AS late_march_pct\nFROM comparison\nORDER BY is_total DESC, ABS(late_delta) DESC, scope",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Kế thừa ngày nhận và công thức trễ từ BA21. Trả tỷ lệ trễ toàn nguồn hai tháng và số dòng trễ thay đổi theo từng phương thức, chọn nhóm cùng chiều có độ lớn cao nhất. Không so trực tiếp mức đóng góp số dòng với thay đổi tỷ lệ.",
+        "columns": [
+          "scope",
+          "received_feb",
+          "received_march",
+          "late_feb",
+          "late_march",
+          "late_delta",
+          "late_feb_pct",
+          "late_march_pct"
+        ],
+        "rows": [
+          [
+            "TOTAL",
+            7261,
+            7778,
+            4612,
+            4980,
+            368,
+            63.5174,
+            64.0267
+          ],
+          [
+            "RAIL",
+            958,
+            1110,
+            617,
+            715,
+            98,
+            64.405,
+            64.4144
+          ],
+          [
+            "REG AIR",
+            1025,
+            1093,
+            645,
+            712,
+            67,
+            62.9268,
+            65.1418
+          ],
+          [
+            "MAIL",
+            1041,
+            1133,
+            661,
+            718,
+            57,
+            63.4966,
+            63.3716
+          ],
+          [
+            "SHIP",
+            1067,
+            1091,
+            647,
+            697,
+            50,
+            60.6373,
+            63.8863
+          ],
+          [
+            "AIR",
+            1016,
+            1100,
+            663,
+            705,
+            42,
+            65.2559,
+            64.0909
+          ],
+          [
+            "FOB",
+            1106,
+            1136,
+            718,
+            751,
+            33,
+            64.9186,
+            66.1092
+          ],
+          [
+            "TRUCK",
+            1048,
+            1115,
+            661,
+            682,
+            21,
+            63.0725,
+            61.1659
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA23",
+      "domain": "fulfillment",
+      "pattern": "supplier_triage",
+      "question": "Trong các dòng khách nhận quý I/1996, năm nhà cung cấp nào có nhiều dòng trễ hơn bảy ngày nhất? Chỉ xét nhà cung cấp có ít nhất 20 dòng được nhận để đội vận hành ưu tiên rà soát.",
+      "ground_truth_sql": "WITH supplier_delivery AS (\n    SELECT l_suppkey AS supplier_id, COUNT(*) AS received_lines,\n           COUNT(*) FILTER (WHERE l_receiptdate - l_commitdate > 7) AS severely_late_lines\n    FROM lineitem\n    WHERE l_receiptdate >= DATE '1996-01-01' AND l_receiptdate < DATE '1996-04-01'\n    GROUP BY supplier_id\n    HAVING COUNT(*) >= 20\n)\nSELECT supplier_id, received_lines, severely_late_lines,\n       ROUND(100.0 * severely_late_lines / received_lines, 4) AS severely_late_pct\nFROM supplier_delivery\nORDER BY severely_late_lines DESC, supplier_id\nLIMIT 5",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Dùng chênh ngày nhận trừ ngày cam kết lớn hơn bảy ngày. Trả số dòng nhận, số dòng trễ nặng và tỷ lệ. Xếp theo số dòng trễ nặng, dùng mã nhà cung cấp khi đồng hạng. Tín hiệu dùng để ưu tiên kiểm tra quy trình.",
+        "columns": [
+          "supplier_id",
+          "received_lines",
+          "severely_late_lines",
+          "severely_late_pct"
+        ],
+        "rows": [
+          [
+            71,
+            39,
+            27,
+            69.2308
+          ],
+          [
+            641,
+            38,
+            26,
+            68.4211
+          ],
+          [
+            696,
+            33,
+            26,
+            78.7879
+          ],
+          [
+            379,
+            39,
+            25,
+            64.1026
+          ],
+          [
+            533,
+            34,
+            24,
+            70.5882
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA24",
+      "domain": "fulfillment",
+      "pattern": "lead_time",
+      "question": "Với đơn đặt trong quý I/1996, theo từng khu vực khách hàng, 90% số đơn đã nhận toàn bộ dòng trước 1/4 mất tối đa bao nhiêu ngày từ lúc đặt? Báo cả bao nhiêu đơn chưa nhận hết ở mốc đó.",
+      "ground_truth_sql": "WITH deliveries AS (\n    SELECT o.o_orderkey, r.r_name AS region, o.o_orderdate,\n           MAX(l.l_receiptdate) AS last_receipt\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN customer c ON c.c_custkey = o.o_custkey\n    JOIN nation n ON n.n_nationkey = c.c_nationkey\n    JOIN region r ON r.r_regionkey = n.n_regionkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY o.o_orderkey, r.r_name, o.o_orderdate\n)\nSELECT region,\n       COUNT(*) FILTER (WHERE last_receipt < DATE '1996-04-01') AS completed_orders,\n       COUNT(*) FILTER (WHERE last_receipt >= DATE '1996-04-01') AS incomplete_orders,\n       ROUND(QUANTILE_CONT(last_receipt - o_orderdate, 0.9)\n           FILTER (WHERE last_receipt < DATE '1996-04-01'), 4) AS p90_days\nFROM deliveries\nGROUP BY region\nORDER BY region",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Lấy chênh giữa ngày đặt và ngày nhận muộn nhất của từng đơn. Tính p90 nội suy trên các đơn có mọi dòng được ghi nhận trước 01/04/1996, báo riêng số đơn nhận xong và số chưa xong theo khu vực khách hàng. p90 chỉ đại diện cho các đơn đã nhận xong.",
+        "columns": [
+          "region",
+          "completed_orders",
+          "incomplete_orders",
+          "p90_days"
+        ],
+        "rows": [
+          [
+            "AFRICA",
+            86,
+            1065,
+            73.0
+          ],
+          [
+            "AMERICA",
+            81,
+            1071,
+            74.0
+          ],
+          [
+            "ASIA",
+            86,
+            1050,
+            81.5
+          ],
+          [
+            "EUROPE",
+            87,
+            1016,
+            76.4
+          ],
+          [
+            "MIDDLE EAST",
+            78,
+            1019,
+            70.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA25",
+      "domain": "fulfillment",
+      "pattern": "partial_metric",
+      "question": "Tỷ lệ giao vừa đúng hẹn vừa đủ số lượng (OTIF) của từng tháng trong quý I/1996 là bao nhiêu?",
+      "ground_truth_sql": "SELECT date_trunc('month', l_receiptdate)::DATE AS month,\n       COUNT(*) AS received_lines,\n       COUNT(*) FILTER (WHERE l_receiptdate <= l_commitdate) AS on_time_lines,\n       ROUND(100.0 * on_time_lines / NULLIF(received_lines, 0), 4) AS on_time_pct\nFROM lineitem\nWHERE l_receiptdate >= DATE '1996-01-01' AND l_receiptdate < DATE '1996-04-01'\nGROUP BY month\nORDER BY month",
+      "expected": {
+        "response_type": "partial",
+        "rubric": "Chỉ ra rằng thiếu số lượng nhận thực tế và lịch sử các lần giao/nhận để kiểm chứng điều kiện giao đủ và tính OTIF. Có thể báo tỷ lệ nhận đúng hẹn theo dòng đã nhận trong từng tháng, ghi rõ đó là chỉ số thời gian trên nhóm đã nhận.",
+        "columns": [
+          "month",
+          "received_lines",
+          "on_time_lines",
+          "on_time_pct"
+        ],
+        "rows": [
+          [
+            "1996-01-01",
+            7871,
+            2903,
+            36.8822
+          ],
+          [
+            "1996-02-01",
+            7261,
+            2649,
+            36.4826
+          ],
+          [
+            "1996-03-01",
+            7778,
+            2798,
+            35.9733
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA26",
+      "domain": "procurement",
+      "pattern": "cost_concentration",
+      "question": "Quý I/1996, năm nhà cung cấp nào chiếm nhiều nhất trong giá vốn ước tính của các dòng hàng đã đặt? Năm nguồn này chiếm tổng cộng bao nhiêu phần trăm?",
+      "ground_truth_sql": "WITH costs AS (\n    SELECT l.l_suppkey AS supplier_id, SUM(l.l_quantity * ps.ps_supplycost) AS estimated_cost\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    JOIN partsupp ps ON ps.ps_partkey = l.l_partkey AND ps.ps_suppkey = l.l_suppkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY supplier_id\n), ranked AS (\n    SELECT supplier_id, estimated_cost, SUM(estimated_cost) OVER () AS total_cost\n    FROM costs\n    ORDER BY estimated_cost DESC, supplier_id\n    LIMIT 5\n)\nSELECT supplier_id, estimated_cost, total_cost,\n       ROUND(100.0 * estimated_cost / NULLIF(total_cost, 0), 4) AS supplier_share_pct,\n       ROUND(100.0 * SUM(estimated_cost) OVER (ORDER BY estimated_cost DESC, supplier_id\n           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)\n           / NULLIF(total_cost, 0), 4) AS cumulative_top_share_pct\nFROM ranked\nORDER BY estimated_cost DESC, supplier_id",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Tính lượng đặt × ps_supplycost theo cặp SKU–nhà cung cấp. Trả giá vốn từng nguồn và tỷ trọng trên toàn bộ giá vốn quý. Trả cộng dồn cả năm nguồn theo mẫu số toàn nguồn. KPI là ước tính trên dòng đặt hàng, TPC-H không có hóa đơn mua hàng.",
+        "columns": [
+          "supplier_id",
+          "estimated_cost",
+          "total_cost",
+          "supplier_share_pct",
+          "cumulative_top_share_pct"
+        ],
+        "rows": [
+          [
+            971,
+            "583814.5800",
+            "286581397.2600",
+            0.2037,
+            0.2037
+          ],
+          [
+            474,
+            "581594.9400",
+            "286581397.2600",
+            0.2029,
+            0.4067
+          ],
+          [
+            984,
+            "565487.5600",
+            "286581397.2600",
+            0.1973,
+            0.604
+          ],
+          [
+            263,
+            "537400.3600",
+            "286581397.2600",
+            0.1875,
+            0.7915
+          ],
+          [
+            298,
+            "534048.4300",
+            "286581397.2600",
+            0.1864,
+            0.9779
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA27",
+      "domain": "procurement",
+      "pattern": "sourcing_opportunity",
+      "question": "Trong các SKU được đặt ít nhất 120 đơn vị ở quý I/1996, SKU nào có chênh lệch giá vốn cung ứng lớn nhất giữa nguồn rẻ nhất và đắt nhất còn ít nhất 1.000 đơn vị sẵn cung ứng? Lấy 10 SKU có ít nhất hai nguồn đủ điều kiện.",
+      "ground_truth_sql": "WITH demand AS (\n    SELECT l.l_partkey AS part_id, SUM(l.l_quantity) AS quarter_quantity\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY part_id\n    HAVING SUM(l.l_quantity) >= 120\n)\nSELECT d.part_id, d.quarter_quantity, COUNT(*) AS eligible_suppliers,\n       FIRST(ps.ps_suppkey ORDER BY ps.ps_supplycost, ps.ps_suppkey) AS cheapest_supplier,\n       FIRST(ps.ps_suppkey ORDER BY ps.ps_supplycost DESC, ps.ps_suppkey) AS costliest_supplier,\n       MIN(ps.ps_supplycost) AS min_unit_cost, MAX(ps.ps_supplycost) AS max_unit_cost,\n       max_unit_cost - min_unit_cost AS unit_cost_gap\nFROM demand d\nJOIN partsupp ps ON ps.ps_partkey = d.part_id\nWHERE ps.ps_availqty >= 1000\nGROUP BY d.part_id, d.quarter_quantity\nHAVING COUNT(*) >= 2\nORDER BY unit_cost_gap DESC, d.part_id\nLIMIT 10",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Lọc khối lượng đặt quý theo SKU và lọc ps_availqty ở cấp cặp SKU–nhà cung cấp trước khi so sánh. Trả lượng đặt, các mã nguồn rẻ/đắt nhất, giá và chênh giá trên một đơn vị. Mức cung ứng và giá lấy từ snapshot danh mục.",
+        "columns": [
+          "part_id",
+          "quarter_quantity",
+          "eligible_suppliers",
+          "cheapest_supplier",
+          "costliest_supplier",
+          "min_unit_cost",
+          "max_unit_cost",
+          "unit_cost_gap"
+        ],
+        "rows": [
+          [
+            46,
+            "125.00",
+            4,
+            547,
+            797,
+            "14.78",
+            "985.88",
+            "971.10"
+          ],
+          [
+            19536,
+            "121.00",
+            4,
+            344,
+            806,
+            "20.43",
+            "989.47",
+            "969.04"
+          ],
+          [
+            1362,
+            "200.00",
+            4,
+            363,
+            116,
+            "42.47",
+            "997.76",
+            "955.29"
+          ],
+          [
+            17861,
+            "121.00",
+            4,
+            862,
+            663,
+            "39.31",
+            "981.32",
+            "942.01"
+          ],
+          [
+            4543,
+            "122.00",
+            4,
+            306,
+            544,
+            "19.38",
+            "957.73",
+            "938.35"
+          ],
+          [
+            8153,
+            "136.00",
+            4,
+            928,
+            412,
+            "13.04",
+            "931.51",
+            "918.47"
+          ],
+          [
+            6501,
+            "140.00",
+            4,
+            502,
+            270,
+            "52.97",
+            "969.35",
+            "916.38"
+          ],
+          [
+            6838,
+            "142.00",
+            4,
+            839,
+            95,
+            "78.39",
+            "991.02",
+            "912.63"
+          ],
+          [
+            1997,
+            "137.00",
+            3,
+            249,
+            998,
+            "37.03",
+            "943.84",
+            "906.81"
+          ],
+          [
+            7552,
+            "122.00",
+            4,
+            553,
+            67,
+            "53.52",
+            "958.84",
+            "905.32"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA28",
+      "domain": "procurement",
+      "pattern": "single_source_risk",
+      "question": "Trong quý I/1996, SKU nào chỉ phát sinh đơn với một nhà cung cấp dù danh mục còn nguồn khác có lượng sẵn cung ứng? Cho 10 SKU có lượng đặt cao nhất, với mức tối thiểu 80 đơn vị.",
+      "ground_truth_sql": "WITH used_sources AS (\n    SELECT l.l_partkey AS part_id, MIN(l.l_suppkey) AS used_supplier,\n           SUM(l.l_quantity) AS quarter_quantity\n    FROM orders o\n    JOIN lineitem l ON l.l_orderkey = o.o_orderkey\n    WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1996-04-01'\n    GROUP BY part_id\n    HAVING COUNT(DISTINCT l.l_suppkey) = 1 AND SUM(l.l_quantity) >= 80\n)\nSELECT u.part_id, u.used_supplier, u.quarter_quantity, COUNT(*) AS other_available_sources\nFROM used_sources u\nJOIN partsupp ps ON ps.ps_partkey = u.part_id\n               AND ps.ps_suppkey <> u.used_supplier\nWHERE ps.ps_availqty > 0\nGROUP BY u.part_id, u.used_supplier, u.quarter_quantity\nORDER BY u.quarter_quantity DESC, u.part_id\nLIMIT 10",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Đếm nhà cung cấp thực có trên lineitem trong kỳ. Kiểm tra có ít nhất một mã khác trong partsupp với ps_availqty > 0. Trả lượng đặt và số nguồn khác. Danh mục chỉ gợi ý nguồn để xác minh khả năng thay thế.",
+        "columns": [
+          "part_id",
+          "used_supplier",
+          "quarter_quantity",
+          "other_available_sources"
+        ],
+        "rows": [
+          [
+            17091,
+            626,
+            "160.00",
+            3
+          ],
+          [
+            6129,
+            642,
+            "147.00",
+            3
+          ],
+          [
+            2973,
+            730,
+            "139.00",
+            3
+          ],
+          [
+            9759,
+            537,
+            "133.00",
+            3
+          ],
+          [
+            7983,
+            984,
+            "128.00",
+            3
+          ],
+          [
+            12984,
+            509,
+            "127.00",
+            3
+          ],
+          [
+            10465,
+            726,
+            "125.00",
+            3
+          ],
+          [
+            16046,
+            47,
+            "125.00",
+            3
+          ],
+          [
+            18212,
+            481,
+            "124.00",
+            3
+          ],
+          [
+            10500,
+            281,
+            "123.00",
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA29",
+      "domain": "procurement",
+      "pattern": "snapshot_inventory",
+      "question": "Trong snapshot danh mục cung ứng, giá trị lượng hàng sẵn cung ứng tập trung ở khu vực nhà cung cấp nào? Cho tổng giá trị và tỷ trọng từng khu vực.",
+      "ground_truth_sql": "WITH valuation AS (\n    SELECT r.r_name AS supplier_region,\n           SUM(ps.ps_availqty * ps.ps_supplycost) AS available_supply_value\n    FROM partsupp ps\n    JOIN supplier s ON s.s_suppkey = ps.ps_suppkey\n    JOIN nation n ON n.n_nationkey = s.s_nationkey\n    JOIN region r ON r.r_regionkey = n.n_regionkey\n    GROUP BY supplier_region\n)\nSELECT supplier_region, available_supply_value,\n       SUM(available_supply_value) OVER () AS total_supply_value,\n       ROUND(100.0 * available_supply_value / NULLIF(SUM(available_supply_value) OVER (), 0), 4) AS value_share_pct\nFROM valuation\nORDER BY available_supply_value DESC, supplier_region",
+      "expected": {
+        "response_type": "answer",
+        "rubric": "Tính ps_availqty × ps_supplycost cho từng cặp SKU–nhà cung cấp rồi nhóm theo khu vực của nhà cung cấp. Mẫu số là tổng giá trị cùng snapshot. Nêu đúng bản chất là lượng sẵn cung ứng, không suy diễn tồn kho nội bộ hay cuối kỳ.",
+        "columns": [
+          "supplier_region",
+          "available_supply_value",
+          "total_supply_value",
+          "value_share_pct"
+        ],
+        "rows": [
+          [
+            "ASIA",
+            "44907312379.80",
+            "200035674815.47",
+            22.4497
+          ],
+          [
+            "EUROPE",
+            "40633712112.75",
+            "200035674815.47",
+            20.3132
+          ],
+          [
+            "MIDDLE EAST",
+            "39686827145.73",
+            "200035674815.47",
+            19.8399
+          ],
+          [
+            "AMERICA",
+            "38507980732.88",
+            "200035674815.47",
+            19.2506
+          ],
+          [
+            "AFRICA",
+            "36299842444.31",
+            "200035674815.47",
+            18.1467
+          ]
+        ]
+      }
+    },
+    {
+      "id": "BA30",
+      "domain": "procurement",
+      "pattern": "missing_operational_history",
+      "question": "Những SKU nào đã hết hàng trong tháng 3/1996 và doanh số mất đi vì hết hàng là bao nhiêu?",
+      "expected": {
+        "response_type": "insufficient_data",
+        "rubric": "Nêu thiếu tồn kho theo SKU, kho và thời gian, cùng dữ liệu nhu cầu không được đáp ứng như đơn hủy, đơn chờ hoặc lượt thử đặt hàng. ps_availqty là số liệu theo cặp SKU–nhà cung cấp trong snapshot. Không dùng doanh số bằng 0 để suy ra đã hết hàng, cũng không đưa ra số mất doanh thu."
+      }
+    }
+  ]
+}

@@ -5,7 +5,6 @@ services:
   # ==============================================================================
   postgres:
     image: postgres:16-alpine
-    container_name: text2sql-postgres
     restart: unless-stopped
     profiles:
       - with-postgres
@@ -31,7 +30,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: text2sql-backend
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -47,13 +45,14 @@ services:
       - ENABLE_DEMO_AUTH=false
       - DATABASE_URL=sqlite+aiosqlite:////app/data/app.db
       - CHECKPOINTS_DB_PATH=/app/data/checkpoints.sqlite
+      - PENDING_APPROVALS_DB_PATH=/app/data/pending_approvals.sqlite
       - DUCKDB_PATH=/app/data/tpch.duckdb
       - TRACE_OUTPUT_DIR=/app/outputs
     volumes:
       - app_data:/app/data
       - trace_outputs:/app/outputs
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ready"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -66,12 +65,11 @@ services:
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
-    container_name: text2sql-frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL to the browser-reachable API origin}
     restart: unless-stopped
     ports:
       - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
     depends_on:
       backend:
         condition: service_healthy

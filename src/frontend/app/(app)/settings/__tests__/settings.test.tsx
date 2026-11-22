@@ -4,10 +4,23 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { clearAuthToken, setAuthToken } from "@/lib/api-client";
 import SettingsPage from "../page";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { LanguageProvider } from "@/context/LanguageContext";
+
+const mockRouter = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => mockRouter }));
+
+function renderSettings(children: React.ReactNode) {
+  return render(
+    <LanguageProvider initialLocale="en">
+      <AuthProvider>{children}</AuthProvider>
+    </LanguageProvider>,
+  );
+}
 
 describe("Workspace Settings Page (TDD Suite 4)", () => {
   beforeEach(() => {
     localStorage.clear();
+    mockRouter.replace.mockClear();
   });
 
   it("should display the verified user profile", async () => {
@@ -19,7 +32,7 @@ describe("Workspace Settings Page (TDD Suite 4)", () => {
       return useAuth().isAuthenticated ? <SettingsPage /> : null;
     }
     try {
-      render(<AuthProvider><SettingsAfterAuthentication /></AuthProvider>);
+      renderSettings(<SettingsAfterAuthentication />);
       expect(await screen.findByDisplayValue("Test Analyst")).toBeInTheDocument();
       expect(screen.getByDisplayValue("analyst@example.com")).toBeInTheDocument();
     } finally {
@@ -29,11 +42,7 @@ describe("Workspace Settings Page (TDD Suite 4)", () => {
   });
 
   it("should toggle governance safety settings and developer telemetry", () => {
-    render(
-      <AuthProvider>
-        <SettingsPage />
-      </AuthProvider>
-    );
+    renderSettings(<SettingsPage />);
 
     const readOnlyToggle = screen.getByRole("switch", {
       name: /Strict Read-Only SELECT Mode/i,
@@ -60,11 +69,7 @@ describe("Workspace Settings Page (TDD Suite 4)", () => {
   });
 
   it("should allow changing default row limit via dropdown", () => {
-    render(
-      <AuthProvider>
-        <SettingsPage />
-      </AuthProvider>
-    );
+    renderSettings(<SettingsPage />);
 
     const rowLimitSelect = screen.getByLabelText(/Default Row Limit/i);
     expect(rowLimitSelect).toHaveValue("100");
@@ -77,11 +82,7 @@ describe("Workspace Settings Page (TDD Suite 4)", () => {
     // Populate some data first
     localStorage.setItem("querypilot_custom_key", "custom_val");
 
-    render(
-      <AuthProvider>
-        <SettingsPage />
-      </AuthProvider>
-    );
+    renderSettings(<SettingsPage />);
 
     const resetBtn = screen.getByRole("button", {
       name: /Reset Demo Data|Clear Cache/i,

@@ -1,6 +1,6 @@
 # Phase 1 · Đăng ký và xác thực
 
-Ngày lập 2026-11-11. Căn cứ triển khai gồm [kế hoạch tổng thể](../../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-1--đăng-ký-và-xác-thực), [ADR-0004, mục D1](../../decisions/0004-chat-first-self-service-mvp.md#d1--đăng-ký-và-quyền-truy-cập), [rà soát chức năng](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#xác-thực-và-quyền-truy-cập) và [biên bản Phase 0](../reports/PHASE_0_BASELINE.md).
+Ngày lập 2026-11-11. Căn cứ triển khai gồm [kế hoạch tổng thể](../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-1--đăng-ký-và-xác-thực), [ADR-0004, mục D1](../../decisions/0004-chat-first-self-service-mvp.md#d1--đăng-ký-và-quyền-truy-cập), [rà soát chức năng](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#xác-thực-và-quyền-truy-cập) và [biên bản Phase 0](../reports/PHASE_0_BASELINE.md).
 
 ## Mục tiêu và phạm vi
 

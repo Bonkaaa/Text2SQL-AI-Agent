@@ -1,6 +1,6 @@
 # Kế hoạch triển khai Phase 4 · Xác nhận tài nguyên ở backend
 
-Ngày lập 2026-11-13. Phase 4 cho chủ lượt tự xác nhận truy vấn nặng và khôi phục được trạng thái khi mở lại hội thoại. Phạm vi gồm phần backend của HITL-01 đến HITL-03 và dữ liệu kết quả từng phần cho Phase 5. Phase 5 phụ trách banner, nút thao tác và cách trình bày kết quả. [Kế hoạch tổng](../../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-4--xác-nhận-tài-nguyên-ở-backend) · [ADR-0004, D3–D4](../../decisions/0004-chat-first-self-service-mvp.md#d3--kết-quả-gắn-với-từng-lượt-chat) · [Rà soát chức năng](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#phê-duyệt-truy-vấn)
+Ngày lập 2026-11-13. Phase 4 cho chủ lượt tự xác nhận truy vấn nặng và khôi phục được trạng thái khi mở lại hội thoại. Phạm vi gồm phần backend của HITL-01 đến HITL-03 và dữ liệu kết quả từng phần cho Phase 5. Phase 5 phụ trách banner, nút thao tác và cách trình bày kết quả. [Kế hoạch tổng](../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-4--xác-nhận-tài-nguyên-ở-backend) · [ADR-0004, D3–D4](../../decisions/0004-chat-first-self-service-mvp.md#d3--kết-quả-gắn-với-từng-lượt-chat) · [Rà soát chức năng](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#phê-duyệt-truy-vấn)
 
 ## Điểm xuất phát
 

@@ -18,6 +18,60 @@ from src.utils.audit_logger import AuditEvent, AuditStatus, log_audit_event
 logger = logging.getLogger(__name__)
 
 
+def _trace_approval(
+    pending: PendingApproval,
+    status: str,
+    message: str,
+    *,
+    duration_ms: float | None = None,
+) -> None:
+    if not pending.turn_id:
+        return
+    from src.utils.turn_trace import emit_trace_event
+
+    snapshot = pending.snapshot or {}
+    prior_attempts = [
+        event
+        for event in snapshot.get("trace_events", [])
+        if event.get("task_id") == pending.task_id
+        and event.get("stage") == "sql_attempt"
+    ]
+    prior_attempt = prior_attempts[-1] if prior_attempts else {}
+    attempt = prior_attempt.get("attempt")
+    max_attempts = prior_attempt.get("max_attempts")
+    task_description: str | None = None
+    if plan := snapshot.get("plan"):
+        task_data = next(
+            (
+                item
+                for item in plan.get("tasks", [])
+                if item.get("task_id") == pending.task_id
+            ),
+            {},
+        )
+        task_description = task_data.get("description")
+        if attempt is None:
+            attempt = int(task_data.get("retry_count", 0)) + 1
+    if max_attempts is None:
+        from src.agents.analytics.task_executor import MAX_TASK_RETRIES
+        from src.config import get_settings
+
+        max_attempts = min(max(0, get_settings().max_retries), MAX_TASK_RETRIES) + 1
+
+    emit_trace_event(
+        pending.session_id,
+        pending.turn_id,
+        stage="approval_execution",
+        status=status,
+        message=message,
+        task_id=pending.task_id,
+        task_description=task_description,
+        attempt=attempt,
+        max_attempts=max_attempts,
+        duration_ms=duration_ms,
+    )
+
+
 def audit_decision(
     pending: PendingApproval, status: AuditStatus, message: str | None = None
 ) -> None:
@@ -99,6 +153,7 @@ def turn_response(
             for task in plan.tasks
         ],
         artifacts=executed,
+        trace_events=snapshot.get("trace_events", []),
         response_package={
             "artifacts": [
                 {
@@ -151,6 +206,8 @@ async def continue_approval(pending: PendingApproval, context: UserContext) -> N
     snapshot = pending.snapshot
     plan = AnalysisPlan.model_validate(snapshot["plan"])
     task = next(item for item in plan.tasks if item.task_id == pending.task_id)
+    execution_started = asyncio.get_running_loop().time()
+    _trace_approval(pending, "running", "Đang thực thi truy vấn đã được xác nhận.")
     try:
         output = await asyncio.to_thread(
             run_control_pipeline,
@@ -168,6 +225,12 @@ async def continue_approval(pending: PendingApproval, context: UserContext) -> N
     except Exception:
         logger.exception("Control pipeline failed for approval %s", pending.approval_id)
         message = "Lỗi khi thực thi truy vấn sau xác nhận."
+        _trace_approval(
+            pending,
+            "failed",
+            "Không thể thực thi truy vấn sau khi xác nhận.",
+            duration_ms=(asyncio.get_running_loop().time() - execution_started) * 1000,
+        )
         if store.transition_chat(
             pending,
             "FAILED",
@@ -180,6 +243,14 @@ async def continue_approval(pending: PendingApproval, context: UserContext) -> N
             audit_decision(pending, "FAILED", message)
         return
     status = output["status"]
+    _trace_approval(
+        pending,
+        "completed" if status == "SUCCESS" else ("waiting" if status == "BLOCKED_HITL" else "failed"),
+        "Truy vấn đã thực thi thành công." if status == "SUCCESS" else (
+            "Truy vấn cần xác nhận tài nguyên mới." if status == "BLOCKED_HITL" else "Truy vấn chưa thể hoàn tất."
+        ),
+        duration_ms=(asyncio.get_running_loop().time() - execution_started) * 1000,
+    )
     result = {
         "approved": True,
         "status": status,

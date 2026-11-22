@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { useWorkspace } from "../useWorkspace";
 import * as apiClient from "@/lib/api-client";
 import { QueryResponse } from "@/types/api";
@@ -67,7 +67,8 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     expect(result.current.messages[1].content).toBe("Top 10 items analyzed.");
     expect(result.current.messages[1].status).toBe("COMPLETED");
 
-    expect(result.current.currentResponse).toEqual(mockCompleted);
+    expect(result.current.currentResponse).toMatchObject(mockCompleted);
+    expect(result.current.currentResponse?.turn_id).toBeDefined();
     expect(result.current.isLoading).toBe(false);
   });
 
@@ -90,6 +91,9 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
       execution_time_ms: 800,
     };
 
+    vi.spyOn(apiClient, "createConversation").mockResolvedValueOnce({
+      id: "sess_clarify", title: "", created_at: "", updated_at: "", message_count: 0,
+    });
     vi.spyOn(apiClient, "askQuery")
       .mockResolvedValueOnce(mockClarify)
       .mockResolvedValueOnce(mockFollowUp);
@@ -199,6 +203,8 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     expect(result.current.activeConversationId).toBe("b");
     expect(result.current.messages).toEqual([]);
     expect(read).toHaveBeenLastCalledWith("a");
+    expect(result.current.notifications).toHaveLength(1);
+    expect(result.current.notifications[0]).toMatchObject({ conversationId: "a", turnId: "t1", kind: "approval", approvalId: "a2" });
     await act(async () => { await result.current.loadConversation("a"); });
     expect(result.current.currentResponse?.approval?.approval_id).toBe("a2");
     current = next;
@@ -211,5 +217,153 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     expect(result.current.currentResponse?.approval?.approval_id).toBe("a2");
     expect(result.current.operationError).toMatchObject({ code: "TURN_PERSISTENCE_FAILED" });
     expect(approve).toHaveBeenCalledTimes(2);
+  });
+
+  it("resumes a restored live trace from the last event after a network drop", async () => {
+    const activeResponse: QueryResponse = {
+      session_id: "active-conversation",
+      turn_id: "active-turn",
+      status: "PROCESSING_APPROVAL",
+      question: "Compare revenue",
+    };
+    const completedResponse: QueryResponse = {
+      ...activeResponse,
+      status: "COMPLETED",
+      final_answer: "Revenue compared.",
+    };
+    vi.spyOn(apiClient, "fetchConversationDetail")
+      .mockResolvedValueOnce({
+        id: "active-conversation",
+        title: "Revenue",
+        created_at: "",
+        updated_at: "",
+        active_turn_id: "active-turn",
+        messages: [{
+          id: "assistant-active-turn",
+          turn_id: "active-turn",
+          sender: "assistant",
+          content: "",
+          status: "PROCESSING_APPROVAL",
+          created_at: "",
+          metadata_json: activeResponse,
+        }],
+      })
+      .mockResolvedValueOnce({
+        id: "active-conversation",
+        title: "Revenue",
+        created_at: "",
+        updated_at: "",
+        active_turn_id: "active-turn",
+        messages: [{
+          id: "assistant-active-turn",
+          turn_id: "active-turn",
+          sender: "assistant",
+          content: "",
+          status: "PROCESSING_APPROVAL",
+          created_at: "",
+          metadata_json: activeResponse,
+        }],
+      })
+      .mockResolvedValue({
+        id: "active-conversation",
+        title: "Revenue",
+        created_at: "",
+        updated_at: "",
+        active_turn_id: null,
+        messages: [{
+          id: "assistant-active-turn",
+          turn_id: "active-turn",
+          sender: "assistant",
+          content: "Revenue compared.",
+          status: "COMPLETED",
+          created_at: "",
+          metadata_json: completedResponse,
+        }],
+      });
+    const stream = vi.spyOn(apiClient, "streamTurnTrace")
+      .mockImplementationOnce(async (_conversationId, _turnId, onEvent) => {
+        onEvent({
+          event_id: 1,
+          stage: "planning",
+          status: "completed",
+          message: "Plan created.",
+          created_at: "2026-11-18T00:00:00Z",
+        });
+        throw new TypeError("Network connection dropped");
+      })
+      .mockImplementationOnce(async (_conversationId, _turnId, onEvent) => {
+        onEvent({
+          event_id: 2,
+          stage: "terminal",
+          status: "completed",
+          message: "Turn completed.",
+          created_at: "2026-11-18T00:00:01Z",
+          terminal: true,
+        });
+        return "terminal";
+      });
+
+    const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.loadConversation("active-conversation"); });
+
+    await waitFor(() => {
+      expect(result.current.messages[0]?.status).toBe("COMPLETED");
+      expect(result.current.messages[0]?.isLoading).toBe(false);
+    });
+    expect(stream).toHaveBeenCalledTimes(2);
+    expect(stream.mock.calls[0]?.[4]).toBe(0);
+    expect(stream.mock.calls[1]?.[4]).toBe(1);
+  });
+
+  it("keeps a restored turn and its trace active when reconciliation temporarily fails", async () => {
+    const activeResponse: QueryResponse = {
+      session_id: "active-conversation",
+      turn_id: "active-turn",
+      status: "PROCESSING_APPROVAL",
+      question: "Compare revenue",
+    };
+    vi.spyOn(apiClient, "fetchConversationDetail")
+      .mockResolvedValueOnce({
+        id: "active-conversation",
+        title: "Revenue",
+        created_at: "",
+        updated_at: "",
+        active_turn_id: "active-turn",
+        messages: [{
+          id: "assistant-active-turn",
+          turn_id: "active-turn",
+          sender: "assistant",
+          content: "",
+          status: "PROCESSING_APPROVAL",
+          created_at: "",
+          metadata_json: activeResponse,
+        }],
+      })
+      .mockRejectedValue(new TypeError("Conversation service temporarily unavailable"));
+    const stream = vi.spyOn(apiClient, "streamTurnTrace")
+      .mockImplementationOnce(async (_conversationId, _turnId, onEvent) => {
+        onEvent({
+          event_id: 7,
+          stage: "planning",
+          status: "completed",
+          message: "Plan created.",
+          created_at: "2026-11-18T00:00:00Z",
+        });
+        throw new TypeError("Network connection dropped");
+      })
+      .mockImplementation(async (_conversationId, _turnId, _onEvent, signal) => new Promise((resolve) => {
+        signal.addEventListener("abort", () => resolve("unavailable"), { once: true });
+      }));
+
+    const { result, unmount } = renderHook(() => useWorkspace());
+    await act(async () => { await result.current.loadConversation("active-conversation"); });
+    await waitFor(() => expect(stream).toHaveBeenCalledTimes(2));
+
+    expect(stream.mock.calls[1]?.[4]).toBe(7);
+    expect(result.current.messages[0]).toMatchObject({
+      isLoading: true,
+      traceEvents: [{ event_id: 7, message: "Plan created." }],
+    });
+    unmount();
   });
 });

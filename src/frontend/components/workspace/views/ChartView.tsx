@@ -100,12 +100,12 @@ export function ChartView({ response, artifact }: ChartViewProps) {
         return (
           <ResponsiveContainer width="100%" height={340}>
             <LineChart data={data} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e9f1" />
-              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "#64748b" }} dy={8} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={(v) => formatNumber(v)} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "var(--muted)" }} dy={8} />
+              <YAxis tick={{ fontSize: 11, fill: "var(--muted)" }} tickFormatter={(v) => formatNumber(v)} />
               <Tooltip
                 formatter={(val: any) => [typeof val === "number" ? formatNumber(val) : val, ""]}
-                contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e4e9f1", borderRadius: "8px", fontSize: "12px" }}
+                contentStyle={{ backgroundColor: "var(--surface)", color: "var(--text)", borderColor: "var(--line)", borderRadius: "8px", fontSize: "12px" }}
               />
               <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
               {yKeys.map((key, idx) => (
@@ -127,12 +127,12 @@ export function ChartView({ response, artifact }: ChartViewProps) {
         return (
           <ResponsiveContainer width="100%" height={340}>
             <AreaChart data={data} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e9f1" />
-              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "#64748b" }} dy={8} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={(v) => formatNumber(v)} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "var(--muted)" }} dy={8} />
+              <YAxis tick={{ fontSize: 11, fill: "var(--muted)" }} tickFormatter={(v) => formatNumber(v)} />
               <Tooltip
                 formatter={(val: any) => [typeof val === "number" ? formatNumber(val) : val, ""]}
-                contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e4e9f1", borderRadius: "8px", fontSize: "12px" }}
+                contentStyle={{ backgroundColor: "var(--surface)", color: "var(--text)", borderColor: "var(--line)", borderRadius: "8px", fontSize: "12px" }}
               />
               <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
               {yKeys.map((key, idx) => (
@@ -156,7 +156,7 @@ export function ChartView({ response, artifact }: ChartViewProps) {
             <PieChart>
               <Tooltip
                 formatter={(val: any) => [typeof val === "number" ? formatNumber(val) : val, ""]}
-                contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e4e9f1", borderRadius: "8px", fontSize: "12px" }}
+                contentStyle={{ backgroundColor: "var(--surface)", color: "var(--text)", borderColor: "var(--line)", borderRadius: "8px", fontSize: "12px" }}
               />
               <Legend wrapperStyle={{ fontSize: "11px" }} />
               <Pie
@@ -181,12 +181,12 @@ export function ChartView({ response, artifact }: ChartViewProps) {
         return (
           <ResponsiveContainer width="100%" height={340}>
             <BarChart data={data} margin={{ top: 10, right: 20, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e4e9f1" />
-              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "#64748b" }} dy={8} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={(v) => formatNumber(v)} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+              <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: "var(--muted)" }} dy={8} />
+              <YAxis tick={{ fontSize: 11, fill: "var(--muted)" }} tickFormatter={(v) => formatNumber(v)} />
               <Tooltip
                 formatter={(val: any) => [typeof val === "number" ? formatNumber(val) : val, ""]}
-                contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e4e9f1", borderRadius: "8px", fontSize: "12px" }}
+                contentStyle={{ backgroundColor: "var(--surface)", color: "var(--text)", borderColor: "var(--line)", borderRadius: "8px", fontSize: "12px" }}
               />
               <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
               {yKeys.map((key, idx) => (

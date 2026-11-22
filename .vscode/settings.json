@@ -9,14 +9,14 @@
     },
     "duckdb.databases": [
         {
-            "alias": "tpcds",
+            "alias": "tpch",
             "type": "file",
-            "path": "d:\\Text2SQL-AI-Agent\\data\\tpcds.duckdb",
+            "path": "d:\\Text2SQL-AI-Agent\\data\\tpch.duckdb",
             "readOnly": true,
-            "attached": false
+            "attached": true
         }
     ],
-    "duckdb.defaultDatabase": "tpcds",
+    "duckdb.defaultDatabase": "tpch",
     "latex-workshop.view.pdf.viewer": "tab",
     "latex-workshop.latex.autoBuild.run": "onFileChange",
     "latex-workshop.latex.recipes": [

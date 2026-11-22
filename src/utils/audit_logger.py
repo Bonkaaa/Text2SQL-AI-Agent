@@ -1,7 +1,9 @@
 import json
 import logging
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from itertools import islice
 from pathlib import Path
 from typing import Literal
 
@@ -96,10 +98,10 @@ class AuditLogger:
         Returns:
             list[AuditEvent]: Danh sách các sự kiện kiểm toán.
         """
-        if not self.log_file_path.exists():
-            return []
+        return list(islice(self.iter_logs(session_id), limit))
 
-        events: list[AuditEvent] = []
+    def iter_logs(self, session_id: str | None = None) -> Iterator[AuditEvent]:
+        """Stream audit events in file order."""
         try:
             with open(self.log_file_path, "r", encoding="utf-8") as f:
                 for line in f:
@@ -109,15 +111,13 @@ class AuditLogger:
                     try:
                         event = AuditEvent.model_validate_json(stripped)
                         if session_id is None or event.session_id == session_id:
-                            events.append(event)
+                            yield event
                     except (json.JSONDecodeError, ValueError):
                         continue
+        except FileNotFoundError:
+            return
         except (OSError, UnicodeDecodeError) as exc:
             logger.warning("Không thể đọc file audit log: %s", exc)
-            return []
-
-        # Trả về các sự kiện theo thứ tự giới hạn limit
-        return events[:limit]
 
 
 _default_audit_logger: AuditLogger | None = None

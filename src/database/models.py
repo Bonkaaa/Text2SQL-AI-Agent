@@ -51,7 +51,11 @@ class User(Base):
         String(255), unique=True, index=True, nullable=False
     )
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    theme: Mapped[str] = mapped_column(
+        String(10), default="light", server_default="light", nullable=False
+    )
     role: Mapped[str] = mapped_column(
         String(50), default="Analyst", nullable=False, index=True
     )
@@ -77,6 +81,7 @@ class User(Base):
             "id": self.id,
             "email": self.email,
             "full_name": self.full_name,
+            "theme": self.theme,
             "role": self.role,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,
@@ -202,6 +207,23 @@ class AuditLog(Base):
     )
 
 
+class AccountActivity(Base):
+    """User-visible activity saved alongside the application action."""
+
+    __tablename__ = "account_activity"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(50), nullable=False)
+    conversation_id: Mapped[str | None] = mapped_column(String(64))
+    read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
 class PendingApprovalRecord(Base):
     """Bảng lưu trữ các yêu cầu truy vấn vượt ngưỡng chờ Admin duyệt (HITL)."""
 
@@ -233,6 +255,39 @@ class PendingApprovalRecord(Base):
     processing_owner: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
+class SQLRun(Base):
+    """A user-owned manual SQL run and its bounded result preview."""
+
+    __tablename__ = "sql_runs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    request_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    submitted_sql: Mapped[str] = mapped_column(Text, nullable=False)
+    sql: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    result_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    columns_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    tables_used_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    columns_used_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    row_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    execution_time_ms: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    estimated_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_rows: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
 # Indexing tối ưu cho hiệu năng truy vấn
 Index(
     "idx_conversation_user_time", Conversation.user_id, Conversation.created_at.desc()
@@ -246,6 +301,9 @@ Index(
     unique=True,
 )
 Index("idx_audit_status_time", AuditLog.status, AuditLog.created_at.desc())
+Index("idx_account_activity_user_id", AccountActivity.user_id, AccountActivity.id.desc())
+Index("uq_sql_runs_user_request", SQLRun.user_id, SQLRun.request_id, unique=True)
+Index("idx_sql_runs_user_time", SQLRun.user_id, SQLRun.created_at.desc())
 Index(
     "idx_pending_approval_status",
     PendingApprovalRecord.session_id,

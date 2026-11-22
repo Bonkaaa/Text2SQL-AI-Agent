@@ -8,9 +8,11 @@ Cung cấp:
 - Chuẩn hóa xử lý lỗi ngoại lệ toàn cục.
 """
 
+import asyncio
 import logging
+import sqlite3
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -21,8 +23,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import SQLAlchemyError
 
+from src.agents.control_pipeline.pending_store import get_pending_store
 from src.agents.supervisor import (
+    get_shared_async_checkpointer,
     get_supervisor_agent_singleton,
     reset_supervisor_agent_singleton,
     set_shared_async_checkpointer,
@@ -35,10 +41,15 @@ from src.api.routes import (
     query_router,
     saved_queries_router,
 )
+from src.api.routes.data_dictionary import router as data_dictionary_router
+from src.api.routes.history import router as history_router
+from src.api.routes.notifications import router as notifications_router
+from src.api.routes.sql_runs import router as sql_runs_router
+from src.api.routes.warehouse import router as warehouse_router
 from src.config import get_settings
-from src.database import init_db
+from src.database import Base, get_engine, init_db
 from src.models.api_schemas import HealthResponse
-from src.utils.tpch_seeder import seed_tpch_data
+from src.utils.tpch_seeder import TPCH_TABLES, seed_tpch_data, verify_tpch_tables
 
 logger = logging.getLogger(__name__)
 
@@ -71,18 +82,33 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
 
     try:
         # Khởi tạo Application Database và seed persona khi bật demo
+        app.state.application_database_initialized = False
         await init_db()
+        app.state.application_database_initialized = True
         logger.info("Khởi tạo Application Database (SQLAlchemy 2.0 Async) thành công.")
-    except Exception as exc:
-        logger.warning("Cảnh báo khi khởi tạo Application Database: %s", exc)
-        raise
+    except (OSError, RuntimeError, ValueError, SQLAlchemyError) as exc:
+        logger.error(
+            "Application Database chưa khởi tạo được; backend sẽ sống nhưng chưa sẵn sàng (%s).",
+            type(exc).__name__,
+        )
 
     # Khởi tạo Checkpointer AsyncSqliteSaver và Supervisor Graph singleton cho vòng đời ứng dụng
-    db_path = Path(settings.checkpoints_db_path).resolve()
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        async with AsyncSqliteSaver.from_conn_string(str(db_path)) as async_saver:
+    async with AsyncExitStack() as stack:
+        try:
+            db_path = Path(settings.checkpoints_db_path).resolve()
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            async_saver = await stack.enter_async_context(
+                AsyncSqliteSaver.from_conn_string(str(db_path))
+            )
             await async_saver.setup()
+        except (OSError, RuntimeError, ValueError, sqlite3.Error) as exc:
+            async_saver = None
+            logger.error(
+                "Checkpointer chưa sẵn sàng; backend sẽ sống nhưng chưa sẵn sàng (%s).",
+                type(exc).__name__,
+            )
+
+        if async_saver is not None:
             set_shared_async_checkpointer(async_saver)
             try:
                 get_supervisor_agent_singleton()
@@ -94,12 +120,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
                     "Không thể tiền khởi tạo Supervisor Graph trong lifespan (sẽ khởi tạo lười/lazy khi có API key hợp lệ): %s",
                     exc,
                 )
+        else:
+            set_shared_async_checkpointer(None)
 
+        try:
             yield
-    finally:
-        set_shared_async_checkpointer(None)
-        reset_supervisor_agent_singleton()
-        logger.info("Dọn dẹp AsyncSqliteSaver và Supervisor Graph khi shutdown.")
+        finally:
+            set_shared_async_checkpointer(None)
+            reset_supervisor_agent_singleton()
+            app.state.application_database_initialized = None
+            logger.info("Dọn dẹp AsyncSqliteSaver và Supervisor Graph khi shutdown.")
 
 
 # ==============================================================================
@@ -178,6 +208,11 @@ app.include_router(query_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(saved_queries_router, prefix=settings.api_prefix)
 app.include_router(dashboard_router, prefix=settings.api_prefix)
+app.include_router(data_dictionary_router, prefix=settings.api_prefix)
+app.include_router(notifications_router, prefix=settings.api_prefix)
+app.include_router(history_router, prefix=settings.api_prefix)
+app.include_router(sql_runs_router, prefix=settings.api_prefix)
+app.include_router(warehouse_router, prefix=settings.api_prefix)
 
 
 @app.get(
@@ -193,11 +228,133 @@ app.include_router(dashboard_router, prefix=settings.api_prefix)
     summary="Kiểm tra tình trạng hoạt động (API v1 Health Check)",
 )
 async def health_check() -> HealthResponse:
-    """Kiểm tra trạng thái kết nối Data Warehouse và Gateway."""
+    """Báo liveness của tiến trình; readiness được kiểm tra riêng."""
     return HealthResponse(
         status="healthy",
-        database="connected",
+        database="not_checked",
         version="1.0.0",
+    )
+
+
+async def _application_database_ready() -> bool:
+    """Kiểm kết nối và schema ứng dụng mà không đọc dữ liệu người dùng."""
+    if getattr(app.state, "application_database_initialized", None) is False:
+        return False
+    try:
+        async with get_engine().connect() as connection:
+            table_names = await connection.run_sync(
+                lambda sync_connection: set(
+                    inspect(sync_connection).get_table_names()
+                )
+            )
+            if not set(Base.metadata.tables).issubset(table_names):
+                return False
+            await connection.execute(text("SELECT 1"))
+        return True
+    except (OSError, SQLAlchemyError, RuntimeError, ValueError) as exc:
+        logger.warning(
+            "Application Database readiness probe failed (%s).",
+            type(exc).__name__,
+        )
+        return False
+
+
+def _warehouse_ready() -> bool:
+    """Kiểm file warehouse và sự tồn tại của dữ liệu TPC-H đã seed."""
+    connection: duckdb.DuckDBPyConnection | None = None
+    try:
+        db_path = Path(get_settings().duckdb_path)
+        if not db_path.is_file():
+            return False
+        connection_config = {"enable_external_access": "false"}
+        # Production connector opens read-only. Fall back only when a legacy
+        # read-write connection already holds this file in the current process.
+        try:
+            connection = duckdb.connect(
+                str(db_path), read_only=True, config=connection_config
+            )
+        except duckdb.ConnectionException:
+            connection = duckdb.connect(
+                str(db_path), read_only=False, config=connection_config
+            )
+        return verify_tpch_tables(connection) and all(
+            connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
+            is not None
+            for table in TPCH_TABLES
+        )
+    except (OSError, duckdb.Error, RuntimeError, ValueError) as exc:
+        logger.warning("Warehouse readiness probe failed (%s).", type(exc).__name__)
+        return False
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+async def _checkpointer_ready() -> bool:
+    """Kiểm đọc được checkpoint store đang được lifespan chia sẻ."""
+    try:
+        checkpointer = get_shared_async_checkpointer()
+        if checkpointer is None:
+            return False
+        await checkpointer.aget_tuple(
+            {"configurable": {"thread_id": "__readiness_probe__"}}
+        )
+        async with checkpointer.lock:
+            async with checkpointer.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ) as cursor:
+                tables = {row[0] for row in await cursor.fetchall()}
+            if not {"checkpoints", "writes"}.issubset(tables):
+                return False
+            async with checkpointer.conn.execute("PRAGMA user_version") as cursor:
+                user_version = int((await cursor.fetchone())[0])
+            try:
+                await checkpointer.conn.execute("BEGIN")
+                await checkpointer.conn.execute(
+                    f"PRAGMA user_version = {user_version}"
+                )
+            finally:
+                await checkpointer.conn.rollback()
+        return True
+    except (OSError, RuntimeError, ValueError, sqlite3.Error) as exc:
+        logger.warning("Checkpointer readiness probe failed (%s).", type(exc).__name__)
+        return False
+
+
+def _pending_store_ready() -> bool:
+    """Kiểm đọc được bảng pending approval trên kho cấu hình."""
+    try:
+        return get_pending_store().check_health()
+    except (OSError, sqlite3.Error) as exc:
+        logger.warning("Pending store readiness probe failed (%s).", type(exc).__name__)
+        return False
+
+
+@app.get("/ready", tags=["Health"], summary="Kiểm tra khả năng phục vụ request")
+@app.get(
+    f"{settings.api_prefix}/ready",
+    tags=["Health"],
+    summary="Kiểm tra readiness của API",
+    include_in_schema=False,
+)
+async def readiness_check() -> JSONResponse:
+    """Trả 503 đến khi DB ứng dụng, TPC-H và các kho bền vững sẵn sàng."""
+    checks = {
+        "application_database": await _application_database_ready(),
+        "warehouse": await asyncio.to_thread(_warehouse_ready),
+        "checkpointer": await _checkpointer_ready(),
+        "pending_store": await asyncio.to_thread(_pending_store_ready),
+    }
+    ready = all(checks.values())
+    return JSONResponse(
+        status_code=200 if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "checks": {
+                name: "ready" if result else "unavailable"
+                for name, result in checks.items()
+            },
+        },
     )
 
 

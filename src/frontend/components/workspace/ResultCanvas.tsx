@@ -8,11 +8,8 @@ import {
   Layers,
   Database,
   Loader2,
-  Bookmark,
-  BookmarkCheck,
 } from "lucide-react";
 import { QueryResponse } from "@/types/api";
-import { useSavedQueries } from "@/hooks/useSavedQueries";
 import { AnswerView } from "./views/AnswerView";
 import { DataTableView } from "./views/DataTableView";
 import { ChartView } from "./views/ChartView";
@@ -37,18 +34,6 @@ export function ResultCanvas({
   isLoading = false,
 }: ResultCanvasProps) {
   const { t } = useLanguage();
-  const { isSaved, saveQuery } = useSavedQueries();
-  const isBookmarked = response?.question ? isSaved(response.question) : false;
-
-  const handleToggleBookmark = () => {
-    if (!response?.question) return;
-    saveQuery({
-      title: response.question,
-      question: response.question,
-      sql: response.sql,
-      tag: "Analytics",
-    });
-  };
 
   const tabs: { id: TabType; label: string; icon: React.ReactNode; badge?: number }[] = [
     {
@@ -119,7 +104,7 @@ export function ResultCanvas({
 
   return (
     <div className="flex-1 flex flex-col bg-surface rounded-2xl border border-line shadow-card overflow-hidden">
-      {/* Tab Navigation Bar with Save Query Bookmark Action */}
+      {/* Result views */}
       <div className="flex items-center justify-between border-b border-line bg-surface-2/40 px-3 py-1.5 overflow-x-auto gap-2">
         <div
           role="tablist"
@@ -163,30 +148,6 @@ export function ResultCanvas({
           })}
         </div>
 
-        {/* Save Query Bookmark Button */}
-        {response?.question && (
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition border shrink-0 ${
-              isBookmarked
-                ? "bg-primary-soft text-primary border-primary/20 font-bold"
-                : "bg-surface hover:bg-surface-2 text-muted hover:text-foreground border-line"
-            }`}
-          >
-            {isBookmarked ? (
-              <>
-                <BookmarkCheck className="w-3.5 h-3.5 text-primary" />
-                <span>{t("workspace.saved")}</span>
-              </>
-            ) : (
-              <>
-                <Bookmark className="w-3.5 h-3.5 text-muted" />
-                <span>{t("workspace.saveQuery")}</span>
-              </>
-            )}
-          </button>
-        )}
       </div>
 
       {/* Tab Content Panel */}

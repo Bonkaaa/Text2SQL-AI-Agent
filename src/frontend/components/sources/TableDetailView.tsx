@@ -9,7 +9,6 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { TableMetadata } from "@/types/schema";
-import { formatNumber } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface TableDetailViewProps {
@@ -43,10 +42,7 @@ export function TableDetailView({
             </span>
           </div>
           <div className="text-xs font-semibold text-muted mt-1">
-            {table.displayName} •{" "}
-            <span className="font-mono tabular-nums">
-              ~{formatNumber(table.rowCountEstimate)} {t("common.rows")}
-            </span>
+            {table.displayName}
           </div>
           <p className="text-xs text-foreground mt-2 leading-relaxed max-w-2xl">
             {table.description}
@@ -137,10 +133,18 @@ export function TableDetailView({
                           {col.nullable ? "Nullable" : "Not Null"}
                         </span>
                       )}
+                      {col.restricted && (
+                        <span className="rounded bg-rose-soft px-1.5 py-0.5 text-[9px] font-bold text-rose">
+                          {t("sources.restricted")}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-2 text-foreground text-xs leading-snug">
-                    <span>{col.description}</span>
+                    <span>{col.description || t("sources.noDescription")}</span>
+                    {col.restricted && (
+                      <span className="block text-[10px] text-rose">{t("sources.restrictedDescription")}</span>
+                    )}
                     {col.references && (
                       <span className="text-[10px] text-muted block font-mono">
                         → {col.references}
@@ -152,6 +156,7 @@ export function TableDetailView({
             </tbody>
           </table>
         </div>
+        <p className="text-[10px] text-muted">{t("sources.modeledRelationships")}</p>
       </div>
     </div>
   );

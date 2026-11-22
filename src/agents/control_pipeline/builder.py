@@ -23,6 +23,7 @@ from src.agents.control_pipeline.nodes import (
 from src.agents.control_pipeline.routers import (
     route_after_ast,
     route_after_cost,
+    route_after_error,
     route_after_execute,
     route_after_hitl,
     route_after_rbac,
@@ -72,8 +73,10 @@ def build_control_pipeline_graph(
     builder.add_conditional_edges("hitl_gate", route_after_hitl)
     builder.add_conditional_edges("execute", route_after_execute)
 
-    # Nhánh xử lý lỗi: ERR -> DIAGNOSTIC (Agentic LLM) -> AUDIT
-    builder.add_edge("err_node", "diagnostic")
+    # User-authored SQL skips optional LLM diagnostics but still reaches audit.
+    builder.add_conditional_edges(
+        "err_node", route_after_error, {"diagnostic": "diagnostic", "audit": "audit"}
+    )
     builder.add_edge("diagnostic", "audit")
 
     # Nhánh kết thúc: Sau khi ghi log Audit -> END
@@ -114,6 +117,9 @@ def run_control_pipeline(
     hitl_required: bool = False,
     hitl_approved: bool | None = None,
     approved_sql: str | None = None,
+    defer_hitl: bool = False,
+    skip_diagnostics: bool = False,
+    manual_sql: bool = False,
 ) -> ControlPipelineOutput:
     """Hàm tiện ích chạy toàn bộ pipeline kiểm duyệt và trả về ControlPipelineOutput.
 
@@ -142,6 +148,10 @@ def run_control_pipeline(
             "question": question,
             "hitl_required": hitl_required,
             "hitl_approved": hitl_approved,
+            "approved_sql": approved_sql,
+            "defer_hitl": defer_hitl,
+            "skip_diagnostics": skip_diagnostics,
+            "manual_sql": manual_sql,
         }
     else:
         resolved_input = input_data
@@ -165,7 +175,10 @@ def run_control_pipeline(
         "session_id": sess_id,
         "hitl_required": resolved_input.get("hitl_required", False),
         "hitl_approved": resolved_input.get("hitl_approved"),
-        "approved_sql": approved_sql,
+        "approved_sql": resolved_input.get("approved_sql", approved_sql),
+        "defer_hitl": resolved_input.get("defer_hitl", defer_hitl),
+        "skip_diagnostics": resolved_input.get("skip_diagnostics", skip_diagnostics),
+        "manual_sql": resolved_input.get("manual_sql", manual_sql),
     }
 
     final_state = active_graph.invoke(initial_state, config=config)

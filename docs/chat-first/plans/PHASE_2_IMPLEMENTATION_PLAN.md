@@ -1,6 +1,6 @@
 # Phase 2 · Vòng đời hội thoại và lượt chat
 
-Ngày lập 2026-11-12. Căn cứ gồm [kế hoạch tổng thể, Phase 2](../../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-2--vòng-đời-hội-thoại-và-lượt-chat), [ADR-0004, mục D1–D4](../../decisions/0004-chat-first-self-service-mvp.md#quyết-định-đã-chốt), [rà soát CHAT-01, CHAT-04 và CHAT-05](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#workspace-và-hội-thoại) và [biên bản Phase 0](../reports/PHASE_0_BASELINE.md).
+Ngày lập 2026-11-12. Căn cứ gồm [kế hoạch tổng thể, Phase 2](../CHAT_FIRST_IMPLEMENTATION_PLAN.md#phase-2--vòng-đời-hội-thoại-và-lượt-chat), [ADR-0004, mục D1–D4](../../decisions/0004-chat-first-self-service-mvp.md#quyết-định-đã-chốt), [rà soát CHAT-01, CHAT-04 và CHAT-05](../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md#workspace-và-hội-thoại) và [biên bản Phase 0](../reports/PHASE_0_BASELINE.md).
 
 ## Mục tiêu và phạm vi
 
