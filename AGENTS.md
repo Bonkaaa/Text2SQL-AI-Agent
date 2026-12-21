@@ -7,14 +7,16 @@
 ## 1. TỔNG QUAN DỰ ÁN & KIẾN TRÚC
 
 - **Tên dự án**: AI Agent Text-to-SQL Self-Service Analytics cho dữ liệu doanh nghiệp (Chuẩn TPC-H Benchmark 8 bảng - Phân phối B2B/B2C & Chuỗi cung ứng: Orders, Lineitem, Customer, Supplier, Part, Partsupp, Nation, Region).
-- **Tài liệu nghiệp vụ & kiến trúc gốc**:
-  - Đề tài & yêu cầu chấm điểm: `DETAI.md`
-  - Kế hoạch chuyển đổi TPC-H: `docs/migrate_to_tpch/IMPLEMENTATION_PLAN.md`
-  - Đặc tả kỹ thuật TPC-H: `docs/migrate_to_tpch/SPECIFICATION.md`
-  - Thiết kế kiến trúc chi tiết v2.0: `docs/agent-architecture-v2.md`
-  - Đặc tả yêu cầu sản phẩm: `docs/PRD.md`
-  - Thiết kế kiến trúc hệ thống 3 tầng: `docs/ARCHITECTURE.md`
-  - Từ điển dữ liệu & Schema 8 bảng TPC-H: `docs/DATABASE_SCHEMA.md`
+- **Tài liệu nghiệp vụ & kiến trúc chuẩn hiện hành (`docs/current/`)**:
+  - Mục lục điều hướng tài liệu: `docs/README.md`
+  - Kiến trúc tổng quan hệ thống 3 tầng: `docs/current/SYSTEM_ARCHITECTURE.md`
+  - Kiến trúc chi tiết AI Agent v4: `docs/current/AGENT_ARCHITECTURE.md`
+  - Từ điển ngữ nghĩa & Schema (8 bảng TPC-H + 8 bảng App DB): `docs/current/DATABASE_SCHEMA.md`
+  - Đặc tả yêu cầu sản phẩm: `docs/current/PRD.md`
+  - Hợp đồng dữ liệu liên tác nhân & luồng E2E: `docs/current/DATA_FLOW_AND_CONTRACTS.md`
+  - Đặc tả giao diện 8 màn hình Next.js 14: `docs/current/FRONTEND_SPEC.md`
+  - Hướng dẫn cài đặt & vận hành: `docs/current/SETUP_AND_OPERATIONS.md`
+  - Hồ sơ quyết định kiến trúc (ADR 0001–0007): `docs/decisions/`
 - **Mô hình cốt lõi (Hybrid Architecture)**:
   1. **Tầng suy luận (DeepAgents Harness)**: Supervisor điều phối + Question Clarification + Schema & Categorical Value Retriever + SQL Generator + Response Synthesizer.
   2. **Tầng kiểm soát tất định (LangGraph Control Pipeline)**: Đóng gói dưới dạng Subgraph kiểm duyệt cứng: AST Sanitizer (`sqlglot`), RBAC Policy, Cost Guard (Dry-run), HITL Approval (`interrupt`), Warehouse Executor (Timeout/Limit) và Audit Logger.
@@ -110,9 +112,11 @@ text2sql-agent/
 ├── pyproject.toml             # Cấu hình build & packaging
 ├── ruff.toml                  # Cấu hình linter & formatter
 ├── .env.example               # Mẫu biến môi trường
-├── docs/                      # Tài liệu thiết kế kỹ thuật
-│   ├── agent-architecture-v2.md # Kiến trúc chi tiết hệ thống v2.0
-│   └── data-01-agent-architecture.md
+├── docs/                      # Tài liệu thiết kế kỹ thuật (đọc docs/README.md trước)
+│   ├── current/               # Bộ 7 tài liệu chuẩn hiện hành (Single Source of Truth)
+│   ├── decisions/             # Hồ sơ quyết định kiến trúc (ADR 0001-0007)
+│   ├── evaluations/           # Golden dataset & kết quả đánh giá thực nghiệm
+│   └── archive/               # Lưu trữ tài liệu lịch sử & các phiên bản cũ
 ├── evals/                     # Bộ benchmark & kịch bản kiểm thử Execution Accuracy
 │   ├── datasets/              # 50 câu hỏi mẫu tiếng Việt kèm ground-truth SQL
 │   └── benchmark_runner.py    # Runner đo VSR, EX, Self-correction rate
@@ -163,7 +167,7 @@ text2sql-agent/
 
 Khi nhận một task từ người dùng, Agent thực hiện tuần tự:
 
-1. **Hiểu rõ yêu cầu**: Đọc kỹ bối cảnh, đối chiếu với `docs/agent-architecture-v2.md` và `DETAI.md`.
+1. **Hiểu rõ yêu cầu**: Đọc kỹ bối cảnh, đối chiếu với `docs/current/AGENT_ARCHITECTURE.md` và `docs/current/PRD.md`.
 2. **Kiểm tra hiện trạng code**: Sử dụng các công cụ tìm kiếm và đọc file (`grep_search`, `view_file`) để nắm rõ các hàm và module đã có sẵn trước khi viết mới.
 3. **Viết code tập trung & tối giản**: Không thêm phụ thuộc thư viện không cần thiết; tuân thủ cấu trúc thư mục tại Mục 4.
 4. **Tự kiểm thử & Xác minh (Verification Step)**:

@@ -1,0 +1,123 @@
+// Application Operational Database (SQLite — data/app.db)
+// 8 bảng nghiệp vụ & quản trị (SQLAlchemy 2.0 ORM)
+
+Project text2sql_app_oltp {
+  database_type: 'SQLite'
+  Note: 'CSDL nghiệp vụ người dùng, hội thoại, SQL Workbench, HITL & Audit Log'
+}
+
+Table users {
+  id varchar(64) [pk, not null]
+  email varchar(255) [unique, not null]
+  hashed_password varchar(255) [not null]
+  password_version integer [not null, default: 0]
+  full_name varchar(255) [not null]
+  theme varchar(10) [not null, default: 'light']
+  role varchar(50) [not null, default: 'Analyst']
+  is_active boolean [not null, default: true]
+  created_at datetime [not null]
+  updated_at datetime [not null]
+}
+
+Table conversations {
+  id varchar(64) [pk, not null]
+  user_id varchar(64) [not null, ref: > users.id]
+  title varchar(255) [not null]
+  title_is_manual boolean
+  created_at datetime [not null]
+  updated_at datetime [not null]
+}
+
+Table messages {
+  id varchar(64) [pk, not null]
+  conversation_id varchar(64) [not null, ref: > conversations.id]
+  sender varchar(20) [not null]
+  turn_id varchar(36)
+  content text [not null]
+  status varchar(50) [not null, default: 'COMPLETED']
+  metadata_json json
+  created_at datetime [not null]
+}
+
+Table saved_queries {
+  id varchar(64) [pk, not null]
+  user_id varchar(64) [not null, ref: > users.id]
+  title varchar(255) [not null]
+  question text [not null]
+  sql text [not null]
+  tag varchar(100)
+  created_at datetime [not null]
+}
+
+Table account_activity {
+  id integer [pk, not null]
+  user_id varchar(64) [not null, ref: > users.id]
+  kind varchar(50) [not null]
+  conversation_id varchar(64) [note: 'Logical ref to conversations.id']
+  read boolean [not null, default: false]
+  created_at datetime [not null]
+}
+
+Table sql_runs {
+  id varchar(64) [pk, not null]
+  user_id varchar(64) [not null, ref: > users.id]
+  request_id varchar(36) [not null]
+  submitted_sql text [not null]
+  sql text [not null]
+  status varchar(50) [not null]
+  result_json json
+  columns_json json
+  data_schema_version integer
+  data_encoding varchar(32)
+  column_types_json json
+  source_identity_json json
+  budget_json json
+  dispatch_record_json json
+  tables_used_json json
+  columns_used_json json
+  row_count integer [not null, default: 0]
+  execution_time_ms float [not null, default: 0.0]
+  estimated_bytes integer [not null, default: 0]
+  estimated_rows integer
+  error_code varchar(100)
+  error_message text
+  expires_at datetime
+  approved_at datetime
+  created_at datetime [not null]
+  updated_at datetime [not null]
+}
+
+Table pending_approvals {
+  approval_id varchar(64) [pk, not null]
+  session_id varchar(64) [not null, note: 'Logical ref to conversations.id']
+  sql text [not null]
+  task_id varchar(64)
+  plan_id varchar(64)
+  question_hash varchar(64)
+  reason text
+  estimated_bytes integer [not null, default: 0]
+  tables_used text
+  user_context_json text
+  status varchar(50) [not null, default: 'PENDING']
+  rejection_reason text
+  execution_result_json text
+  created_at float [not null]
+  consumed boolean [not null, default: false]
+  consumed_at float
+  processing_started_at float
+  processing_owner varchar(100)
+}
+
+Table audit_logs {
+  id varchar(64) [pk, not null]
+  user_id varchar(64) [note: 'Logical ref to users.id (immutable log)']
+  session_id varchar(64) [note: 'Logical ref to conversations.id']
+  question text
+  sql text
+  status varchar(50) [not null]
+  bytes_scanned integer [not null, default: 0]
+  execution_time_ms float [not null, default: 0.0]
+  error_type varchar(100)
+  error_detail text
+  created_at datetime [not null]
+}
