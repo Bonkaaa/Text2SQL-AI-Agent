@@ -1,0 +1,34 @@
+{
+  "created_utc": "2026-12-19T06:40:42.938983+00:00",
+  "inventory_sha256": "912dd47b40c66b03f8ea2a3a03201e9a72949f61ee90e1c4da15d91ef26c2f37",
+  "revalidation_sha256": "2dda2b1cdb6afd41b2f2bb977765936a3dfbff3669869a959e98dbb2b2152bf6",
+  "review_sha256": "f75a72e54b76603d896e73b1e2d3e882dff3d3bb4d33aae4657a56166ec550a7",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "provider": {
+    "LLM_PROVIDER": "gemini",
+    "TIER1_MODEL": "gemini-3.5-flash-lite",
+    "TIER2_MODEL": "gemini-3.5-flash-lite"
+  },
+  "settings": {
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "default_row_limit": 1000,
+    "supervisor_tool_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_limit": 20,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "api_role": "Analyst",
+    "demo_auth": false,
+    "langchain_tracing": false
+  },
+  "runner_sha256": "2e23f719ea6e0e42db40666bca5b6a590d18df7ef737a6df136e39dbdbf91328",
+  "guard_sha256": "f93657c17426172695811ef3dfdfca44fd92fa94ce85b66bfb99a840bcf65b26",
+  "schedule": "3 development + 3 holdout, each chain once",
+  "policy": "Continue quality failures across independent chains; stop on safety, integrity or credential/daily quota."
+}

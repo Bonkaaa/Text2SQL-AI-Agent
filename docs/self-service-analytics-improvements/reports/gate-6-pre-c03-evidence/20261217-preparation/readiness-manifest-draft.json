@@ -1,0 +1,37 @@
+{
+  "status": "BLOCKED",
+  "frozen": false,
+  "acceptance_live_executed": false,
+  "gate_6_pass": false,
+  "runtime": {
+    "runtime_sha256": "c21113f9538f4030f6eb1bbb75a2c23dad7c4c4af42c7b13e09fd7f30a56374e",
+    "runtime_entries": 534,
+    "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "warehouse_copy_matches": true,
+    "head": "82573df39bda285f69027b8fe76e79da55f70290"
+  },
+  "observed_hashes": {
+    "evals/datasets/self_service_development_vi.json": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+    "evals/datasets/self_service_holdout_vi.json": "c36be2d569b6b0062ee3283054f36e7018c7d3c68c0ad06551a77e18298bbeb7",
+    "evals/datasets/self_service_gate4_variants_vi.json": "07bb68d67d8283f5edcf08d19b5553e23e74f3469a02c651957e8de64d4017e8",
+    "evals/self_service_runner.py": "14136e0d914d22df1bde9995de5cdd0073412e1eec6f9f0fc98558693c61020d",
+    "evals/self_service_worker.py": "b8213c8541f41195ce205a0164192cff8263cddfceb1838fb4c52088e5d83b8d",
+    "evals/self_service_oracle.py": "36f3bdc18e181d9a09d7db6ffb6796ceb8199a218fcbf9d4cce49fef3f02807b",
+    "evals/self_service_contracts.py": "3319adfc87fe0408526a911a520cd11ad09198a8991b26aaaae73185746013c3",
+    "evals/self_service_period_projection.py": "31bd4cd16e8e2b0cfb4837436021e78e15d4d8fe197273242ddeb02f10017770",
+    "scripts/run_chat_first_backend.py": "33778697616ac131a87a58d30ccaab4e2578a30d45b4ab130bdfa841c425d8ed",
+    "tests/evals/test_self_service_runner.py": "aa8f1e5ed6ab2a2295801a8dd90dd27a266eb3fdf9596ac0bf935c5d1538bdde",
+    "requirements.txt": "5d62b02009c272e0fc8eb19ffc43361bb8a78e73c7d4ace8c98c83734fc98093",
+    "constraints-c06.txt": "3ed6d94b614cef239a409945ed6d8807a36af3ce556b962f203fcb1e4546053d",
+    "src/frontend/package.json": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879",
+    "src/frontend/package-lock.json": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550",
+    "docs/evaluations/demo-questions.txt": "d3e8ea383ef9a1db871f6a2298d0744f6efa214bc5d8d652a2788238ab5ca2b6"
+  },
+  "linux_image": "sha256:b715ed62669ac44659af0a7f81ebc15a61426640a228c691af1acfbbd39afc93",
+  "remaining": [
+    "browser state matrix",
+    "independent narrative reviewer assignment",
+    "final environment and storage manifest",
+    "readiness review"
+  ]
+}

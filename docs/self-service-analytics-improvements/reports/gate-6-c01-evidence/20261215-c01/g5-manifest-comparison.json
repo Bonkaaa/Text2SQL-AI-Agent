@@ -1,0 +1,98 @@
+[
+  {
+    "path": "src/utils/response_projection.py",
+    "g5_sha256": "83694e98842a9fdb67796a407a1e1f6f43fffd218d25789b0df4bdf052285b2c",
+    "current_sha256": "83694e98842a9fdb67796a407a1e1f6f43fffd218d25789b0df4bdf052285b2c",
+    "matches": true
+  },
+  {
+    "path": "src/utils/verification_provenance.py",
+    "g5_sha256": "f7eb77ba1c77e29f33234cc6b4be2b60fa0f41d3093a6b5abd436da7f8721ed4",
+    "current_sha256": "f7eb77ba1c77e29f33234cc6b4be2b60fa0f41d3093a6b5abd436da7f8721ed4",
+    "matches": true
+  },
+  {
+    "path": "src/api/routes/analyses.py",
+    "g5_sha256": "24cd86677d5fd4ac511dc8b076d2e2d75ee581f9b072907e8262d66f33b418cb",
+    "current_sha256": "24cd86677d5fd4ac511dc8b076d2e2d75ee581f9b072907e8262d66f33b418cb",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/lib/sql-formatter.ts",
+    "g5_sha256": "b31b7aaad5d785a9597c11afed074c3cff65b5fadcebee84fd969fb691dc2192",
+    "current_sha256": "b31b7aaad5d785a9597c11afed074c3cff65b5fadcebee84fd969fb691dc2192",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/components/workspace/views/SQLViewer.tsx",
+    "g5_sha256": "d1b414a94232e64e253be1c77b94f2f26f2aa7d0b881b2612d911bd5588c4b2c",
+    "current_sha256": "d1b414a94232e64e253be1c77b94f2f26f2aa7d0b881b2612d911bd5588c4b2c",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/app/(app)/overview/page.tsx",
+    "g5_sha256": "61e03104a0f6690c116eafaab408808eea7c14a8b630cd6caa91d5cf19fc7caa",
+    "current_sha256": "61e03104a0f6690c116eafaab408808eea7c14a8b630cd6caa91d5cf19fc7caa",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/package.json",
+    "g5_sha256": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879",
+    "current_sha256": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/package-lock.json",
+    "g5_sha256": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550",
+    "current_sha256": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/Dockerfile",
+    "g5_sha256": "9ad68b006f1a5520482b17463437636353ce05f938870c9aa1e65db0c4217b42",
+    "current_sha256": "9ad68b006f1a5520482b17463437636353ce05f938870c9aa1e65db0c4217b42",
+    "matches": true
+  },
+  {
+    "path": "src/agents/analytics/verification_core/sql_scope.py",
+    "g5_sha256": "7d923832543ab17dedccb6952f3cf8ca50fe648bd02e7f3e3cf9c7ef8ba65880",
+    "current_sha256": "7d923832543ab17dedccb6952f3cf8ca50fe648bd02e7f3e3cf9c7ef8ba65880",
+    "matches": true
+  },
+  {
+    "path": "src/agents/analytics/verification_core/pre_execution.py",
+    "g5_sha256": "d0bca99b9a577a31d3f42acfb676c7c78825183f5e854db12d5ddb7d0a7e640f",
+    "current_sha256": "d0bca99b9a577a31d3f42acfb676c7c78825183f5e854db12d5ddb7d0a7e640f",
+    "matches": true
+  },
+  {
+    "path": "src/models/artifacts.py",
+    "g5_sha256": "f8ffef01b3cbaa86d414627cc3324ffc2c05c92ec625440ca3ad5f1d2e156258",
+    "current_sha256": "f8ffef01b3cbaa86d414627cc3324ffc2c05c92ec625440ca3ad5f1d2e156258",
+    "matches": true
+  },
+  {
+    "path": "src/api/routes/query.py",
+    "g5_sha256": "1bacc5541d981a68f39fb90671468177a7ea9c92e2760ae1cecb7ffb6277ad7b",
+    "current_sha256": "1bacc5541d981a68f39fb90671468177a7ea9c92e2760ae1cecb7ffb6277ad7b",
+    "matches": true
+  },
+  {
+    "path": "src/api/routes/conversations.py",
+    "g5_sha256": "0935cddaf76a7d9204981bd424482ed31ad4cf9cd5a9dc23ea5e51a66998f9ba",
+    "current_sha256": "0935cddaf76a7d9204981bd424482ed31ad4cf9cd5a9dc23ea5e51a66998f9ba",
+    "matches": true
+  },
+  {
+    "path": "src/frontend/app/(app)/analyses/page.tsx",
+    "g5_sha256": "46a109b4f164749306e8cd1602d9915d79c194540922a138b3bcd0ab39ca588f",
+    "current_sha256": "46a109b4f164749306e8cd1602d9915d79c194540922a138b3bcd0ab39ca588f",
+    "matches": true
+  },
+  {
+    "path": "src/models/saved_analysis_schemas.py",
+    "g5_sha256": "9f4b09ba9502aabb6e50995cd286673a3e33392b24219ba1c8783404c2f7b781",
+    "current_sha256": "9f4b09ba9502aabb6e50995cd286673a3e33392b24219ba1c8783404c2f7b781",
+    "matches": true
+  }
+]

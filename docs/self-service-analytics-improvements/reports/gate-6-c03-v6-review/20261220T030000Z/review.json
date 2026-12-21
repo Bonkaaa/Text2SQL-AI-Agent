@@ -1,0 +1,29 @@
+{
+  "verdict": "APPROVED",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "critical": [],
+  "important": [],
+  "assessment": "Reviewed geographic lineage, explicit filter conflicts, date evidence including negation and predicates, rotation, and refreeze. No unresolved Critical or Important findings in the reviewed scope. Additional review approved bound date-role disclosure after narrative repairs.",
+  "validation": {
+    "reviewer_tests_passed": 112,
+    "local_related_tests_passed": 204,
+    "ruff": "passed",
+    "holdout_cases": 38
+  },
+  "reviewed_sha256": {
+    "src/agents/analytics/verification_core/sql_scope.py": "040dfe94c8faa9440090c19ac2d1540a18700269c4285226f2d078eaa298029b",
+    "src/utils/schema_context.py": "8ca7776895a537558635b0b23f0ee4af79b988a2fe7a0ddce5991f138eb4515d",
+    "src/models/analysis.py": "8e8ba75273ce93c53acb3b7104696cb9a5593d736cccaa49bd0e6762d02d72ff",
+    "src/agents/analytics/intent_resolution/catalog.py": "7240160aec0389033377140228b29ddeea829f48664bc80bccb57b54672cd877",
+    "src/agents/analytics/intent_resolution/filters.py": "88a274d619f212f443dea1052727416f77379236d6a2d6976726214e3c4621b4",
+    "src/utils/date_role_evidence.py": "252a3a61d97978fdb8d8cadda6fd303080cb5edd8087700d110907937cfaa348",
+    "src/agents/analytics/intent.py": "bb08e37ca18077d36dc4d42823d744182e40c6943150743aba1315bf4085eb9c",
+    "tests/agents/verification/test_c03_contracts.py": "ca04c749685bb258ffe899141f95e37b0b478de85ff5fd788f9cf1093aa0fa46",
+    "scripts/rotate_c03_holdout_v5.py": "7f5d952a08ebe1c3185184d5b1b3561b78a0baa32110c6d7118f650ee49f2eff",
+    "scripts/c03_refreeze_v5.py": "7ccf0482423e329bcc27162d3841c53530e6796a9c512c52ae0b0b7c30d52c0e",
+    "evals/datasets/self_service_holdout_v5_vi.json": "02a8118a8a2e2e207eb1a5696df55ba348393d8464c8ef91dd224b412feaac3a",
+    "src/agents/analytics/verification_core/narrative.py": "2537cef158a550970a938ce075ec25f88173caeb7629c591094efb4e06955039"
+  },
+  "previous_unrun_freeze_sha256": "5b3576cceea0d5ed7ea0d5538c40dedbf4b80b2989b7c548f25014aceaed3ada"
+}

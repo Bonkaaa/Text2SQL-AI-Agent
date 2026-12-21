@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "rescore_run_id": "rescore-20261216T034053Z-96f3da70",
+  "run_label": "g6-c02-k04-development-rescore",
+  "created_at": "2026-12-16T03:40:54.272491+00:00",
+  "scorer_version": "g6-c02-v1",
+  "scorer_sha256": "14136e0d914d22df1bde9995de5cdd0073412e1eec6f9f0fc98558693c61020d",
+  "dataset": "self_service_development_vi.json",
+  "dataset_schema_version": 2,
+  "dataset_sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+  "split": "development",
+  "recomputed_oracles": false,
+  "input_run_ids": [
+    "20261210T164923Z-d43926b5"
+  ],
+  "source_runs": [
+    {
+      "run_id": "20261210T164923Z-d43926b5",
+      "source_dir": "20261210T164923Z-d43926b5",
+      "source_dataset_sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+      "source_app_source_sha256": "b6e8c3f55ace265966dbaaf502d0f6d85c8ab2943ccd56bf557d0878c73b4135",
+      "source_warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+      "source_git_commit": "82573df39bda285f69027b8fe76e79da55f70290",
+      "oracle_validation_mode": "full_spec",
+      "calibration_changes": [],
+      "oracle_spec_changes": [],
+      "input_file_sha256": {
+        "manifest.json": "56ff81a43b1df03b081a566f8db71a8ddd2b8baa72193db1ac3a0b4446cb6a60",
+        "observations.json": "85381bbb960e85e96feb56778008c559a0f8c11020517d7357a134113fd46ad3",
+        "oracle-results.json": "57380f46f3fd5fcce15b0c4379f4c1fe9a377ad97ad1aa8f03084ab74ab36a3d",
+        "summary.json": "2aff81d8ce34f5830a2a744b06274347431aa90d5c79ec71a0980f7e139b9b4b"
+      }
+    }
+  ],
+  "raw_artifacts_modified": false
+}

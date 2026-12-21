@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "package": "G6-C04 / T3",
+  "run_id": "20261216T141000Z-c04",
+  "started_utc": "2026-12-16T14:06:36.392350+00:00",
+  "finalized_utc": "2026-12-16T14:46:02.629845+00:00",
+  "status": "C04_NOT_PASSED_FINDINGS_RECORDED",
+  "work_scope_completed": true,
+  "acceptance_eligible": false,
+  "C03_or_acceptance_live_executed": false,
+  "C06_G05_or_later_package_executed": false,
+  "subagents": 0,
+  "git": {
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "branch": "codex/chat-first-baseline"
+  },
+  "uncommitted_work_preserved": true,
+  "baseline_runtime": {
+    "entries": 529,
+    "sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+    "matches_c02_c05": true
+  },
+  "c04_augmented_runtime": {
+    "entries": 530,
+    "sha256": "e28549445ba1795604f6499fab10ac46e53b9418b587ca17703b310e37aeebf3",
+    "inventory": "c04-runtime-content-inventory.json",
+    "delta": "one new tests/api/test_gate6_c04.py; no product changes"
+  },
+  "harness": {
+    "inventory": "c04-harness-inventory.json",
+    "sha256": "7ced2e7385dd64dff1a4c64738e3884735eb03c6f92e0294b21a2a9df3645f83"
+  },
+  "c05_input": {
+    "manifest_sha256": "1357a3af9cc9e7b9c3b45e1cd7cf27c65edaaf08844e3b61717a99dfe47ec4a9",
+    "image": "sha256:c6865ba25df8b22d3515e48876681814f95f7eb225b03bef6cfd92696b3bfae4",
+    "containers_unchanged": null,
+    "storage_unchanged": null,
+    "last_observed_management": "snapshot-after.json; same IDs/images/start-time/storage, mount array order differs only",
+    "final_http": "c05-final-connectivity.json; readiness200 and UI login200, not fresh storage fingerprint"
+  },
+  "source": {
+    "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "copy_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "row_counts": {
+      "region": 5,
+      "nation": 25,
+      "supplier": 1000,
+      "customer": 15000,
+      "part": 20000,
+      "partsupp": 80000,
+      "orders": 150000,
+      "lineitem": 600572
+    },
+    "wal": {
+      ".wal": false,
+      "-wal": false,
+      "-shm": false,
+      ".shm": false
+    },
+    "method": "stable byte hashes before/after copy, no WAL, readonly connectors; Linux warehouse bind readonly; original never opened by app connector; seed not independently known"
+  },
+  "storage": {
+    "external_root": "D:\\Codex-C04-Storage\\querypilot-g6-c04-20261216T141000Z-c04",
+    "root_policy": "separate C04 app/pending/checkpoint/trace/fixture/warehouse; Linux own names, no ports or named volumes; no C05/C5/live service stop/recreate",
+    "schemas": "storage-audit.json",
+    "sqlite_copies_checked": 343,
+    "protected_file_count": 8523,
+    "protected_unchanged": true,
+    "retention": "C04 fixture and audit SQLite copies retained for reproduction; exited containers retained, no volume removal; not an active service or worker",
+    "relocation_incident": "storage-relocation.json; C drive exhausted during pre-test Linux attempt5, only C04 regular fixture files moved to D; temporary shared-host availability impact unknown even when final C05 storage/readiness unchanged"
+  },
+  "settings": {
+    "final_provider_fields": {
+      "provider": "gemini",
+      "tier1_model": "gemini-3.5-flash-lite",
+      "tier2_model": "gemini-3.5-flash-lite",
+      "temperature": 0.0
+    },
+    "observed_final_allowlist": "settings-observed-aligned.log",
+    "earlier_offline_profile": "settings-observed.log discloses clean-env unused defaults openai/gpt-4o/gpt-4o-mini; no provider dispatched; aligned Windows26 completed, aligned Linux rerun blocked; last completed Linux102 uses unused model defaults; no C05 config change",
+    "actual_provider_mode": "offline; manual SQL + deterministic fixtures; injected synthesis/provider behavior marked per case",
+    "credentials_inherited": false,
+    "configured_chat_budget": {
+      "tasks": 3,
+      "data_sql": 5,
+      "active_seconds": 120,
+      "retries_per_task": 3,
+      "explain_probes": 16
+    },
+    "observed_manual_budget": {
+      "tasks": 1,
+      "data_sql": 1,
+      "active_seconds": 42,
+      "retries": 0
+    },
+    "reference_date": "1995-07-01",
+    "timezone": "UTC",
+    "scenario_overrides": "hitl_rows_threshold0 in lifecycle fixtures, forced expired timestamp and malformed bindings; fake clocks/tight deadlines in existing regression; not a changed candidate policy/SLA",
+    "environment_allowlist": "audit.clean_env and Linux command metadata; no dotenv/provider key/JWT value in artifacts",
+    "allowlist_sha256": "b11f7a563d9539df4208b8661ede0aa46cc3cf5087d9264546d8256d7a07da46"
+  },
+  "dependencies": {
+    "windows": "python-distributions.json",
+    "linux_actual": "c05-actual-runtime.json",
+    "active_orjson": "3.13.0",
+    "active_packaging": "26.3",
+    "packaging_shadow_metadata": "26.3 user site active, 26.4 system metadata also installed; do not call26.4 active",
+    "setuptools_linux": "79.0.1",
+    "linux_python": "3.11.18 (main, Nov 24 2026, 05:00:19) [GCC 14.2.0]",
+    "narrow_contracts": [
+      "dependency-windows.log",
+      "dependency-linux.log"
+    ],
+    "full_linux_regression": "not run",
+    "test_extension": "linux-extension-attempt2.log; C04-only cached official DuckDB extension, network-disabled test containers"
+  },
+  "tests": {
+    "regression-windows": {
+      "PASS": 137
+    },
+    "probes-windows-attempt1": {
+      "PASS": 13,
+      "FAIL": 5
+    },
+    "probes-windows-final": {
+      "PASS": 15,
+      "FAIL": 10
+    },
+    "ownership-and-persistence": {
+      "PASS": 9
+    },
+    "explain-cap": {
+      "PASS": 1
+    },
+    "linux-attempt2": {
+      "PASS": 70,
+      "FAIL": 16,
+      "BLOCKED": 8
+    },
+    "linux-attempt3": {
+      "PASS": 91,
+      "FAIL": 10
+    },
+    "probes-windows-frozen": {
+      "PASS": 16,
+      "FAIL": 10
+    },
+    "linux-attempt4": {
+      "PASS": 92,
+      "FAIL": 10
+    },
+    "probes-windows-aligned": {
+      "PASS": 9,
+      "BLOCKED": 17
+    },
+    "probes-windows-aligned-D": {
+      "PASS": 16,
+      "FAIL": 10
+    }
+  },
+  "requirement_matrix": "requirement-matrix.json",
+  "performance": "performance-summary.json",
+  "commands": "command-index.json",
+  "findings": [
+    "C04-F01 high incomplete durable binding dispatches",
+    "C04-F02 medium expiry UTC offset lost; F-G04-05",
+    "C04-F03 medium dependency shadow metadata/reproducibility",
+    "C04-F04 low existing four Ruff findings in C05 evidence scripts; full checkout Ruff not green; C04 files clean"
+  ],
+  "g04": {
+    "original_run": "20261216T131935Z-g04",
+    "verified_artifacts": 105,
+    "raw_evidence_unchanged": true,
+    "review": "../../gate-6-c04-g04-review.md"
+  },
+  "graphify": {
+    "command": "graphify update .",
+    "log": "graphify-update-delivery.log",
+    "sha256": "8537eaaf706d89f18e5417d22362dc1d7e79a0a131a79723994265839a54909a",
+    "scope": "AST only; no subagents/provider",
+    "exit_code": 0
+  },
+  "unknowns": [
+    "remote provider cancellation",
+    "actual scan bytes",
+    "provider tokens/live NL performance",
+    "production rollback",
+    "browser blocked states/real zoom200 recheck",
+    "full Linux regression",
+    "Fresh final C05 container/storage fingerprint after Docker management timeout",
+    "Attempted Linux6 container state/cleanup and transient shared-host availability"
+  ],
+  "before_C03": "C06/G05 triage/fix by owner after user decision, affected regression/UI reruns, dependency/schema/source/settings refreeze, independent scorer/narrative review by Gemini, fresh final acceptance; no holdout tuning in C04",
+  "checks": {
+    "c04_ruff_exit_code": 0,
+    "full_checkout_ruff_exit_code": 1,
+    "preexisting_c05_evidence_findings": 4,
+    "logs": [
+      "ruff-c04-final-complete.log",
+      "ruff-full-final.log"
+    ]
+  }
+}

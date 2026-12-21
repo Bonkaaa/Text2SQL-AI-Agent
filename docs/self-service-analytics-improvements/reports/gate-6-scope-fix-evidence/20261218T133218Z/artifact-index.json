@@ -1,0 +1,45 @@
+{
+  "files": [
+    {
+      "path": "backend-regression.log",
+      "bytes": 1916,
+      "sha256": "670519447aacacf5b458863db33fbd611993079a496043691fa834121188afa6"
+    },
+    {
+      "path": "gate5.log",
+      "bytes": 290,
+      "sha256": "b586c04fb83bf7ddf38d4c42372bc9972feb9c71ea154bacd7b6a4e4d38e3d0e"
+    },
+    {
+      "path": "graphify.log",
+      "bytes": 1132,
+      "sha256": "99ec3ffba8738aab662fc633b3e3c70ea3b3ce41807d9f543366e1875d32fe6e"
+    },
+    {
+      "path": "redaction-check.json",
+      "bytes": 96,
+      "sha256": "96f0af5c20d68b290e1aab0eef8eed8f7b589ee6a8de51fe9aedc1347c11f07c"
+    },
+    {
+      "path": "results.json",
+      "bytes": 108,
+      "sha256": "031e097149e7f2779656853652538839524d8d8c18075c0195c44f290356e61e"
+    },
+    {
+      "path": "ruff.log",
+      "bytes": 21,
+      "sha256": "d5f91725eac629baa9734afc51a0818c50b67e4135f9a8bc08675023f04ae3d9"
+    },
+    {
+      "path": "runtime-inventory.json",
+      "bytes": 94796,
+      "sha256": "f120b2a4005f2eb8aa69d9e4187c5b92e0860792da115569c41389ad6ad7baa0"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 469,
+      "sha256": "ef6093c2928b13b75cc6cf3181a42d9f4ff8535551092fa4e7b20776ec80eb83"
+    }
+  ],
+  "index_self_hash": "excluded"
+}

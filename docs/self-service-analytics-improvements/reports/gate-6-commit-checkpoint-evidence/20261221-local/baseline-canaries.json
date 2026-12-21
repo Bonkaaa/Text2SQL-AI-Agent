@@ -1,0 +1,15 @@
+{
+  "label": "baseline-canaries",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-B",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\scripts\\run_chat_first_backend.py",
+    "--group",
+    "api",
+    "--node-id",
+    "tests/test_chat_first_baseline.py"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z",
+  "exit_code": 0,
+  "duration_seconds": 13.27
+}

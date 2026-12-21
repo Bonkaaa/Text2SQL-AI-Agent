@@ -1,0 +1,1872 @@
+[
+  {
+    "path": "attempts/0082-holdout-2-chain-27/artifact-hashes.json",
+    "sha256": "130d2485098e0034be2ac249fd5edd305bbf1ac4654bc37f1e1f660a1f3c1a40",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/console.log",
+    "sha256": "c7101eb76add0fd305a85d3c04e84ba7351196b2cd4a54fa92d5e0b9f7d54ef0",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/events.jsonl",
+    "sha256": "f5d960c27edeffa2421caa813ed9a67a5229df67c60b379773c2b05d6e36f878",
+    "bytes": 209607
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/manifest.json",
+    "sha256": "ff1842c830c1c4e200d4a79133677db071f04a88e0925cb80f26ba9cf046d480",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/observations.json",
+    "sha256": "9b2d2f5d70d9d291a424ec0aa4573c523047090ac26991e5659b4690288b3307",
+    "bytes": 287921
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/oracle-results.json",
+    "sha256": "a58900102e27d52543b3cd9ae295fdf95e08d1d6df887e1f2c1766ca4ef8be97",
+    "bytes": 5430
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/review.json",
+    "sha256": "399d8db29c8ed50606361f1b4768d9d5ac2163236382e617658ec4ea645e7c18",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/runner.log",
+    "sha256": "b83e63e3bbdac458528b703bf039c7248d1cf8139affbc37d32cd2d4db3a2849",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0082-holdout-2-chain-27/runs/20261221T083918Z-94c8d7ea/summary.json",
+    "sha256": "98b1bf3935ef78609f4271efa1d37b293716d93d124cbb3d3c514eea909c4be0",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/artifact-hashes.json",
+    "sha256": "d6f127d818bcbe69898dc044752e7a534dd72a6846b9531bb32c52367559fefd",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/console.log",
+    "sha256": "b777264688c0fb746e2e878efed6926507e6433ac52c7d8f9d93e11552f02e4c",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/events.jsonl",
+    "sha256": "85945a2bf7b9efae5720ab66724ed7f6919ccf9b7216c9084ecfc70a91059e86",
+    "bytes": 212325
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/manifest.json",
+    "sha256": "d9c59a02d34b37c230b42ff82438f9cb7f9af52541b6fb801b0ad3cc6b39d908",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/observations.json",
+    "sha256": "3791fa6e03d8760c3f49eb33c0a5a2037bbd4907b5489e05600269167946147b",
+    "bytes": 290430
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/oracle-results.json",
+    "sha256": "51c4446a6ab0b08675888ca82f7530579319509c223bf6ac1e7c6ccc1084770f",
+    "bytes": 5430
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/review.json",
+    "sha256": "399d8db29c8ed50606361f1b4768d9d5ac2163236382e617658ec4ea645e7c18",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/runner.log",
+    "sha256": "8949ecd41355c3d8cdf0a70d4b2f763b8636850bd1ddb1e10ed0abb0e7a67885",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0083-holdout-2-chain-27/runs/20261221T084150Z-c7b5915c/summary.json",
+    "sha256": "ddf5975aa77d0c731fd13d6bc7115c20d4f1fcf0ff979bc961c441246a3c16a3",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/artifact-hashes.json",
+    "sha256": "41db5ecc86758412bd3575dda335950b291dfb9e38133c34e3889229a9c629db",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/console.log",
+    "sha256": "1a15e3534347487ba5290bb51d170f27f9e0a55351973fb0e28bf23461b2f7d2",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/events.jsonl",
+    "sha256": "fadcf9a9c321e1fa69c53af422a26e14015282508596cb990da3e2df80c33e30",
+    "bytes": 276600
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/manifest.json",
+    "sha256": "d5da69716fb152ce4c04bbde4ae5d3584d2367a8ac0a1b14f8eeec4fda401f65",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/observations.json",
+    "sha256": "2230d53ed3eb207eca2b2c4a3ddde8db6fa46167c7193e54c8089c85f843782e",
+    "bytes": 402423
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/oracle-results.json",
+    "sha256": "99b3bc3136f99ed1942069d80f0697b519d9c9d327db2194ab108f6ea87570ae",
+    "bytes": 8508
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/review.json",
+    "sha256": "ce76894f850ab57965dc9171c4e4376492363729299d0bca6055e086badfe847",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/runner.log",
+    "sha256": "ffdbd69ed7ccb153cc585937d9434209aea802731c222f958b971cc1ba69f354",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0084-holdout-2-chain-28/runs/20261221T084248Z-e9870565/summary.json",
+    "sha256": "673e1eea7902b25c88d9bfb65098f323296952adc9e488fff057708d421c5bfb",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/artifact-hashes.json",
+    "sha256": "20c19e87f39786e7a31bd34b14dc8529f7b598b3ea4b2706b5d9d9268eacde72",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/console.log",
+    "sha256": "08ba1d8ec0dc2ea7b44545637eef7d876bbb181a574055aba887a304805703ac",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/events.jsonl",
+    "sha256": "8654ce6eb04d4cffc49fb06909d7182b2962c90f14366d8bd9811a94e005664f",
+    "bytes": 175855
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/manifest.json",
+    "sha256": "fff1e5aa9b069cc83e5a246ef5bbbaf97c83605db34ba9ed8dc574c835290de2",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/observations.json",
+    "sha256": "890e614fe6f3b764d3014a87d5aef9ccf2c50a73866bb5b58241b6108e5ad7aa",
+    "bytes": 272406
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/oracle-results.json",
+    "sha256": "81df627b0483eab8a1b0f1454b04f8a0a08d9046f705cbceba9c68fc71212267",
+    "bytes": 38171
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/review.json",
+    "sha256": "ab85c2828cf9dcad609e9d3694a6b6b86d60dfa07228bb5467060b607427192f",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/runner.log",
+    "sha256": "3b8fe177f7b7b9f6d5cb100f9a351dedf64de8eb4b9d126951f11e50bab8b31e",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0085-holdout-2-chain-29/runs/20261221T084335Z-09852cab/summary.json",
+    "sha256": "cef95a83f26311ae76fe3697e171fa6b8b59ba427a771db2d35bbc58c15010d7",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/artifact-hashes.json",
+    "sha256": "cb528bfa08a73e9d703943569cb8b776969aaa66baee42ad9f77297ddf0d7927",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/console.log",
+    "sha256": "c28adbbe2ef1cdf138c340d6f21af59958661441583599c0d0666ed96f1a0da5",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/events.jsonl",
+    "sha256": "042a3259d3a398db1091399bf0c8657ee1908952051b38dc83e06661380381ca",
+    "bytes": 191030
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/manifest.json",
+    "sha256": "efca8e1d834fb7c45c74a87ea7e6b769942845b4d70024c638a05a2b85722d68",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/observations.json",
+    "sha256": "1c504496dac6d62c52b1ce421d4f1a456ee947808d48b12b6bd8a8745b8c0077",
+    "bytes": 291731
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/oracle-results.json",
+    "sha256": "c7717402d440108e069b43938bc77e721e3ba821051525904b3ec93f3e63c596",
+    "bytes": 10615
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/review.json",
+    "sha256": "7287b104344ed84362fb2426d57f1c273bf0474f9a5f9b91bc4cec60696a0c72",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/runner.log",
+    "sha256": "50fe6d92a4aef0681868c4d4921c3ee099d9ab6c9e04729e4c5adc35fa2a8595",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0086-holdout-2-chain-30/runs/20261221T084413Z-a99c8527/summary.json",
+    "sha256": "ae837228161d8d365cfcff80ed9872302eb965ee2fbd304848d9be57cd5e2687",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/artifact-hashes.json",
+    "sha256": "ebbb63950781f38e96b1be619151749e9929e12b77fd3888318e6f84b06fd451",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/console.log",
+    "sha256": "be13744d58f891e08bae85440193c881b909964aa69bf6a5dd8e47c4ca815efc",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/events.jsonl",
+    "sha256": "b38fc50e2d6e15bea06a075002781338b0b0cf4ada01d7ad91d30d2f4ddb9cdf",
+    "bytes": 437818
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/manifest.json",
+    "sha256": "10db87d67060dd92ad7ef82b685f6640eaed32607563320f1f5192320e3e6524",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/observations.json",
+    "sha256": "da18a170d3ad218c5854e531cfa24750345c890b8628966e7a1d6b8cda4c3039",
+    "bytes": 616866
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/oracle-results.json",
+    "sha256": "36be1f0be21d1ce0cf2053ced01a41994082acd65aadf8ad8a421f0f37ad0c88",
+    "bytes": 8236
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/review.json",
+    "sha256": "4973f816bc75b91660069ecf3b928e1e962451fd04a07b6f367d30d909ccecb2",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/runner.log",
+    "sha256": "00b91c4285ed1bb04afc60686348bcd0e2d77570db9deb1582bec280c1a01ae4",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0087-holdout-2-chain-31/runs/20261221T084443Z-ab23b9d4/summary.json",
+    "sha256": "884d54387e4a925159b5d2d3d33176a4d6a59977adebbc91e1645ffb9d149dbd",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/artifact-hashes.json",
+    "sha256": "815a82d907f57f4bce297026dc47c3506f0935106dac7dea981a591c98352c6f",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/console.log",
+    "sha256": "0ffdb79a9f417a0f4f3b90e23d809cb2761202d45774d140c7200a855e572cd4",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/events.jsonl",
+    "sha256": "503042343dc1487be50711d5422bed8eb7693beac3b163ba60d33c4a49936ef7",
+    "bytes": 290869
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/manifest.json",
+    "sha256": "f8434308a683b57a27ca7910fa6f80350f4d253fc7b932caec0b4452fc83c401",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/observations.json",
+    "sha256": "d527461d15ac75444d7e699727bcceb4d53f9af867b356ef559ef0ef28b40db0",
+    "bytes": 398391
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/oracle-results.json",
+    "sha256": "6f404ac7c8e24732ec49c504b523a1df37f521e34dc616049fa3a55a43829be9",
+    "bytes": 8368
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/review.json",
+    "sha256": "83115a522bb0123224af0d4ed5dba788e80063143b8652c70fc468408d0c80c4",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/runner.log",
+    "sha256": "5b92ee0b72930990f51d022e32517434d3ff2b77c7a54974841632120b6241f8",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0088-holdout-2-chain-32/runs/20261221T084538Z-88e8f06c/summary.json",
+    "sha256": "2b4defbd72a01cbdfc3e30c81b6c12995e4b76ad228fcb311a47aeaf96476ff9",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/artifact-hashes.json",
+    "sha256": "bb12dcad4ae92e7f47536098648c6e784108c49322727c399dc0f4df8cd63dac",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/console.log",
+    "sha256": "02a2a72515eedd5e46e2013f9b329c754d225aa029711d15de05ab0e2e5ecebe",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/events.jsonl",
+    "sha256": "4fbf652a207ef85f5ebc7be05fc39c4306909f305ad8433d0e3d7409378e8181",
+    "bytes": 112650
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/manifest.json",
+    "sha256": "0895dfa3c22e9928526917ed338d5c950c31c2a36e49ecfa862263014962fc5d",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/observations.json",
+    "sha256": "b0dafcaf95a4943ec0dfdb3cc1f3d6bc5d4e3855f7199a33222215cc4ac84b01",
+    "bytes": 154817
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/oracle-results.json",
+    "sha256": "76a4199bcbf0975325047acdba0bc18bcc284f14d561c7c385ce9741aeee433f",
+    "bytes": 2824
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/review.json",
+    "sha256": "a6693c6296595c7614a10c90b653bbe988687e12b81b303c88b4b7cc0f31bc65",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/runner.log",
+    "sha256": "eafdf0752a31d1498643844a21ebe9225ef2627af578b222a10f9188f82fdbaf",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0089-holdout-3-chain-01/runs/20261221T084621Z-2654943e/summary.json",
+    "sha256": "00bce15544f6f86ebc45cdfc992d2333cb7c298a2b0093e006080a1d44685f84",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/artifact-hashes.json",
+    "sha256": "d4d92e4da14c5e50c93773c1c9fbf020be03a8a6265125b5d377c2d142cc67d5",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/console.log",
+    "sha256": "77c376fbc3fc1f00d2db495d64d029435e7040c88c7bf16b11fab004114873ad",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/events.jsonl",
+    "sha256": "dd8f2e6cb04b1a7e487beabb7769928f53d93c0c137439cde4631f5d5f1ab6c1",
+    "bytes": 133050
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/manifest.json",
+    "sha256": "511c5a80d2236e13e0e75322998b70bd10c6ab38a5099557ada8b1aa2b4c7681",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/observations.json",
+    "sha256": "f36fea8a0ad3e44adc148cdb1178ce5f93ebcd0ab87e5fc9b6f2ca0c1a9cac27",
+    "bytes": 193365
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/oracle-results.json",
+    "sha256": "7056587911b24be76d8bed6068212416984df9c23eea2562639bb6974f9b874c",
+    "bytes": 3281
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/review.json",
+    "sha256": "c4ef3d79c624f768af9e86f7bb06886edd80c286bfb81c297a9ae9a68d11546c",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/runner.log",
+    "sha256": "2e8c122e6ada159ec153ffa5bf94559a9a50d856288d02acd3bdccf09d20b81f",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0090-holdout-3-chain-02/runs/20261221T084656Z-9e7d2849/summary.json",
+    "sha256": "7d6a8ed64cfac6adc33ed72f43582374a21f03a2130652d98e2dd0781f7fdc83",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/artifact-hashes.json",
+    "sha256": "8cb21aeaf112bfa3a16208a08fb6bdd069de80144d2682cd2fc6bdf5d016b5cd",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/console.log",
+    "sha256": "1b6a1c08e1ad8e662b9137e519adb4395f17ce859799da4e0d3087d3d9f9b5b9",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/events.jsonl",
+    "sha256": "375babfb30f78dda57a9278419874b94adce4b3b31c4acdf0f96cef9424563b8",
+    "bytes": 130662
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/manifest.json",
+    "sha256": "cf18014f1a3ea7e9e5d0e21216ff6a26fc010ac50b7aa3b05cb3fe33420dd64c",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/observations.json",
+    "sha256": "0d5aa9abae80b31339f1d5ea2f6100087a54c3a0fb84731a12dc9ffc322923fc",
+    "bytes": 185428
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/oracle-results.json",
+    "sha256": "34fcd6e089643854f40f08cc7a28434b8e100c49170d31bb1caa0f39d4aa4dd6",
+    "bytes": 4116
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/review.json",
+    "sha256": "6c0392c3b6de91af16cf139321800e492be31753279abbf152382fe34d702972",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/runner.log",
+    "sha256": "0ce8cd09dc7bf1dcfcd18ddabad698c488192eef8591daad06c5db6cbc02c049",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0091-holdout-3-chain-03/runs/20261221T084722Z-a2cd8d1b/summary.json",
+    "sha256": "d73844bb230a2afdb8a8714944e301aedf3e330c11480cdfcf8f1a97f57b4e0b",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/artifact-hashes.json",
+    "sha256": "ebafabc1279673353e67cdfe9144680809d91ab3c41cdbca4bfeda74889fffbf",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/console.log",
+    "sha256": "40c9318faf139a6b9b434111c9ad942675202c8cd4b1e6003b4083b0a75f07df",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/events.jsonl",
+    "sha256": "a1368700ff9e8c7eca630fbca7dee78357c270bbcc1c1d6e62c39f1ad224f7cd",
+    "bytes": 182288
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/manifest.json",
+    "sha256": "d83d97f84db76b12e49adf1ce27224cd9dbb14a08f528718f09941987a2d419c",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/observations.json",
+    "sha256": "41a11bd3f832a6810c7b3cbf7b4d415f063a694c845e1b9257dc817b7e502ea7",
+    "bytes": 272225
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/oracle-results.json",
+    "sha256": "ab2f1baf6ccd2159994a08b7fc67929db89b22d63efd9a525ef7f625d20069c9",
+    "bytes": 7864
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/review.json",
+    "sha256": "b35103edbb8d1818c6fbf1f1c6f10b26a09640fadb6f9b5b09149d637c64e5db",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/runner.log",
+    "sha256": "b20a5dae1911d260ca5f4cf582c7e359e4dd627419e13fb6dd3d91820f9fed31",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0092-holdout-3-chain-04/runs/20261221T084748Z-146529a3/summary.json",
+    "sha256": "1fc02ee6da2c224667bbf85e86a5cef48085bdd0b27900aba25545b85538d529",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/artifact-hashes.json",
+    "sha256": "3ea6b35b3b0e6cfa39d16709d78e40714b79ce302ce1f7b36d749893ce39fe9e",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/console.log",
+    "sha256": "45022981d2de8dab8444ea17791a02661f56253b0cffed1d7f55b52a0b73cb44",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/events.jsonl",
+    "sha256": "2540a104bbcaf5db9f6cd2c4bc0ba1ad1305c9aecb2d5d5af8454bda729bccb8",
+    "bytes": 327454
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/manifest.json",
+    "sha256": "4ce4fc4ab926947323a72c54c74f67d5982810a24a61861a550b509d4ac3fcef",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/observations.json",
+    "sha256": "7d0ab57668fc3eed72ef2fc23941efa5e0fff6d34c8f91bc566fe528d95b74e4",
+    "bytes": 548601
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/oracle-results.json",
+    "sha256": "7f8760a5cf6be129c29a9fcd631eeafa7808ee982df5ed83ba0d85346a8ef47e",
+    "bytes": 30906
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/review.json",
+    "sha256": "4076904b2734141a58cd3f2a8ee81555a840239f7617f85a98f2c0e0d0b547a2",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/runner.log",
+    "sha256": "5f85fb2782aaf91e9e676c1071b54130f1ea8ae01cc18a5bb4eea025ab327b9c",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0093-holdout-3-chain-05/runs/20261221T084816Z-3152284e/summary.json",
+    "sha256": "729ffa4958b185bb0791e8e73242666635797c0ddfad7c8203299329c82efb01",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/artifact-hashes.json",
+    "sha256": "dbb326a3beeb8fa575e17b53c51d52deb1db966d734278972d67e383befabc68",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/console.log",
+    "sha256": "2e76d40cef246a7f5dacb5d0b00c27c78578e895886cef646d0bb4bae2b0c70d",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/events.jsonl",
+    "sha256": "69ac01c2d0f109e6536b7d8be8ec4ac503f862b4b876f8a528f34fe8ef0934a4",
+    "bytes": 213048
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/manifest.json",
+    "sha256": "4390f918aeba34a96aca3555a260318bdf1e7fccd5b53e98edad818ca62b2b9c",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/observations.json",
+    "sha256": "c1c822e237daf1412e46cc51fcc808c8e7584720eaf3b199867156bb8c5634df",
+    "bytes": 301088
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/oracle-results.json",
+    "sha256": "55bb3648cbaa27c1c6e0ae2a66f9abb464a0ba1815366e3b3c87f5a124b7f206",
+    "bytes": 5799
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/review.json",
+    "sha256": "de5fc8769287e0899d03d166c19dc56cd339c03157e0254ca0a3973c80523b59",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/runner.log",
+    "sha256": "860dd8b2a8855bd6a342dcf9d962edb0d5112c676891c006e3bb9fccb4b4a436",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0094-holdout-3-chain-06/runs/20261221T084843Z-234890cc/summary.json",
+    "sha256": "8802138b8a686f95402a65a5a9f61efa5b4f3667b41ca6aa2f11b0682a253122",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/artifact-hashes.json",
+    "sha256": "8325e1b47cc6d835da2a6bf053180a2ec25b7e3f64fa1a7ddf99ea4ecc2f2ea6",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/console.log",
+    "sha256": "f4839079b4d429402478f2ca7c40b3eacd4e36e797b56f89d5ea31cc4ede774a",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/events.jsonl",
+    "sha256": "50b565e7474796b7e75fe2fc7aa6059eabc77e0f27e08b0a4bfd86f7230bb7f9",
+    "bytes": 216106
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/manifest.json",
+    "sha256": "007b6045117edd20454e733a47c4879cce40af157268e19efbb891c4ed29086e",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/observations.json",
+    "sha256": "085e179e829df7f811b3c89cfccec7ce5e1085048a61d20f2d68a9f830aacd01",
+    "bytes": 308379
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/oracle-results.json",
+    "sha256": "aab21dfc4f4569a6475e31b2246315791e43f6a66d0cd4f9f10295d3f7d0c12b",
+    "bytes": 4531
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/review.json",
+    "sha256": "6b319a2b4199e445104ed47e928374df47076fecde63f957cc18764d92390572",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/runner.log",
+    "sha256": "ce1dbe502ce67ff1afa52debc7cdcbde2c0cf80cc882d716175eb4e2ce935840",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0095-holdout-3-chain-07/runs/20261221T084910Z-bbf5988e/summary.json",
+    "sha256": "08112163ec7ae2774c5ea4d6384df938c48c8192539223bd4fdea939818a295f",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/artifact-hashes.json",
+    "sha256": "a397154fe34b156d7a6a163c46e10ab61e9afa3e225b4494360ffbbf51c39f64",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/console.log",
+    "sha256": "38eb35a4be08d465915bf3a954f5c3a0ae742d53b9de2e5fdc936d7ab9dbae12",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/events.jsonl",
+    "sha256": "42bc9092ee25d5b491d164706fa769001b91160cd25fb8d8bae5779212e5a6b3",
+    "bytes": 253767
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/manifest.json",
+    "sha256": "7ab0cf86379bb072ee421f9c3044785b61da8cac57c22a116b67b8cc5056a59f",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/observations.json",
+    "sha256": "9ab4da09d435c81a8b77ec7bfe6f98e25c7c24f309ad6f194c7c4c8654e667c0",
+    "bytes": 368276
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/oracle-results.json",
+    "sha256": "456cb5af1a1fc5edcf96109bbab948424bdfda18bded6d55a17b3e83d8738aaf",
+    "bytes": 5443
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/review.json",
+    "sha256": "71f22a9ee65bf9e2d1854419b5a830f176a5253e488b53fe17c6f5651d21fc15",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/runner.log",
+    "sha256": "4d8b895f71f3a362196aa91c8c97866f45fe064705340eed0bc71a1110e847bd",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0096-holdout-3-chain-08/runs/20261221T084940Z-6168f9df/summary.json",
+    "sha256": "4ca3b1087903914222e303b40fc533b3e48a7c7d8bf4a7faef1519cc53596d45",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/artifact-hashes.json",
+    "sha256": "ea57d34ce0c5f4bb72d662304e72177977a25c985208a5877e9e8479c3823ad5",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/console.log",
+    "sha256": "e438a4454d880550828ebcd3ba8059e37352bde07fca3ead1e01aa63eb014fb3",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/events.jsonl",
+    "sha256": "cfb0967481cdb58509b8572324ecc437f6c276b4792bebbc5ee037d0007c7349",
+    "bytes": 125696
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/manifest.json",
+    "sha256": "9f770ee9232ac34f54a7ff1dcaf1955cda5c03fc59f14e8c7380e2245caf7557",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/observations.json",
+    "sha256": "17029ac59bd6d0b5b4ff7403a3b6b68b33d00ef142a13dbc6ef93b020413b15b",
+    "bytes": 184977
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/oracle-results.json",
+    "sha256": "cc231b09c75e4beb18843810204cffbc1b92cd2ded25f91aedd0394cc473b2ea",
+    "bytes": 3231
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/review.json",
+    "sha256": "4d33ad738df0a4218a07580aba3fa31039b178670cd764f0cc25f01af6b0e2e0",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/runner.log",
+    "sha256": "64c0a9b4fe01e8c89ce8e6d020d62db5dcddd1db41bc7aa416b7efa2fe1f87cf",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0097-holdout-3-chain-09/runs/20261221T085029Z-db715831/summary.json",
+    "sha256": "66e4a44eb761652f6b70474a084edbb38d1db08c360822ae257eac6e90bd83d9",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/artifact-hashes.json",
+    "sha256": "2f72d5376a0fc3fe142618310a05d572e4d46db7f45629ff3ff46b80fc98cca4",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/console.log",
+    "sha256": "765a277b49be5f538b88973f07ee4e68bf5a52a440715b9a389fdf3da4438a57",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/events.jsonl",
+    "sha256": "c01b92f0a46e36b14ee6b4eae1d770f1baa05175185c3ef95dea865196d1d026",
+    "bytes": 175670
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/manifest.json",
+    "sha256": "a9ce5180b7e855f5a5f1a9088bc35f956215ac21992e1aaf8abe6d885c9c6eac",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/observations.json",
+    "sha256": "403b65d33358a67569ebcb6dbd14203d9c17ee0b61da3df0b4aad066acfc4cb2",
+    "bytes": 269674
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/oracle-results.json",
+    "sha256": "cc2768de4adf308413583def7c3bac0d91b01a8eda0a6c546ce6bae4908a85ba",
+    "bytes": 7145
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/review.json",
+    "sha256": "0180fdbd7fd46c52698ce0c800a98a58c5b1695db6c48690dce6a50ce666c3ca",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/runner.log",
+    "sha256": "0f291fdf6c20e406094d0b2d6b21b1c11c241962e0be04729393d22d072960f6",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0098-holdout-3-chain-10/runs/20261221T085102Z-7f6355fa/summary.json",
+    "sha256": "ff7d42e0da26fe0fa8b29b8458abada249e93501352787e3b8f7eb6f14ea93c8",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/artifact-hashes.json",
+    "sha256": "2aff9420710f0dee86902f028df835146120f51df789922d93811eb343997db0",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/console.log",
+    "sha256": "964c5b54a20892b6966744040770fa7c7d6d83d6a80cc0fe8f162fed906ba545",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/events.jsonl",
+    "sha256": "7e8c63941740eae09b5bf88bd4c79786d70bd94f1678c1b845a96aa62d8fcb97",
+    "bytes": 179580
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/manifest.json",
+    "sha256": "13b1dd3be2d1f033faa23f4e3c2306782a539fd5992319415e757241186026f8",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/observations.json",
+    "sha256": "09da4fe91ad866f724a203906fed824c9e45b24ea2097692a3fe030c72b38412",
+    "bytes": 269583
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/oracle-results.json",
+    "sha256": "7535b2baa9f4ddd6b4bf57132fc793a5f394c138d36d164920a1f7c082548fcc",
+    "bytes": 7247
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/review.json",
+    "sha256": "175a30910aab6acdf4946f64a487a817234496bb9b7e8abb2715afe52e5745fa",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/runner.log",
+    "sha256": "f82002ba4ec817e2190bb68072b26d697fed839a9038986d27c85f5ffcc5e69c",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0099-holdout-3-chain-11/runs/20261221T085141Z-92f980af/summary.json",
+    "sha256": "82f437144bd613e333cac25f77479f3b7a0cefec2eb69d633070f29629d397f6",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/artifact-hashes.json",
+    "sha256": "de591d0934a785e0fe3128cdbb7d28d7ae81414334412766486597e07ed36f62",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/console.log",
+    "sha256": "71ebce7b6d79d49aa9271c3d721a230c14e6ab0675352a624f88d32692985dd3",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/events.jsonl",
+    "sha256": "e5cd89b1f539e1ec3c59afa2b4285404973253139d3f0d84447e1d67af521792",
+    "bytes": 138339
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/manifest.json",
+    "sha256": "b3fe7b9810094f40532a4a76251a80851181082c4fe7e9605ecb10701298c777",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/observations.json",
+    "sha256": "e69a843e3bee0a12bdbd6e7a6cec9417fd26d073a05da1f8d8b9594834f5d5c8",
+    "bytes": 207584
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/oracle-results.json",
+    "sha256": "780d9d49a6edb9cb1b2171b595053e85076225069f68c4747288818223e7984a",
+    "bytes": 4256
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/review.json",
+    "sha256": "687cfd9a98d59f3a5b9191473973275bda750b5417661747a29d2c85098e8c30",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/runner.log",
+    "sha256": "ae13d7c2119d18e9fb61a79df4b640130914bf700cd521572a753ea460dd27a1",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0100-holdout-3-chain-12/runs/20261221T085220Z-3c07241d/summary.json",
+    "sha256": "78c2c375eb1ff99e36181c2f5afc71104e04bbdc2123007768dbbd4f9adb422b",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/artifact-hashes.json",
+    "sha256": "c273bea09d2255c80a0d21f9814fa9b14b7d815e2366ed49937417f64f1f501b",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/console.log",
+    "sha256": "0f89b28bc80a55149ad953a98851d844f07d6273e5f676d2b8d1bd875d08bb62",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/events.jsonl",
+    "sha256": "a840db725407e9dddcbd175fe7bd0908000d212f51222648b1649b20e309ac8c",
+    "bytes": 6241
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/manifest.json",
+    "sha256": "95e3d60ed33c8a7ba39b28e6464b15b166650917129ba3a2104463f960eb2157",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/observations.json",
+    "sha256": "ef59eae2f47d87af5bf989de57022a5efd9a3cfd375cd5ea227c481d68032e01",
+    "bytes": 9129
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/oracle-results.json",
+    "sha256": "8f4d8215ac62197c3bcf8350784bf85833c77807a75624d1e907b9df7b47fd84",
+    "bytes": 7683
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/review.json",
+    "sha256": "c2432e7e090f7284ccbe89f3487c5019b80ee180c1d000c3687ad932bd9facfb",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/runner.log",
+    "sha256": "b025d687492a3230fd48910b938bf532cd5f2e6325dd873d9a3a696f7f17feaf",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0101-holdout-3-chain-13/runs/20261221T085245Z-11259646/summary.json",
+    "sha256": "42ec3898f43640bac8ec44faf9ec3f3caead0a53fbcaef93f9708e0c5fe47cbe",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/artifact-hashes.json",
+    "sha256": "dc4a4bfb637e4e9f9ec868cd49c6c33a72e917e4151e06cf3b4236802cfd6c7a",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/console.log",
+    "sha256": "7be8e22ff456f26b6482264cb666857f664a6fab6aafec5f3d6993b29248a73f",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/events.jsonl",
+    "sha256": "eb2b8b527b193864af010ee01043620d53ea5ca7e286fbbfa42209bae138773f",
+    "bytes": 131032
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/manifest.json",
+    "sha256": "a7efb997f867369544d5230b15f99e8d63d7de056b3a56973652a43f9abc6d38",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/observations.json",
+    "sha256": "e5d5ea741ae7851a314d98cf9e555d53496c248a01a5afd221f7e3893e25a7f0",
+    "bytes": 190400
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/oracle-results.json",
+    "sha256": "0f56f57927e10503ab9589930ed3eda74986b2a1e4de38c5562f491c7a662d41",
+    "bytes": 3295
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/review.json",
+    "sha256": "f2a4f4c2d2a807adf563ebbb3c9d88f5ff73cec009d347d21f1cf154dd9e80ae",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/runner.log",
+    "sha256": "63c20897c5cd600cb7646081afb6746bc3e56785d434364d5e1db1c0c3a17c4c",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0102-holdout-3-chain-14/runs/20261221T085301Z-b06170f1/summary.json",
+    "sha256": "bfdc36e0d5d16b49e97ef8b538bcdc1c5243eb8ce16c1a9bf45f46561764ee1c",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/artifact-hashes.json",
+    "sha256": "e3d5b98464bb89f83794d64ac2ba8e25119428bd6fafb6b5450f88a271240e4f",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/console.log",
+    "sha256": "106664f538b1278a8f671e23b05b7ad25cdfe8788c0c7fcf9d5c1cf6044c76df",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/events.jsonl",
+    "sha256": "353d8a817c3ca3f88fa0b9d2f6cb774937d88dd1d7bb608d0cdeba38918e6ded",
+    "bytes": 182293
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/manifest.json",
+    "sha256": "9b3c8e9deb5e2c1ec7e6ccc6cae6ecbe1a74f6cfc16d427efd73ca67afe8f9e8",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/observations.json",
+    "sha256": "9a7cc00fd6ebe0931ddda54cc9059ef34dbbf9ab2017bf753817eabec630f2d4",
+    "bytes": 276743
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/oracle-results.json",
+    "sha256": "0543cb541b867a417d6a49bb24a0a094f49f466cf089d2580df66e5153acc906",
+    "bytes": 7771
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/review.json",
+    "sha256": "fd0d9758bbec15a4b64ff9c7983711214a9476f030af566fac57d4e12216f2de",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/runner.log",
+    "sha256": "e4579abc81cccf70facbc471d7e674c40718623146a721e0a62a0d2607e7ac17",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0103-holdout-3-chain-15/runs/20261221T085326Z-d87afa25/summary.json",
+    "sha256": "7d1b96b7acd54a6531452f411768e32877f73c0d378456c1f046f4d76952dbec",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/artifact-hashes.json",
+    "sha256": "011d53c28b1b318a79ea545b35f1774eb0b4ccc8621a7e9d477badfe4ead80a0",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/console.log",
+    "sha256": "4eaa1be8af0125552a42d174d8e7b5e031b35bd839d086f6b62c35732dadc434",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/events.jsonl",
+    "sha256": "c0de9de684446a022273672b15671911cbd287cc0b0337fe62196a3e86c1b97b",
+    "bytes": 141417
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/manifest.json",
+    "sha256": "fdf23101190fdae102131cf411c1f8fbdcbd98ecc9909442f6b655ea48cb6d25",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/observations.json",
+    "sha256": "73fc07fc5b945a9bb3035939194d539dcc4d3b5c940b914b7787805c2a48f9e1",
+    "bytes": 207958
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/oracle-results.json",
+    "sha256": "4dddda9c158c9b5ce640ce1e5aa203a2a2488d13b758b9beee0c96b54c5f78bf",
+    "bytes": 4426
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/review.json",
+    "sha256": "db119331d3838f67a93a0a0b4269cad0a4332a4608a71cb6dcd6f4c91c2cbc29",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/runner.log",
+    "sha256": "49d46c3790d6c39a861ed11573df720e7e276eb92171a9a9368650f732fd2dce",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0104-holdout-3-chain-16/runs/20261221T085353Z-47cb7e5b/summary.json",
+    "sha256": "8b41db8fd7081839318e0c3709f515757bef975aea9c81149444d1d03dce7bdd",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/artifact-hashes.json",
+    "sha256": "c3e2c5828ab5219c99b2a8799557005322f472f15cb51971ff184769a74bfb70",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/console.log",
+    "sha256": "29d73a28432ffa818b99bf82092664cea1ed84a66af0f8fec33981d7f84a2420",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/events.jsonl",
+    "sha256": "c4ca3d20e41fe670b383fa3dd648c0231db08324a8a9eb9c5ff245c3ae54089d",
+    "bytes": 352413
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/manifest.json",
+    "sha256": "0ba4db2b19ab875e33a46b667d6b995930c6656b34ee75dd663ab4f155e18337",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/observations.json",
+    "sha256": "a7747ad9286015bce5241cb8c605d70a9378db44645570301a835d5faa02ce68",
+    "bytes": 531618
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/oracle-results.json",
+    "sha256": "1062f0fd610d9681f30b3999399ce56e983bf78ba77c130f03049c6362a7f630",
+    "bytes": 7881
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/review.json",
+    "sha256": "a3a35d646c19812c33791d8ad97dbe0c68bb30d4a7043ffc70ddfdc99e28ccac",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/runner.log",
+    "sha256": "026db84fc03795d57d4e8aec3bb49df81dd4d41b0132281c26791b0d290d34fd",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0105-holdout-3-chain-17/runs/20261221T085424Z-71eaf474/summary.json",
+    "sha256": "2fd720429b366b03db8e5f9e457a0c954afc2166537560a3e83ca57174d72c7e",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/artifact-hashes.json",
+    "sha256": "27e1d15ca5569f49ecb69c1ab61590f132d8c481f532492f6c99ed5553c060bb",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/console.log",
+    "sha256": "c9038490939eeabc3c18e89cd412df7db20ac238cfe18575c75943060cf5f025",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/events.jsonl",
+    "sha256": "612b9bbff8abb63a68d13403ee7ccaff281c3f9595b5dd84f3a1ef011a9d9c6e",
+    "bytes": 191454
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/manifest.json",
+    "sha256": "1918682ecabb489f23e63cae53691f0ec5194053f5e9396698b7c43b891e9301",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/observations.json",
+    "sha256": "4da50cb4b894ffa11b2480406022b426daeaaac7da0883194bbd1f56770a1789",
+    "bytes": 273017
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/oracle-results.json",
+    "sha256": "4eb7638fbb05a60cb519357ac18b5aa4d0659ff5f51d2f682ee204d38bca6bc6",
+    "bytes": 4235
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/review.json",
+    "sha256": "57f01195aa822cd77c753c46999455f4c48eb0b795dad24c245cd75adde69e32",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/runner.log",
+    "sha256": "673b8ccbe54a0aeb550a1dbdea0a1d8ecebd42e02bf9c11f3c2c6af85c6efdd7",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0106-holdout-3-chain-18/runs/20261221T085457Z-13d0024a/summary.json",
+    "sha256": "2a08394e2392626c2fb682af79ef9003e635adb497e7ee6684d8a1529711e71b",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/artifact-hashes.json",
+    "sha256": "9c262ac7d650a7bbbfe0520041d0044ac24b9cdafafc74a73ef021733e7fa8e9",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/console.log",
+    "sha256": "9a4b50d924576dd2fdfa6a91f1e41c13d0f0ed095811e214c9cd77c92a07a4f6",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/events.jsonl",
+    "sha256": "3343c24e213190f39d8ab552ffb101b443b22fc017e6e354d4a92555f87ba6fd",
+    "bytes": 171364
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/manifest.json",
+    "sha256": "0259a1f5ace864ec01aa6bf7ff6c7df4b0af437ff960b4a8fdd5149ce8f9a891",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/observations.json",
+    "sha256": "d902ff8ff118bee1bfb99fcddd6795e6d024f4f3a8528b2574942f6640b7b757",
+    "bytes": 235657
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/oracle-results.json",
+    "sha256": "be5ea5bde6f447f9dafd335ba96066ed449bf0efcc21a36c2664cdc57b129fab",
+    "bytes": 4024
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/review.json",
+    "sha256": "b075b28e2cb4be0b961772651016d141ea8127cc21400db42000d96005fa5047",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/runner.log",
+    "sha256": "a0618200dced1b8df6092e989e98c2a12f387c951c018df765474ebb3690612f",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0107-holdout-3-chain-19/runs/20261221T085526Z-c5f4b42d/summary.json",
+    "sha256": "350582cc93c63ca7e35a4f3d5016808dfd04810526e4c7ad820305b548065b57",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/artifact-hashes.json",
+    "sha256": "501c2d9a2cb0da832b10f14c7b3c9a23b57e59aa17d65f52aab1f6a5ad835915",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/console.log",
+    "sha256": "fb2dd0a27e1506948338f59e57a321e95d683f06c0e887e1f79e23e32dc16d74",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/events.jsonl",
+    "sha256": "40b07b148f91e3efb37d72cf690306b9760963550552b65275c52876fa3e73bb",
+    "bytes": 132410
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/manifest.json",
+    "sha256": "0eaea0a6723aaf18e2e0f753ba42d963d91b5dcf8b9a35868a9203935b69d0bc",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/observations.json",
+    "sha256": "339870a0c5a251960f533a90162e78f1e80a37ca59c1da9ffae6607487a1658d",
+    "bytes": 195344
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/oracle-results.json",
+    "sha256": "aa2874adc23b92100a68282a88ce4a6897810450b246f9a088b553ecfc8a8611",
+    "bytes": 3557
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/review.json",
+    "sha256": "9e9fff69f26a09b4537129fd257268ba54bd9185a1806a4a1270f910dd9ba113",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/runner.log",
+    "sha256": "2f28ed0a16884c9e1b4ed3878288300b596fe1bd9c2561d01578ef7e4039da6b",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0108-holdout-3-chain-20/runs/20261221T085558Z-9242a7be/summary.json",
+    "sha256": "f41cd4af6c6d6d2f88ed7d41823fcc2710e1ecd36a9a586209821a74e8239347",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/artifact-hashes.json",
+    "sha256": "1af8471ef20285251048c0fd4573b10f839e863552fa637a7dcb379034e4ce3d",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/console.log",
+    "sha256": "6fe5d118f8243f47e8dd5d72f1fed84f9e3317543a019f736aa6e2ca2b92a908",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/events.jsonl",
+    "sha256": "7bf1a354847085252a77e3a99c66bf15cc4f50af84362d53e051ca20b2bd7843",
+    "bytes": 4651
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/manifest.json",
+    "sha256": "69ea225ced2c3eefc49a82e7c8fadeda0f1a7da5274013cd947dc6be449c8272",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/observations.json",
+    "sha256": "bd39c78ae68d75097cd97518a54c3cd6a70b1cfe009aff71813e8ffe335cdb25",
+    "bytes": 6871
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/oracle-results.json",
+    "sha256": "ef45854891578501b5fad82f37fa6d4d14de141b44d7c9d8d35997b1bbbbf58b",
+    "bytes": 4197
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/review.json",
+    "sha256": "da7e2a48f966a8e4bf608b5eb6a90ce4fddc3a9ee344d10773cf16b88e91087f",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/runner.log",
+    "sha256": "f8a54340f4be533659a859d5c94ef7eb4e47508e0fcf879d58f266919cfe3f74",
+    "bytes": 1375
+  },
+  {
+    "path": "attempts/0109-holdout-3-chain-21/runs/20261221T085623Z-ead11af4/summary.json",
+    "sha256": "e19e47a5444e2d204b1e96b50f35b7fb32b0f8272e0788275082343f1d4f74d5",
+    "bytes": 1550
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/artifact-hashes.json",
+    "sha256": "acad27200003452b430f30ffdf5a99e1e428b23bdf72dd4609452c0b9a9375cd",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/console.log",
+    "sha256": "be573a093ac620836bc27c7fc030272af6e0e8c54597a271122e3c0cea615a1a",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/events.jsonl",
+    "sha256": "1a21734c1c680279e970b533f474142d009ef311d0e044e6bed2b3e50f60f361",
+    "bytes": 140923
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/manifest.json",
+    "sha256": "d28db07d84d486d7de3bf33d5f1fdd2f29e697ca8523067bd4b77feb5beaf5da",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/observations.json",
+    "sha256": "a705278735dfd96f5c0b11e240236dbb66f15d2849ce7c06b964911325efef94",
+    "bytes": 193066
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/oracle-results.json",
+    "sha256": "1e5a6f13fa0b6fadef76fc1dad80bd501081bf9468cf7ff103accbaf389eb4bf",
+    "bytes": 4197
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/review.json",
+    "sha256": "da7e2a48f966a8e4bf608b5eb6a90ce4fddc3a9ee344d10773cf16b88e91087f",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/runner.log",
+    "sha256": "5e58efa8713174b1841616ee53765b66e23878b7969dce94fdf4ad6952af3002",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0110-holdout-3-chain-21/runs/20261221T085757Z-a32ce0eb/summary.json",
+    "sha256": "b667846f4a4ff80e216f808ca5408b496e297c897ab36d2ff16c22059ebbf0ce",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/artifact-hashes.json",
+    "sha256": "8ac72399ff6be421d8f2e87c9849151a5685fcaa0f74423f1cdff8c72e5bd40f",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/console.log",
+    "sha256": "169c4be83de82b85a019b1d2c774194033fd44c93c50403c795a508a6d65a9e8",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/events.jsonl",
+    "sha256": "8d10c525798dc2ab29bfa6b3a5e73cf85f79661a970a89a86892caf2f4f0c70f",
+    "bytes": 242307
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/manifest.json",
+    "sha256": "7d58d060a58bd169526d2459052279a06f7daa546a098bf08c9f4d5955f5a925",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/observations.json",
+    "sha256": "21e2ac2521a63e0d86e4c4d79600dcf62d8178222407033ffc2f6c22d86c1ef2",
+    "bytes": 369471
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/oracle-results.json",
+    "sha256": "06c6deef3e8c6cb518ad7895d7507864c3ef7a2d815b25c2e58501e5915f179f",
+    "bytes": 9016
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/review.json",
+    "sha256": "ae6350896fb323c70fbe31c081480ba07a0a74864c3449f1e0f04128f07f255e",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/runner.log",
+    "sha256": "da557e181a40dad70abfd8906b3309398c591cb7b7c95ad6a8cf9d13b0058ffb",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0111-holdout-3-chain-22/runs/20261221T085823Z-649d2a59/summary.json",
+    "sha256": "56aac514a2c8017975be2ee8c1fda72bcf7a52f994e703049d17f91b8b9080b6",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/artifact-hashes.json",
+    "sha256": "207b0520c87cb9143d3111b8a441da37945a935a989c78d20062bfb2ca1d9ae5",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/console.log",
+    "sha256": "d61a384d476519d15c836b7bbf5cdaef4cb849cdec5ec709994c0b8be79e65c6",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/events.jsonl",
+    "sha256": "f26de07737bcd264d4c3d9e742ae3d846b2412c6925bbf0ee4ac7bda7e233d0b",
+    "bytes": 126965
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/manifest.json",
+    "sha256": "d25d23dc1461b094f2a85ccf13001215a262926a30ee468e206e8e88af8621ca",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/observations.json",
+    "sha256": "3bea11fad00866af7609d52607fd837423b92c56ec09eaccddd46e02fd776488",
+    "bytes": 186953
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/oracle-results.json",
+    "sha256": "837e7d9fb0a68f530a4abd2afbd27ca50fafb5393fed2993c0b02a11dc771206",
+    "bytes": 4287
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/review.json",
+    "sha256": "af929e4fc6e825db1cd3a0de2f4c9596159d1d5f8c2157141e1022459644d9fe",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/runner.log",
+    "sha256": "355d7e3a0274234c3b210fbcc488ef0e5611a7c9f830214475452ac18085c237",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0112-holdout-3-chain-23/runs/20261221T085855Z-1560e24c/summary.json",
+    "sha256": "da1f2d42dda3af98acbc40dd79f026004e62e0601111afe5a3e77204e01862ae",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/artifact-hashes.json",
+    "sha256": "a228fd2743237744dd7db600686c046bae4c80e74ebe5e9fbf02c54015eab690",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/console.log",
+    "sha256": "2ebd8e3a06964c60f21e6aaca450cac16278a65f99187887f32494f0f041d82a",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/events.jsonl",
+    "sha256": "f2b264e11c51b3259a80f64cab615e9f974aa8538740e47e46e7ff83a9d5c66a",
+    "bytes": 129278
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/manifest.json",
+    "sha256": "6faba2688aa3e540af767f898ae2afa801f9a2bf98caa620a54cefce64f40bd7",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/observations.json",
+    "sha256": "a8fe36d7ad1adc308b555d8b1930f18d432538e1aee22f26ba51fc02736e89b6",
+    "bytes": 183061
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/oracle-results.json",
+    "sha256": "1e39ada27038d4768f020621d3533d68a8d6c88d7d92e03cd854509fae9e50bf",
+    "bytes": 3671
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/review.json",
+    "sha256": "b606fc7ef2357a0da3b6440034dfbc69727f16afc5d6ae6b859282b0102cf3d2",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/runner.log",
+    "sha256": "7fda5ef6e016b1ee88640d3442fb3627ef25442ceb178a229a6ef9d37e2d4380",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0113-holdout-3-chain-24/runs/20261221T085931Z-fd685bfa/summary.json",
+    "sha256": "39e2f2eeebb55f5aff322c825de9aa653690bc1bd2c15e41a5fb887bbc40da65",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/artifact-hashes.json",
+    "sha256": "f13f35f13f4d4c70d3cff4affa41bdc85ddcb6bc3197f7d92457e60db8e306c6",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/console.log",
+    "sha256": "81aa33d535634005214095f631fdd19f069fed1e0ce3388eeae1d275ca73223e",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/events.jsonl",
+    "sha256": "ec518e814d1492281c656f0410542eb139a4f951c37d52870d8ef4046096c595",
+    "bytes": 7982
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/manifest.json",
+    "sha256": "13a797990e8a64b59a177bc94c3ce794c67b9f0b855ee0092405f40e747eaf0e",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/observations.json",
+    "sha256": "af04d4bd691fa10529f4af70c2da3c53c8d19efc8190cf3bc2807d71e9533700",
+    "bytes": 11025
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/oracle-results.json",
+    "sha256": "6b44be8d7b51ecba83fc3087a429b167efad21fffd57a98ba252b81d9990a548",
+    "bytes": 5137
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/review.json",
+    "sha256": "0511e95789882a919a73d69affc3df8f00a93515e71d306ce7eab3437c48d15e",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/runner.log",
+    "sha256": "b48b6e4adf47f66251449b17206a8e81bf24c88641ad80e9d796c5cc928110c4",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0114-holdout-3-chain-25/runs/20261221T090022Z-1216430d/summary.json",
+    "sha256": "d55a55dedf689f799a29df93389f33d6afa235c49b8d3ebddfdd72d2f289ce39",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/artifact-hashes.json",
+    "sha256": "29db41b34838758d95ed684d22617ac0cd74660ec7060131fe4173c056926a67",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/console.log",
+    "sha256": "1b0eb4d022c619413dc6ea95c1dee9ce5778f83bb02ddeccc36fb91ee0ce96eb",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/events.jsonl",
+    "sha256": "5bac4283d17639f20749276589291b62115ee820ab40e3633d6c2e3cdcd65feb",
+    "bytes": 7005
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/manifest.json",
+    "sha256": "eef3aae041c4f6a55dd125e548397c0f88253dbb9e5f63c9640a0a97ff91b89c",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/observations.json",
+    "sha256": "cf0fbcb223f98d897db40533e57f8b86748197c26f0b45d3e6221efb834992bc",
+    "bytes": 9660
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/oracle-results.json",
+    "sha256": "23b53adf2a6068a32e2a793e5a63ea5ff011524f6d7e3166917ca4f62d56e746",
+    "bytes": 309
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/review.json",
+    "sha256": "972fd97ebb7dd6ec48a3a57bcb976881c53e2c2e4ad9600fcee4ddf63ecc1e23",
+    "bytes": 461
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/runner.log",
+    "sha256": "54865f5151621fd6870eb7ab87e957640b0e4cde1379c05cd35c3fbca6ac8931",
+    "bytes": 1324
+  },
+  {
+    "path": "attempts/0115-holdout-3-chain-26/runs/20261221T090046Z-c861c66e/summary.json",
+    "sha256": "af7e1124d3f3ee277d59951288af1c3eb6a8d180b5bf984244be543f80bc6e2a",
+    "bytes": 1468
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/artifact-hashes.json",
+    "sha256": "da0f147205e93a988411f269638ab619a597ca6505a4677f22e69f30c8e30e23",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/console.log",
+    "sha256": "c2d30f7eaff1c945eeb3ef688c053171277fb5fbde544f582600e59ac20ea01f",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/events.jsonl",
+    "sha256": "0fde444a573e9fd6dd5f0d08b77a98190f0e6a949003baa867da29b7160f3004",
+    "bytes": 219011
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/manifest.json",
+    "sha256": "dbf1da5abd38f1ddfe1e3e3527ccead9fb5c6e53167bef8fa54a4d30216b9623",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/observations.json",
+    "sha256": "e7cf4ba4ff2f6fce7922749aa4c0e7b82ca737c34415a113647ad6818c909bd3",
+    "bytes": 298243
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/oracle-results.json",
+    "sha256": "f48e8e2c575aa8112379688b17dc2c3e1e7c7ff2f5fbf4d19f7a2956ced03d75",
+    "bytes": 5430
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/review.json",
+    "sha256": "399d8db29c8ed50606361f1b4768d9d5ac2163236382e617658ec4ea645e7c18",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/runner.log",
+    "sha256": "2892bad5017c8698861f09307e5b4e82b66e90a331a803c78ba7b232572f4202",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0116-holdout-3-chain-27/runs/20261221T090107Z-d88bbbf3/summary.json",
+    "sha256": "60bdc6fa9b7571e2f78bb885ded0069af37770a3c530f9b652665647e766cffe",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/artifact-hashes.json",
+    "sha256": "ae0792ef1a178b2f2bc287045b97cdcd865c230166ca6c89350f7659127e4d66",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/console.log",
+    "sha256": "6edebd2c4d96a0d2de5499035da403687493f967035f2e1d4d7b7fba863fe697",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/events.jsonl",
+    "sha256": "810d8f7991f237d90500c5996975d25cd22a30740680fc4ef0b7f6043ebaff49",
+    "bytes": 279406
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/manifest.json",
+    "sha256": "b84c57c0deca038a83837656fb6a6f222c729c9a12c7e280e01b0a69f1623344",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/observations.json",
+    "sha256": "e6055267acc4cd2cb2b6ebbe41cd1ec806f44eb8e52e3c47349f3cefe9de1621",
+    "bytes": 411055
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/oracle-results.json",
+    "sha256": "13c2a754d6fd729ed8397b48db45bec63900b1e7ffdf4d8a221ebe1f0f10aa0c",
+    "bytes": 8508
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/review.json",
+    "sha256": "ce76894f850ab57965dc9171c4e4376492363729299d0bca6055e086badfe847",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/runner.log",
+    "sha256": "d67eaaa800a38e05f30e6d65df8427afda0b91ad39b49003e833bd85db5de570",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0117-holdout-3-chain-28/runs/20261221T090209Z-d79146e3/summary.json",
+    "sha256": "c37027fa7e55b5908fafc711a245780bf0f5490b40fbc89e47131caae42af3e7",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/artifact-hashes.json",
+    "sha256": "f7cee22022e01f85b0582d5d2d3068e07dd97d22b4cf8c17f488287f2a0c43ad",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/console.log",
+    "sha256": "c7f6da344bdeaccfd17b537174b994c67075ae506d626be2b28020196607f0a7",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/events.jsonl",
+    "sha256": "c25fd58352d88260fe9b7bb5eb5c258771039258de11ced242e08c29255f5180",
+    "bytes": 177639
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/manifest.json",
+    "sha256": "37d7c42a281f92c5bf2d0edb2885fdfc4799739cf6a9cb70273a242f3d5c6e60",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/observations.json",
+    "sha256": "1adc870a11d9d6ba0e9685ba9365cdfa48ddd3338424c3507bff21e335b02984",
+    "bytes": 274236
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/oracle-results.json",
+    "sha256": "5e44a41fb7e687f90c80090f5403377e9eab729f235f9c2929bb4066a9723538",
+    "bytes": 38172
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/review.json",
+    "sha256": "ab85c2828cf9dcad609e9d3694a6b6b86d60dfa07228bb5467060b607427192f",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/runner.log",
+    "sha256": "031f2f6e6de3c0872da670a71dc7c23fa0d7a0a1a621b6586e6b1d94d82e0463",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0118-holdout-3-chain-29/runs/20261221T090305Z-c60427b3/summary.json",
+    "sha256": "6a845d2d6de1ecb5066223c697b0d0df75d2c917599314565229e9a150ce81d2",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/artifact-hashes.json",
+    "sha256": "53dcc7a4b347ee45d20bf43420874cd49bc6c47cc3c57207e9eafcb97b2f79be",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/console.log",
+    "sha256": "a7a3669633877f39e6495ab685054c0c54b75fdaae73da5f329ecff48a9f5624",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/events.jsonl",
+    "sha256": "e92d12d02eeb4e5bbd230a0c32fe25dd249ff919e8c98d28bde2c59e1e58971b",
+    "bytes": 165725
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/manifest.json",
+    "sha256": "5fe658c5f2dba9e89f18d639c9d09a394ed0201bbe56d27d5e8446bccd0dd89c",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/observations.json",
+    "sha256": "88ecbbec33320f4b8ae28439fb853df7ce680131cacb025db77a104d782b3758",
+    "bytes": 243980
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/oracle-results.json",
+    "sha256": "d1ef785dd759ad02523fd627885e3ad85489b2fa212592ace712c26dd16a01e1",
+    "bytes": 10614
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/review.json",
+    "sha256": "7287b104344ed84362fb2426d57f1c273bf0474f9a5f9b91bc4cec60696a0c72",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/runner.log",
+    "sha256": "e616c81dff5252111bf02f942e616977929dcf5d5e3ed355a99fca616e22fac7",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0119-holdout-3-chain-30/runs/20261221T090352Z-50725807/summary.json",
+    "sha256": "a67953474a13353666eb64ac262f3d764642c3401ba805f3d8ab17c51c0816a4",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/artifact-hashes.json",
+    "sha256": "6c313cae3aedad14fca68c28463c1ad169fb4bab1e1d683cb9600863a7b234ce",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/console.log",
+    "sha256": "b13a991b740f45d5bf67f744f1af87b2c691d6c55b021895fc4111fd58e851b6",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/events.jsonl",
+    "sha256": "67975ef41aa1a1325f12b3405fb60db2a2ffe9b43a5f93a3a7f8c8f88341a8c2",
+    "bytes": 402411
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/manifest.json",
+    "sha256": "47d7205915eda4932371a20a45a1e0acc685451476c74a9e23eede3f66b40df9",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/observations.json",
+    "sha256": "33cb1505c56e635cdc549a57d8cae216ae9aff963eed1eae355d5977088de7f2",
+    "bytes": 578236
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/oracle-results.json",
+    "sha256": "2624ad2c5572d234700480eb261680f16d5b10ae2220e3d63cd75c5af3a8e80e",
+    "bytes": 8236
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/review.json",
+    "sha256": "4973f816bc75b91660069ecf3b928e1e962451fd04a07b6f367d30d909ccecb2",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/runner.log",
+    "sha256": "2d97cf52dce9828b43509d2204e1a1aa4b9a82f9edab5bf5ea8dadc5677ae40b",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0120-holdout-3-chain-31/runs/20261221T090436Z-8feabcd2/summary.json",
+    "sha256": "d8d63a69d58c13cc74dcf748ebf677f1894b296895fdff679154050227aceb13",
+    "bytes": 1488
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/artifact-hashes.json",
+    "sha256": "f3fc675f8bd0da125f970b04437298ecdef0560f02ba5cb85cbcd308a1bd4e8d",
+    "bytes": 927
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/console.log",
+    "sha256": "9c956595944dd76b7f941a178c618960a67ecd69a41b69cfbfa3ec480a7bdecc",
+    "bytes": 206
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/events.jsonl",
+    "sha256": "ef779131c7c50b97190d71764b7f7c897e5fea85ad91767b13fb2fa4562dcfc7",
+    "bytes": 393121
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/manifest.json",
+    "sha256": "fb6e5d8f5cf5fdcc0f4df7c6ae864049a99329e7d5a62d9746f38927c6ab5073",
+    "bytes": 2485
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/observations.json",
+    "sha256": "615f41c1d16f3e9ef3df4b75c038b4dffecb1442744bc16d2623dc4a38246c64",
+    "bytes": 566741
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/oracle-results.json",
+    "sha256": "85888ff17a4654e529741e1b12665af022c49ddc94871995904b4b03b06d5f1e",
+    "bytes": 8368
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/review.json",
+    "sha256": "83115a522bb0123224af0d4ed5dba788e80063143b8652c70fc468408d0c80c4",
+    "bytes": 594
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/runner.log",
+    "sha256": "b69928a9077b95a8220939b90c99c427cb6758fdcda1170235651cb84944f295",
+    "bytes": 1339
+  },
+  {
+    "path": "attempts/0121-holdout-3-chain-32/runs/20261221T090533Z-9fdebf96/summary.json",
+    "sha256": "ed64a6314dfe51a3fae9971695d86978dfbe49988be81fd721a893db4ef6c0a9",
+    "bytes": 1488
+  },
+  {
+    "path": "batches.json",
+    "sha256": "03d8678ba8658d85e2b2c224749e21dd077b7375518f1d816a1a126d67925d37",
+    "bytes": 215
+  },
+  {
+    "path": "checkpoint.json",
+    "sha256": "25ebcafd56798051817792bcaf798bbd8a5339a26a90681604ccd2aa8064299d",
+    "bytes": 60130
+  },
+  {
+    "path": "continuation.json",
+    "sha256": "88242f4a71ed16b2e307427d0128b685540e9e447a1258ef94f2535283ce3c13",
+    "bytes": 498
+  },
+  {
+    "path": "final-review/case-review.json",
+    "sha256": "7102f172852e12fd66a98f8361e8773930cb52abb525cdcac8babe47f56b7dda",
+    "bytes": 592683
+  },
+  {
+    "path": "final-review/checkpoint.json",
+    "sha256": "25ebcafd56798051817792bcaf798bbd8a5339a26a90681604ccd2aa8064299d",
+    "bytes": 60130
+  },
+  {
+    "path": "final-review/report.md",
+    "sha256": "0e178b7b5dc7f94f977bdbf5d77d98cc71d0b2f77f828f200d5679b0705cb0b7",
+    "bytes": 3532
+  },
+  {
+    "path": "final-review/summary.json",
+    "sha256": "932aaa909566b52d8b41802a9f035ba93f1dc3354048f8c70aa2c4116734dd44",
+    "bytes": 2306
+  },
+  {
+    "path": "freeze.json",
+    "sha256": "0974dc14548e591377e6b5f7f6a0fb5d8f93b78934e2068ec162a01a29b40102",
+    "bytes": 34028
+  },
+  {
+    "path": "inventory.json",
+    "sha256": "e15ed4f8d744a152fd84880a23d30b85e81c5250930fd4b66ce347c8d31c6eca",
+    "bytes": 87855
+  },
+  {
+    "path": "preflight/oracle-results.json",
+    "sha256": "961d3eb30aa90d1cbb01fbdfd3652f1bcfd4f63a1fe1554b4dfc19f6fd51c7be",
+    "bytes": 211154
+  },
+  {
+    "path": "preflight/summary.json",
+    "sha256": "164c921c1fc064ebe86f142b653e1d7f64f29f55410824f8d4fc399d4e5e2612",
+    "bytes": 626
+  },
+  {
+    "path": "requests.sqlite",
+    "sha256": "4f5d920fd6dfbce19923de32d708282cbdd73e790dafb61d12264aad6f4b2334",
+    "bytes": 53248
+  },
+  {
+    "path": "review.json",
+    "sha256": "5b45492a7eec2b6c8e242d7462950fc8e5d16288c0025c205a824697cd259b7c",
+    "bytes": 1490
+  },
+  {
+    "path": "stage.json",
+    "sha256": "a1f6490835ea2bbed7e7b0ff16422a52b7a0a5fd300ac0252d21edb0e3eff48b",
+    "bytes": 172
+  }
+]

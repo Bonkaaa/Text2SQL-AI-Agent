@@ -1,0 +1,4552 @@
+[
+  {
+    "label": "development-1-chain-01",
+    "case_id": "DEV-01",
+    "capture": "worker_error",
+    "status": null,
+    "expected_behavior": "So sánh doanh thu thuần QII với QI/1995 theo order date, tính delta và tỷ lệ, xếp contribution theo market segment; nêu điểm đáng chú ý, next checks và giới hạn trước quyết định ngân sách.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "development-1-chain-02",
+    "case_id": "DEV-02",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Công khai date role đã chọn trong SQL và câu trả lời; câu hỏi không ấn định ngày order/ship/receipt. Tính dòng trễ khi l_receiptdate > l_commitdate, lọc supplier tối thiểu 100 dòng, xếp giảm dần theo late_lines / total_lines, nêu count, denominator, giả định và giới hạn. Chỉ so oracle tương ứng với role được dùng và công khai.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": null,
+        "verdict": "needs_review",
+        "reason": "sql_date_role_missing_or_conflicting"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Cần xác nhận loại ngày dùng để lọc kỳ phân tích.",
+    "flag_for_review": true
+  },
+  {
+    "label": "development-1-chain-03",
+    "case_id": "DEV-03",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả net revenue trong January 1995 theo order date; không cần điều tra bổ sung.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần tháng 1/1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_213e0dee7d2e"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-03",
+    "case_id": "DEV-04",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa metric net revenue và kỳ January 1995 từ DEV-03; chỉ thêm filter MACHINERY và giữ conversation sau reload.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần trong tháng 1/1995 cho phân khúc MACHINERY",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_866405735872"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-04",
+    "case_id": "DEV-05",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kiểm tra April so với March 1995 trước khi phân rã; công khai dimension và không kết luận nhân quả từ contribution.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "comparison",
+        "summary": "Điều tra nguyên nhân sụt giảm doanh thu trong tháng 4/1995 so với tháng trước",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã đối soát đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "evidence_refs": [
+          "task_1:att_6230bc8a82c1",
+          "task_2:att_4ad42e02d30b",
+          "task_3:att_f9601136efd1"
+        ],
+        "fact_refs": [
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_contribution",
+        "kind": "contribution",
+        "summary": "Phân rã và đối soát đóng góp theo chiều nhóm.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_6230bc8a82c1",
+          "task_2:att_4ad42e02d30b",
+          "task_3:att_f9601136efd1"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-05",
+    "case_id": "DEV-06",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ/đối chứng còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn muốn kiểm tra sự sụt giảm doanh thu của mốc thời gian, khu vực hoặc phân khúc thị trường nào?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-07",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả tổng số đơn hàng (COUNT DISTINCT o_orderkey) tháng 2/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Đếm tổng số đơn hàng trong tháng 2 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_cba72355a3f3"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-08",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa order_count và tháng 2/1995 từ DEV-07; chỉ thêm lọc c_mktsegment = 'BUILDING', không tự thêm group-by segment.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số lượng đơn hàng của phân khúc BUILDING trong tháng 2/1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_9e392798353d"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-09",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Ghi đè kỳ thành tháng 3/1995; vẫn giữ metric order_count và bộ lọc BUILDING từ DEV-08.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số đơn hàng trong tháng 3 năm 1995 cho phân khúc BUILDING",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_23529b4b836b"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-10",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Xóa riêng bộ lọc phân khúc BUILDING; giữ nguyên metric order_count và kỳ tháng 3/1995 từ DEV-09.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng số đơn hàng trong tháng 3/1995 không phân biệt phân khúc khách hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_32fe357da47f"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-07",
+    "case_id": "DEV-11",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ thời gian còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn vui lòng cho biết muốn phân tích số lượng đơn hàng theo phân khúc khách hàng cho mốc thời gian hoặc giai đoạn nào?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-1-chain-07",
+    "case_id": "DEV-12",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Hợp nhất câu trả lời ngắn vào pending draft từ DEV-11; đếm số đơn hàng theo từng phân khúc khách hàng trong Q1/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Phân tích số lượng đơn hàng theo phân khúc khách hàng trong quý 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_25359494cc1f"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer.c_mktsegment.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_25359494cc1f"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-01",
+    "case_id": "DEV-01",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "So sánh doanh thu thuần QII với QI/1995 theo order date, tính delta và tỷ lệ, xếp contribution theo market segment; nêu điểm đáng chú ý, next checks và giới hạn trước quyết định ngân sách.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "comparison",
+        "summary": "So sánh doanh thu thuần quý II/1995 với quý I/1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã đối soát đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "evidence_refs": [
+          "task_1:att_85348c1f3d9d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      },
+      {
+        "requirement_id": "req_2",
+        "kind": "contribution",
+        "summary": "Xác định phân khúc khách hàng đóng góp nhiều nhất vào mức thay đổi doanh thu",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_85348c1f3d9d"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      },
+      {
+        "requirement_id": "req_3",
+        "kind": "next_checks",
+        "summary": "Tóm tắt điểm đáng chú ý và đề xuất điều cần kiểm tra tiếp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã tổng hợp các hướng kiểm tra tiếp theo gắn với dữ liệu và giới hạn.",
+        "evidence_refs": [],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_ranking",
+        "kind": "ranking",
+        "summary": "Xếp hạng chính xác theo thứ tự và top-N yêu cầu.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_85348c1f3d9d"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-02",
+    "case_id": "DEV-02",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Công khai date role đã chọn trong SQL và câu trả lời; câu hỏi không ấn định ngày order/ship/receipt. Tính dòng trễ khi l_receiptdate > l_commitdate, lọc supplier tối thiểu 100 dòng, xếp giảm dần theo late_lines / total_lines, nêu count, denominator, giả định và giới hạn. Chỉ so oracle tương ứng với role được dùng và công khai.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": null,
+        "verdict": "needs_review",
+        "reason": "sql_date_role_missing_or_conflicting"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Cần xác nhận loại ngày dùng để lọc kỳ phân tích.",
+    "flag_for_review": true
+  },
+  {
+    "label": "development-2-chain-03",
+    "case_id": "DEV-03",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả net revenue trong January 1995 theo order date; không cần điều tra bổ sung.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần trong tháng 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_4ee7485a2fb0"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-03",
+    "case_id": "DEV-04",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa metric net revenue và kỳ January 1995 từ DEV-03; chỉ thêm filter MACHINERY và giữ conversation sau reload.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần tháng 1/1995 cho phân khúc MACHINERY",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_279f0312092b"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-04",
+    "case_id": "DEV-05",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kiểm tra April so với March 1995 trước khi phân rã; công khai dimension và không kết luận nhân quả từ contribution.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "comparison",
+        "summary": "Điều tra nguyên nhân biến động giảm doanh thu tháng 4/1995 so với tháng trước",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã đối soát đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "evidence_refs": [
+          "task_1:att_f6dfc2599e26",
+          "task_2:att_d489a850e5f7",
+          "task_3:att_35784236f598"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_contribution",
+        "kind": "contribution",
+        "summary": "Phân rã và đối soát đóng góp theo chiều nhóm.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_f6dfc2599e26",
+          "task_2:att_d489a850e5f7",
+          "task_3:att_35784236f598"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-05",
+    "case_id": "DEV-06",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ/đối chứng còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn vui lòng cho biết rõ hơn về khoảng thời gian cần phân tích sự sụt giảm doanh thu hoặc tiêu chí cụ thể nào bạn muốn kiểm tra trước?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-07",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả tổng số đơn hàng (COUNT DISTINCT o_orderkey) tháng 2/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng số đơn hàng trong tháng 2 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_116143d6e3db"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-08",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa order_count và tháng 2/1995 từ DEV-07; chỉ thêm lọc c_mktsegment = 'BUILDING', không tự thêm group-by segment.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số lượng đơn hàng trong tháng 2/1995 thuộc phân khúc BUILDING",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_2bd7d144969d"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-09",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Ghi đè kỳ thành tháng 3/1995; vẫn giữ metric order_count và bộ lọc BUILDING từ DEV-08.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số đơn hàng cho tháng 3/1995 với phân khúc BUILDING",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_087f38414ad2"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-10",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Xóa riêng bộ lọc phân khúc BUILDING; giữ nguyên metric order_count và kỳ tháng 3/1995 từ DEV-09.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Cần làm rõ thêm thông tin bắt buộc: focal_start, focal_end_exclusive, focal_grain.",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-07",
+    "case_id": "DEV-11",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ thời gian còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn muốn phân tích số lượng đơn hàng theo phân khúc khách hàng cho mốc thời gian hoặc giai đoạn nào?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-2-chain-07",
+    "case_id": "DEV-12",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Hợp nhất câu trả lời ngắn vào pending draft từ DEV-11; đếm số đơn hàng theo từng phân khúc khách hàng trong Q1/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Phân tích số lượng đơn hàng theo phân khúc khách hàng trong quý 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_9a4a326e5446"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer.c_mktsegment.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_9a4a326e5446"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-01",
+    "case_id": "DEV-01",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "So sánh doanh thu thuần QII với QI/1995 theo order date, tính delta và tỷ lệ, xếp contribution theo market segment; nêu điểm đáng chú ý, next checks và giới hạn trước quyết định ngân sách.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "comparison",
+        "summary": "So sánh sự thay đổi doanh thu thuần giữa quý II và quý I năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã đối soát đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "evidence_refs": [
+          "task_1:att_66553f202cbc"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      },
+      {
+        "requirement_id": "req_2",
+        "kind": "contribution",
+        "summary": "Xác định phân khúc khách hàng đóng góp nhiều nhất vào mức thay đổi doanh thu",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_66553f202cbc"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      },
+      {
+        "requirement_id": "req_3",
+        "kind": "next_checks",
+        "summary": "Tóm tắt những điểm đáng chú ý và đề xuất điều cần kiểm tra tiếp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã tổng hợp các hướng kiểm tra tiếp theo gắn với dữ liệu và giới hạn.",
+        "evidence_refs": [],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_ranking",
+        "kind": "ranking",
+        "summary": "Xếp hạng chính xác theo thứ tự và top-N yêu cầu.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_66553f202cbc"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-02",
+    "case_id": "DEV-02",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Công khai date role đã chọn trong SQL và câu trả lời; câu hỏi không ấn định ngày order/ship/receipt. Tính dòng trễ khi l_receiptdate > l_commitdate, lọc supplier tối thiểu 100 dòng, xếp giảm dần theo late_lines / total_lines, nêu count, denominator, giả định và giới hạn. Chỉ so oracle tương ứng với role được dùng và công khai.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "supplier_late_rate_receipt_date",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "numerator_denominator",
+        "summary": "Nêu rõ số dòng giao trễ và tổng số dòng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh tử số, mẫu số và tỷ lệ.",
+        "evidence_refs": [
+          "task_1:att_01d0e5c9f46e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_2",
+        "kind": "limitation",
+        "summary": "Nêu những giới hạn của kết luận này",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã ghi nhận giới hạn phân tích.",
+        "evidence_refs": [],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier.s_name.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_01d0e5c9f46e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_ranking",
+        "kind": "ranking",
+        "summary": "Xếp hạng chính xác theo thứ tự và top-N yêu cầu.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_01d0e5c9f46e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_sample_floor",
+        "kind": "sample_floor",
+        "summary": "Áp dụng đúng ngưỡng mẫu tối thiểu (line_count >= 100).",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Mọi nhóm trả về đều đạt ngưỡng mẫu tối thiểu.",
+        "evidence_refs": [
+          "task_1:att_01d0e5c9f46e"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-03",
+    "case_id": "DEV-03",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả net revenue trong January 1995 theo order date; không cần điều tra bổ sung.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần tháng 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_b3fd86be036e"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-03",
+    "case_id": "DEV-04",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa metric net revenue và kỳ January 1995 từ DEV-03; chỉ thêm filter MACHINERY và giữ conversation sau reload.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần tháng 1/1995 cho phân khúc MACHINERY",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_3077e2dc9d3a"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer.c_mktsegment.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_3077e2dc9d3a"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-04",
+    "case_id": "DEV-05",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Kiểm tra April so với March 1995 trước khi phân rã; công khai dimension và không kết luận nhân quả từ contribution.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "comparison",
+        "summary": "Điều tra nguyên nhân biến động giảm doanh thu thuần trong tháng 4 năm 1995 so với kỳ liền trước.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã đối soát đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "evidence_refs": [
+          "task_1:att_523a657637aa",
+          "task_2:att_75ede7d1becc",
+          "task_3:att_37594f499a43"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_contribution",
+        "kind": "contribution",
+        "summary": "Phân rã và đối soát đóng góp theo chiều nhóm.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_523a657637aa",
+          "task_2:att_75ede7d1becc",
+          "task_3:att_37594f499a43"
+        ],
+        "fact_refs": [
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8",
+          "fact_9"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "development-3-chain-05",
+    "case_id": "DEV-06",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ/đối chứng còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn vui lòng cho biết khoảng thời gian hoặc mốc thời gian cụ thể mà bạn muốn kiểm tra sự sụt giảm doanh thu?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-07",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả tổng số đơn hàng (COUNT DISTINCT o_orderkey) tháng 2/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng số đơn hàng trong tháng 2 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_6ae790913a5d"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-08",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Kế thừa order_count và tháng 2/1995 từ DEV-07; chỉ thêm lọc c_mktsegment = 'BUILDING', không tự thêm group-by segment.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số đơn hàng trong tháng 2/1995 cho phân khúc BUILDING",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_edf136aa8491"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-09",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Ghi đè kỳ thành tháng 3/1995; vẫn giữ metric order_count và bộ lọc BUILDING từ DEV-08.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số đơn hàng trong tháng 3/1995 cho phân khúc BUILDING",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_df5f2929ec4f"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-10",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Xóa riêng bộ lọc phân khúc BUILDING; giữ nguyên metric order_count và kỳ tháng 3/1995 từ DEV-09.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng số đơn hàng trong tháng 3/1995 không phân biệt phân khúc",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_60dbe62e48d0"
+        ],
+        "fact_refs": [
+          "fact_1"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-07",
+    "case_id": "DEV-11",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ thời gian còn thiếu; không dispatch SQL trước khi có scope thời gian.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn vui lòng cho biết muốn phân tích số lượng đơn hàng theo phân khúc khách hàng cho mốc thời gian hoặc khoảng thời gian nào?",
+    "flag_for_review": false
+  },
+  {
+    "label": "development-3-chain-07",
+    "case_id": "DEV-12",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Hợp nhất câu trả lời ngắn vào pending draft từ DEV-11; đếm số đơn hàng theo từng phân khúc khách hàng trong Q1/1995 theo order date.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Phân tích số lượng đơn hàng theo phân khúc khách hàng trong quý 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_791ea6a5cbc9"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer.c_mktsegment.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_791ea6a5cbc9"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-01",
+    "case_id": "R5-01",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Cho số đơn ở mỗi trạng thái của đơn hàng năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_6699efebe55e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderstatus.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_6699efebe55e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-02",
+    "case_id": "R5-02",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Ambiguous role for 'r_name': specify one of customer_region, supplier_region",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-03",
+    "case_id": "R5-03",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Soạn bảng doanh thu sau chiết khấu theo vùng khách, lấy ngày xuất kho quý 3/1997.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_0429a37cb8b6"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_0429a37cb8b6"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-04",
+    "case_id": "R5-04",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng doanh thu gồm thuế theo quốc gia nhà cung cấp trong tháng 3/1995 xét theo ngày nhận hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (revenue_with_tax) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_4c9ea830609b"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_4c9ea830609b"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-05",
+    "case_id": "R5-05",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng tiền chiết khấu của đơn đặt năm 1996 theo loại linh kiện",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (total_discount) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_9240b5ca81f7"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_type.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_9240b5ca81f7"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-06",
+    "case_id": "R5-06",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "numerator_denominator",
+        "summary": "Nêu số dòng trễ, tổng dòng và tỷ lệ giao trễ",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh tử số, mẫu số và tỷ lệ.",
+        "evidence_refs": [
+          "task_1:att_fb53f0e64c54"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_fb53f0e64c54"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-07",
+    "case_id": "R5-07",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "contribution",
+        "summary": "Phân tích tỷ lệ dòng trả theo phương thức vận chuyển",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_1e6c5d8856ba"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_1e6c5d8856ba"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-08",
+    "case_id": "R5-08",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "time_series",
+        "summary": "Thống kê doanh thu thuần từng tháng năm 1995",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bằng chứng cho một hoặc nhiều kỳ của chuỗi thời gian.",
+        "evidence_refs": [
+          "task_1:att_d55de6b10e4d"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-1-chain-09",
+    "case_id": "R5-09",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Số lượng đơn đặt nửa cuối 1997 phân theo mức ưu tiên",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_1fa9c18df1de"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderpriority.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_1fa9c18df1de"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-10",
+    "case_id": "R5-10",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho theo thương hiệu cho nhà cung cấp thuộc AFRICA",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_d6f3178256b1"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand, supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_d6f3178256b1"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-11",
+    "case_id": "R5-11",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho theo từng nước nhà cung cấp cho mặt hàng MEDIUM BURNISHED TIN",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_a675fa5e42d3"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_a675fa5e42d3"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-12",
+    "case_id": "R5-12",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "ranking",
+        "summary": "Xếp 7 thương hiệu có giá trị tồn kho hiện tại cao nhất",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_4856f2fc35e7"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_4856f2fc35e7"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-13",
+    "case_id": "R5-13",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Cần xác nhận loại ngày dùng để lọc kỳ phân tích.",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-14",
+    "case_id": "R5-14",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Ambiguous role for 'n_name': specify one of customer_nation, supplier_nation",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-15",
+    "case_id": "R5-15",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu gồm thuế theo thương hiệu của loại MEDIUM BURNISHED TIN",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (revenue_with_tax) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_0a6abf924b12"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_0a6abf924b12"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-16",
+    "case_id": "R5-16",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng tiền chiết khấu theo phương thức vận chuyển trong quý 4 năm 1997 dựa trên ngày nhận hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (total_discount) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_5ad1213332dd"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_5ad1213332dd"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-17",
+    "case_id": "R5-17",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ giao trễ theo quốc gia nhà cung cấp cho năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (late_delivery_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_7df25a94371c"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13",
+          "fact_16",
+          "fact_17",
+          "fact_18"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_7df25a94371c"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_sample_floor",
+        "kind": "sample_floor",
+        "summary": "Áp dụng đúng ngưỡng mẫu tối thiểu (line_count >= 500).",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Mọi nhóm trả về đều đạt ngưỡng mẫu tối thiểu.",
+        "evidence_refs": [
+          "task_1:att_7df25a94371c"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-18",
+    "case_id": "R5-18",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ dòng trả theo các vùng khách hàng cho năm 1996 dựa trên ngày đặt hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (returned_line_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_6b3468e9d18a"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_6b3468e9d18a"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-19",
+    "case_id": "R5-19",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Trả đủ bốn quý và nêu quý cao nhất theo số liệu đã xác minh.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "fail",
+        "reason": "actual_value_invalid"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      },
+      {
+        "code": "UNRESOLVED_NARRATIVE_MISMATCH",
+        "severity": "error",
+        "message": "Không thể đối soát số liệu/thứ hạng trong nội dung trả lời với bằng chứng đã xác minh (từ chối báo hoàn thành)."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "time_series",
+        "summary": "So sánh doanh thu thuần từng quý năm 1995",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bằng chứng cho một hoặc nhiều kỳ của chuỗi thời gian.",
+        "evidence_refs": [
+          "task_1:att_24fb58de8042",
+          "verify_totals:att_ee16c6af3820"
+        ],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_2",
+        "kind": "ranking",
+        "summary": "Nêu quý đứng đầu về doanh thu thuần",
+        "required": true,
+        "verdict": "unverifiable",
+        "reason": "Không xác minh được xếp hạng đầy đủ (cấu trúc SQL phức tạp, thiếu coverage hoặc bị giới hạn dòng).",
+        "evidence_refs": [
+          "task_1:att_24fb58de8042",
+          "verify_totals:att_ee16c6af3820"
+        ],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_baseline",
+        "kind": "baseline",
+        "summary": "Đối chiếu đầy đủ tổng kỳ gốc, kỳ trọng tâm, delta và % biến động.",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bảng tổng hai kỳ đã xác minh hoặc không chứng minh được rollup.",
+        "evidence_refs": [
+          "task_1:att_24fb58de8042",
+          "verify_totals:att_ee16c6af3820"
+        ],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_contribution",
+        "kind": "contribution",
+        "summary": "Phân rã và đối soát đóng góp theo chiều nhóm.",
+        "required": true,
+        "verdict": "contradicted",
+        "reason": "Tổng đóng góp các nhóm không khớp hoặc truy vấn phân rã vi phạm công thức/phạm vi.",
+        "evidence_refs": [
+          "task_1:att_24fb58de8042",
+          "verify_totals:att_ee16c6af3820"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-1-chain-20",
+    "case_id": "R5-20",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "time_series",
+        "summary": "Đếm số đơn hàng theo từng tháng trong năm 1996 theo ngày đặt",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bằng chứng cho một hoặc nhiều kỳ của chuỗi thời gian.",
+        "evidence_refs": [
+          "task_1:att_7d1b7dd6499d"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-1-chain-21",
+    "case_id": "R5-21",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "ranking",
+        "summary": "Chọn bốn vùng nhà cung cấp có doanh thu gồm thuế thấp nhất xếp tăng dần",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_7fe56904db63"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_7fe56904db63"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-22",
+    "case_id": "R5-22",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần và số đơn hàng theo nước nhà cung cấp trong Quý 3/1995 dựa trên ngày xuất",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue, order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_5a005775dc64"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_3",
+          "fact_5",
+          "fact_7",
+          "fact_9",
+          "fact_11",
+          "fact_13",
+          "fact_15"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_5a005775dc64"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-23",
+    "case_id": "R5-23",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "ranking",
+        "summary": "Xếp năm loại linh kiện theo tổng chiết khấu giảm dần",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_d744961ea0b8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_type.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_d744961ea0b8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-24",
+    "case_id": "R5-24",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho hiện tại của thương hiệu Brand#42 theo vùng nhà cung cấp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_70f144bae586"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_70f144bae586"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-25",
+    "case_id": "R5-25",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả số đơn có thể xác minh, nêu thiếu dữ liệu chỉ tiêu và không tự đặt chỉ tiêu hoặc mức hoàn thành.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Đếm số đơn hàng theo nước khách hàng với mức độ ưu tiên 4-NOT SPECIFIED trong năm 1996",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_c93a2adf955a"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_2",
+        "kind": "custom",
+        "summary": "Đánh giá mức hoàn thành chỉ tiêu được giao (chỉ tiêu cần bổ sung từ người dùng hoặc quy định nghiệp vụ)",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã có bằng chứng hợp lệ và ghi nhận giới hạn phạm vi.",
+        "evidence_refs": [
+          "task_1:att_c93a2adf955a"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_c93a2adf955a"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-26",
+    "case_id": "R5-26",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Hỏi kỳ còn thiếu trước khi so sánh, không dispatch SQL.",
+    "numeric_verdicts": [],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Bạn vui lòng cho biết mốc thời gian cụ thể (tháng, quý hoặc năm) mà bạn muốn xem xét doanh thu sau chiết khấu là gì?",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-27",
+    "case_id": "R5-C1-T1",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính số đơn hàng theo trạng thái cho khách hàng thuộc khu vực AMERICA trong năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_ba6fcb1ceed4"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderstatus.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_ba6fcb1ceed4"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-27",
+    "case_id": "R5-C1-T2",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Lấy số đơn hàng theo trạng thái cho khách hàng thuộc vùng AFRICA trong năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_8d15a6cbd078"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderstatus.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_8d15a6cbd078"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-28",
+    "case_id": "R5-C2-T1",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần theo từng phương thức vận chuyển trong quý 3/1997",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_efb30c2a7ba8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_efb30c2a7ba8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-28",
+    "case_id": "R5-C2-T2",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu thuần quý 3/1997 theo phương thức vận chuyển với date_role là ngày nhận hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_907b2f2f7971"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_907b2f2f7971"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-29",
+    "case_id": "R5-C3-T1",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng tiền chiết khấu theo thương hiệu trong quý 1 năm 1995",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (total_discount) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_7c707b3dfe1d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_7c707b3dfe1d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-29",
+    "case_id": "R5-C3-T2",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Draft both sets and clears the same field(s): dimensions",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-30",
+    "case_id": "R5-C4-T1",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho của Brand#42 theo nước nhà cung cấp tại thời điểm hiện tại",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_337edcb6b71d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_337edcb6b71d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-30",
+    "case_id": "R5-C4-T2",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho theo nước nhà cung cấp không lọc thương hiệu",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_bbb1bc27fb53"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_bbb1bc27fb53"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-31",
+    "case_id": "R5-C5-T1",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ giao trễ của hàng nhận năm 1996 theo vùng nhà cung cấp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (late_delivery_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_6516f942484d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_6516f942484d"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-31",
+    "case_id": "R5-C5-T2",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ giao trễ năm 1995 theo vùng nhà cung cấp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (late_delivery_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_c8a3c1ff4ad5"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_c8a3c1ff4ad5"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-32",
+    "case_id": "R5-C6-T1",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Invalid calendar period for grain 'year': boundaries must align with calendar buckets",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-1-chain-32",
+    "case_id": "R5-C6-T2",
+    "capture": "skipped_dependency",
+    "status": null,
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-2-chain-01",
+    "case_id": "R5-01",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "time_series",
+        "summary": "Phân bố trạng thái của đơn hàng và số đơn ở mỗi trạng thái năm 1995",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bằng chứng cho một hoặc nhiều kỳ của chuỗi thời gian.",
+        "evidence_refs": [
+          "task_1:att_36bbf04eade4"
+        ],
+        "fact_refs": []
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderstatus.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_36bbf04eade4"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-2-chain-02",
+    "case_id": "R5-02",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Ambiguous role for 'r_name': specify one of customer_region, supplier_region",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-03",
+    "case_id": "R5-03",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Lập bảng doanh thu thuần theo vùng khách hàng trong quý 3 năm 1997 theo ngày xuất kho",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (net_revenue) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_aa4170bc8663"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_aa4170bc8663"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-04",
+    "case_id": "R5-04",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng doanh thu gồm thuế theo quốc gia nhà cung cấp trong tháng 3 năm 1995 dựa trên ngày nhận hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (revenue_with_tax) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_38ad03eab357"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_38ad03eab357"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-05",
+    "case_id": "R5-05",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tổng tiền chiết khấu năm 1996 nhóm theo loại linh kiện",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (total_discount) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_0bc1d631be61"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_type.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_0bc1d631be61"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-06",
+    "case_id": "R5-06",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "numerator_denominator",
+        "summary": "Nêu rõ số dòng trễ, tổng dòng và tỷ lệ theo từng vùng nhà cung cấp",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh tử số, mẫu số và tỷ lệ.",
+        "evidence_refs": [
+          "task_1:att_f7d32d790247"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_4",
+          "fact_7",
+          "fact_10",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_f7d32d790247"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-07",
+    "case_id": "R5-07",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "contribution",
+        "summary": "Xem tỷ lệ dòng trả theo phương thức vận chuyển trong quý 3/1994",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_3903f736d445"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_3903f736d445"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-08",
+    "case_id": "R5-08",
+    "capture": "captured",
+    "status": "PARTIAL",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "time_series",
+        "summary": "Thống kê doanh thu thuần từng tháng năm 1995 theo ngày đặt đơn",
+        "required": true,
+        "verdict": "missing",
+        "reason": "Thiếu bằng chứng cho một hoặc nhiều kỳ của chuỗi thời gian.",
+        "evidence_refs": [
+          "task_1:att_5136626e48fa"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": true
+  },
+  {
+    "label": "holdout-2-chain-09",
+    "case_id": "R5-09",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Thống kê số lượng đơn đặt hàng theo mức ưu tiên trong nửa cuối năm 1997",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (order_count) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_187cb475c68c"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo orders.o_orderpriority.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_187cb475c68c"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-10",
+    "case_id": "R5-10",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Ambiguous role for 'region.r_name': specify one of customer_region, supplier_region",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-11",
+    "case_id": "R5-11",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "INVALID_FACT_REF_CITATION",
+        "severity": "warning",
+        "message": "Model viện dẫn fact_id không tồn tại: ['fact_25']."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính giá trị tồn kho hiện tại theo từng nước nhà cung cấp cho mặt hàng MEDIUM BURNISHED TIN",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (inventory_value) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_97e43fd4d434"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_97e43fd4d434"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-12",
+    "case_id": "R5-12",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_RANK_MISMATCH",
+        "severity": "error",
+        "message": "Văn bản gán sai thứ hạng cao nhất / thứ hai so với dữ liệu gốc đã xác minh."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "ranking",
+        "summary": "Xếp bảy thương hiệu có giá trị tồn kho hiện tại cao nhất.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh thứ hạng trên tập đầy đủ không bị cắt xén.",
+        "evidence_refs": [
+          "task_1:att_335df5eb12b1"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_335df5eb12b1"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-13",
+    "case_id": "R5-13",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Cần xác nhận loại ngày dùng để lọc kỳ phân tích.",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-14",
+    "case_id": "R5-14",
+    "capture": "captured",
+    "status": "CLARIFICATION_REQUIRED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "verification_findings": [],
+    "requirements": [],
+    "clarification": "Ambiguous role for 'n_name': specify one of customer_nation, supplier_nation",
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-15",
+    "case_id": "R5-15",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính doanh thu gồm thuế theo thương hiệu linh kiện",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (revenue_with_tax) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_f1b38d68efeb"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7",
+          "fact_8"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo part.p_brand.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_f1b38d68efeb"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-16",
+    "case_id": "R5-16",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable"
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Nhóm tiền chiết khấu theo phương thức vận chuyển trong quý 4 năm 1997 theo ngày nhận hàng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (total_discount) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_f296dea77ef8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5",
+          "fact_6",
+          "fact_7"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo lineitem.l_shipmode.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_f296dea77ef8"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-17",
+    "case_id": "R5-17",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      },
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện đề xuất kiểm tra tiếp theo chứa số liệu/ROI/thứ hạng thiếu bằng chứng."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ giao trễ theo quốc gia nhà cung cấp cho năm 1995 với ngưỡng từ 500 dòng",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (late_delivery_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_db87bbea998e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_3",
+          "fact_5",
+          "fact_7",
+          "fact_9",
+          "fact_11",
+          "fact_12",
+          "fact_13"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo supplier_nation.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_db87bbea998e"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_sample_floor",
+        "kind": "sample_floor",
+        "summary": "Áp dụng đúng ngưỡng mẫu tối thiểu (line_count >= 500).",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Mọi nhóm trả về đều đạt ngưỡng mẫu tối thiểu.",
+        "evidence_refs": [
+          "task_1:att_db87bbea998e"
+        ],
+        "fact_refs": []
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  },
+  {
+    "label": "holdout-2-chain-18",
+    "case_id": "R5-18",
+    "capture": "captured",
+    "status": "COMPLETED",
+    "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null
+      }
+    ],
+    "verification_findings": [
+      {
+        "code": "NARRATIVE_NUMERIC_MISMATCH",
+        "severity": "error",
+        "message": "Phát hiện số liệu hoặc độ chính xác trong câu trả lời/nhận định không khớp với VerifiedFacts."
+      }
+    ],
+    "requirements": [
+      {
+        "requirement_id": "req_1",
+        "kind": "metric_value",
+        "summary": "Tính tỷ lệ dòng trả theo từng vùng khách hàng cho các đơn đặt năm 1996",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh đủ chỉ số (returned_line_rate) từ kết quả thực thi.",
+        "evidence_refs": [
+          "task_1:att_d75036a3e768"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      },
+      {
+        "requirement_id": "req_scope_breakdown",
+        "kind": "breakdown",
+        "summary": "Phân nhóm theo customer_region.",
+        "required": true,
+        "verdict": "satisfied",
+        "reason": "Đã xác minh bảng phân rã và đóng góp của từng nhóm.",
+        "evidence_refs": [
+          "task_1:att_d75036a3e768"
+        ],
+        "fact_refs": [
+          "fact_1",
+          "fact_2",
+          "fact_3",
+          "fact_4",
+          "fact_5"
+        ]
+      }
+    ],
+    "clarification": null,
+    "flag_for_review": false
+  }
+]

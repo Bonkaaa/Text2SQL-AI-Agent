@@ -1,0 +1,89 @@
+[
+  {
+    "id": "fd5bbdad41b2a4c5f578bfe3f93dfd84bed79f2b207e27e2f69fa05bbeccf2b7",
+    "name": "/g6-c05-20261216-123547-clean-backend-1",
+    "image": "sha256:c6865ba25df8b22d3515e48876681814f95f7eb225b03bef6cfd92696b3bfae4",
+    "config_sha256": "1c0331a356d319824331c870912de50b003b126078ecb108e6d7679985a81acc",
+    "host_config_sha256": "4418a6baee2226bf1d73d30f600a99e6f227afc42d3224fdc5a76e67f51f610b",
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "g6-c05-20261216-123547-clean_trace_outputs",
+        "Source": "g6-c05-20261216-123547-clean_trace_outputs",
+        "Destination": "/app/outputs",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "volume",
+        "Name": "g6-c05-20261216-123547-clean_app_data",
+        "Source": "g6-c05-20261216-123547-clean_app_data",
+        "Destination": "/app/state/app",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "volume",
+        "Name": "g6-c05-20261216-123547-clean_checkpoint_data",
+        "Source": "g6-c05-20261216-123547-clean_checkpoint_data",
+        "Destination": "/app/state/checkpoints",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "volume",
+        "Name": "g6-c05-20261216-123547-clean_pending_data",
+        "Source": "g6-c05-20261216-123547-clean_pending_data",
+        "Destination": "/app/state/pending",
+        "Driver": "local",
+        "Mode": "rw",
+        "RW": true,
+        "Propagation": ""
+      },
+      {
+        "Type": "bind",
+        "Source": "C:\\Users\\kinng\\AppData\\Local\\Temp\\querypilot-g6-c05-20261216T123547Z-c05\\tpch.duckdb",
+        "Destination": "/app/warehouse/tpch.duckdb",
+        "Mode": "ro",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ],
+    "mounts_sha256": "7e0f7aeb37e7e7345d153b15897b95117108b1ed2d53bb90e32dd6235f043796",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "ExitCode": 255,
+      "OOMKilled": false,
+      "StartedAt": "2026-12-16T12:57:17.686201479Z",
+      "FinishedAt": "2026-12-16T15:20:06.2472538Z"
+    },
+    "health": "starting",
+    "ports": {}
+  },
+  {
+    "id": "26482a5b1ba6066fb61a59eb76c1d051c54ac5c82f4a140f07eeda0f2aa5790c",
+    "name": "/g6-c05-20261216-123547-clean-frontend-1",
+    "image": "sha256:6e1c0772d61b23444f70aaf902d7af6bad61f5973396e3fbd6510397f4c49556",
+    "config_sha256": "0c4fbf4e7baacee2255415da879f3eda958a42d683b4b73784de398ab291145e",
+    "host_config_sha256": "538a9338a562574c124ddeac830e63e708ae0ff6391f8fab2dc294a952a9cd1c",
+    "mounts": [],
+    "mounts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "ExitCode": 255,
+      "OOMKilled": false,
+      "StartedAt": "2026-12-16T12:53:18.665085495Z",
+      "FinishedAt": "2026-12-16T15:20:06.2676255Z"
+    },
+    "health": null,
+    "ports": {}
+  }
+]

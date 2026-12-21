@@ -1,0 +1,248 @@
+{
+  "status": "CODE_APPROVED_OFFLINE_REVALIDATED_WITH_BASELINE_FAILURES",
+  "created_utc": "2026-12-19T06:32:49.988606+00:00",
+  "runtime_entries": 548,
+  "inventory_file_sha256": "912dd47b40c66b03f8ea2a3a03201e9a72949f61ee90e1c4da15d91ef26c2f37",
+  "previous_freeze_sha256": "baaef70fe592733026f129071ff3280f694b58d663cd24dd01dfac39177ca414",
+  "source_changes_from_previous_freeze": [
+    "evals/self_service_worker.py",
+    "src/utils/response_projection.py"
+  ],
+  "new_tests": [
+    "tests/api/test_turn_projection_identity.py",
+    "tests/evals/test_worker_failure_capture.py"
+  ],
+  "datasets_unchanged": true,
+  "oracle_definition_unchanged": true,
+  "evaluation_worker_changed": true,
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "prior_evidence_unchanged": true,
+  "provider_and_settings_unchanged": true,
+  "code_review": {
+    "verdict": "APPROVED",
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "agent": "/root/persisted_turn_review",
+    "critical": 0,
+    "important": 0,
+    "minor_with_impact": 0,
+    "independent_final_worker_tests_passed": 12,
+    "initial_finding_closed": "Capture non-object ask/approval JSON before shape guards; protect normalized response from non-object nested approval.turn",
+    "reviewed_source_sha256": {
+      "src/utils/response_projection.py": "69c987aa4ab2d159de73ddb90008efee03f349932c3cc259e921e07074405e07",
+      "evals/self_service_worker.py": "258a4eac615d6ac5619c314b8052776c0bae31ee6e20d0b01505922e29be318a",
+      "tests/api/test_turn_projection_identity.py": "6a9a63b21a6625680b26f041d68e8d39d706f47a670334e4ef83e4472014e812",
+      "tests/evals/test_worker_failure_capture.py": "bd8c94be978b742c6da8757e906d8dbee85cbb1a2d295a94b3ae4910ec70be1d"
+    },
+    "acceptance_approved": false,
+    "original_live_deny_reason": "UNKNOWN",
+    "legacy_identity_migration_in_scope": false
+  },
+  "regression": {
+    "created_utc": "2026-12-19T06:32:01.383585+00:00",
+    "current": {
+      "exit_code": 1,
+      "counts": {
+        "tests": 1228,
+        "failures": 16,
+        "errors": 1,
+        "skipped": 8
+      },
+      "failures": [
+        [
+          "tests.agents.test_analytics_graph",
+          "test_analytics_graph_single_query_flow",
+          "failure"
+        ],
+        [
+          "tests.agents.test_analytics_planner",
+          "test_planner_complex_question_multi_tasks",
+          "failure"
+        ],
+        [
+          "tests.agents.test_response_synthesizer",
+          "test_synthesize_column_case_insensitivity",
+          "failure"
+        ],
+        [
+          "tests.agents.test_response_synthesizer",
+          "test_synthesize_kpi_only",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[interrupt]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[none]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[request]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[shutdown]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[close]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[interrupt]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[none]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[request]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_role_matrix_admin_vs_analyst_pii_access",
+          "failure"
+        ],
+        [
+          "tests.evals.test_self_service_dataset",
+          "test_development_dataset_has_six_cases_and_preserves_demo_questions",
+          "failure"
+        ],
+        [
+          "tests.test_graph_lifecycle",
+          "test_supervisor_shared_async_checkpointer_reuses_graph",
+          "error"
+        ],
+        [
+          "tests.test_graph_lifecycle",
+          "test_supervisor_shared_async_checkpointer_reuses_graph",
+          "failure"
+        ],
+        [
+          "tests.test_phase8_account_activity",
+          "test_turn_trace_is_scoped_to_conversation_owner",
+          "failure"
+        ]
+      ]
+    },
+    "baseline": {
+      "exit_code": 1,
+      "counts": {
+        "tests": 1208,
+        "failures": 16,
+        "errors": 1,
+        "skipped": 8
+      },
+      "failures": [
+        [
+          "tests.agents.test_analytics_graph",
+          "test_analytics_graph_single_query_flow",
+          "failure"
+        ],
+        [
+          "tests.agents.test_analytics_planner",
+          "test_planner_complex_question_multi_tasks",
+          "failure"
+        ],
+        [
+          "tests.agents.test_response_synthesizer",
+          "test_synthesize_column_case_insensitivity",
+          "failure"
+        ],
+        [
+          "tests.agents.test_response_synthesizer",
+          "test_synthesize_kpi_only",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[interrupt]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[none]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[request]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_fallback_suite_lifecycle[shutdown]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[close]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[interrupt]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[none]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_component8_live_suite_closes_client[request]",
+          "failure"
+        ],
+        [
+          "tests.evals.test_benchmark_matrix",
+          "test_role_matrix_admin_vs_analyst_pii_access",
+          "failure"
+        ],
+        [
+          "tests.evals.test_self_service_dataset",
+          "test_development_dataset_has_six_cases_and_preserves_demo_questions",
+          "failure"
+        ],
+        [
+          "tests.test_graph_lifecycle",
+          "test_supervisor_shared_async_checkpointer_reuses_graph",
+          "error"
+        ],
+        [
+          "tests.test_graph_lifecycle",
+          "test_supervisor_shared_async_checkpointer_reuses_graph",
+          "failure"
+        ],
+        [
+          "tests.test_phase8_account_activity",
+          "test_turn_trace_is_scoped_to_conversation_owner",
+          "failure"
+        ]
+      ]
+    },
+    "new_failures": [],
+    "resolved_failures": [],
+    "live_api_calls": 0,
+    "baseline_reused": true
+  },
+  "live_api_calls": 0,
+  "acceptance_pass": false,
+  "acceptance_status": "STOPPED_NOT_RERUN",
+  "acceptance_candidate_refrozen": false,
+  "original_live_projection_reason": "UNKNOWN_DUE_TO_MISSING_RAW_CAPTURE",
+  "holdout_rotation_required_by_this_fix": false,
+  "rotation_reason": "Only development DEV-01 drove this fix; v3 holdout was not run or used for tuning",
+  "review_temp_cleanup": "First reviewer test wrapper cleanup blocked by automatic approval review: blocked by policy; temporary folders retained"
+}

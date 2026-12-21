@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "package": "G6-G05 / T5 integration",
+  "run_id": "20261217T040111Z-g05-integration",
+  "candidate_id": "20261217T040111Z-g05-integration-c21113f9538f",
+  "created_utc": "2026-12-17T04:09:44.770180+00:00",
+  "status": "INTEGRATED_REVIEW_APPROVED",
+  "review_verdict": "APPROVE_AFTER_CORRECTION",
+  "freeze_eligible": false,
+  "gate_6_pass": false,
+  "acceptance_live_executed": false,
+  "runtime": {
+    "utc": "2026-12-17T04:05:30.001646+00:00",
+    "runtime_entries": 534,
+    "runtime_sha256": "c21113f9538f4030f6eb1bbb75a2c23dad7c4c4af42c7b13e09fd7f30a56374e",
+    "changed_paths": 4,
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "branch": "codex/chat-first-baseline"
+  },
+  "input_candidate_id": "20261217T030849Z-c06-post-review-bfb17a8f7551",
+  "input_manifest_sha256": "d6dc4acdd4c1af47454f728b470e281713410404d89c4032876d646df608abee",
+  "g05_run_id": "20261217T033814Z-g05",
+  "g05_evidence_index_sha256": "fe34e67ecb425ea5de9dc60f49d68a079aef9553f0be2482d92f017bf8596c5d",
+  "review": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "initial": "NEEDS_CHANGES",
+    "final": "APPROVE",
+    "correction": "Include displayed identity and role in account trigger accessible name."
+  },
+  "validation": {
+    "frontend_files": 47,
+    "frontend_tests": 261,
+    "type_check_exit": 0,
+    "build_exit": 0,
+    "browser_matrix_cases": 36,
+    "contrast_samples": 80,
+    "contrast_failures": 0,
+    "full_linux": "BLOCKED - Docker daemon unavailable"
+  },
+  "report": {
+    "path": "gate-6-g05-codex-integration-review.md",
+    "sha256": "0394de37caa5224709837af4b0ac53141248cd07abc98cfecda8cd5d9d4645d5"
+  },
+  "evidence_index": {
+    "path": "gate-6-g05-integration-evidence/20261217T040111Z-g05-integration/evidence-index.json",
+    "sha256": "d2ba8f5773aa35b5ed88d0f68e92a43a6751e4ef816cc89bc0cb6921aa26192f"
+  },
+  "remaining": [
+    "Full Linux/container regression unavailable.",
+    "Prior Linux baseline failures and final acceptance remain open.",
+    "Empty initials and dynamic mobile viewport sizing retained as C06 follow-ups."
+  ],
+  "settings": "No changes to backend/provider settings, budgets, datasets, oracle or dependencies.",
+  "c05_mutated": false
+}

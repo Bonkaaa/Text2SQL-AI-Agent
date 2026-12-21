@@ -1,0 +1,88 @@
+{
+  "run_id": "20261216T152505Z-c04-docker-recovery",
+  "sealed_utc": "2026-12-16T15:29:16.771790+00:00",
+  "files": [
+    {
+      "path": "c05-container-comparison.json",
+      "bytes": 644,
+      "sha256": "c654ae63427c52baed9003a358d94da92d7f56b130a1963ad0b65ba10d1433ca"
+    },
+    {
+      "path": "c05-entry-http.json",
+      "bytes": 355,
+      "sha256": "fd41fd07fbed84d5c64d087e1e0a2eb411601e8e0fc78757623b12dca0c5621b"
+    },
+    {
+      "path": "c05-final-inspect.json",
+      "bytes": 4126,
+      "sha256": "6fe7d82b8fb3998834e30b8e37a17b536cc509a1c4eee2343f619c87e2adc404"
+    },
+    {
+      "path": "c05-readonly-storage-audit.json",
+      "bytes": 3943,
+      "sha256": "140578566c6aea41ef1d8c3a8512d819a5211470433a3b0afddf2b6dad1066c9"
+    },
+    {
+      "path": "c05-readonly-storage-audit.log",
+      "bytes": 3945,
+      "sha256": "05d3609c7176aee4473cbc1615c757e653fbe063d7ef815b501db9e0badb57b2"
+    },
+    {
+      "path": "c05-storage-comparison.json",
+      "bytes": 284,
+      "sha256": "003e65ff4c272108d5325293e4fb3d5b36b0d596dfde6d57ad802b6cfedfda7a"
+    },
+    {
+      "path": "checklist-before-docker-check.txt",
+      "bytes": 105690,
+      "sha256": "9b411d4f868d79509ac3f703fb5e066dd441e845f7015c58bfd027cb1f586591"
+    },
+    {
+      "path": "docker-entry-checks.json",
+      "bytes": 39144,
+      "sha256": "0cd5af1996d10e2eb536e83576e5f4df64614c39c53d5cc80025882fece9167b"
+    },
+    {
+      "path": "docker-final-inventory.json",
+      "bytes": 1463,
+      "sha256": "08b941129f08fe43866bc5fa4dc004cd6bd49f8fbc91190f319bcc124f6121a9"
+    },
+    {
+      "path": "entry-state-summary.json",
+      "bytes": 662,
+      "sha256": "3cb497615cfe73d4eeb2c97a2e171e15d3dc4ab0207a59e5168b74c2bfab9c52"
+    },
+    {
+      "path": "readonly-audit-commands.json",
+      "bytes": 10371,
+      "sha256": "796fac11697d915657cc3d4b230b77741f867ce0a76e59053fea98ff9a2f850e"
+    },
+    {
+      "path": "readonly-storage-audit.py.txt",
+      "bytes": 1964,
+      "sha256": "dcf7f85eb8aa9dde51677e3aa47039341fdacc67da5cb0a31140f41c50cf8550"
+    },
+    {
+      "path": "secret-scan.json",
+      "bytes": 155,
+      "sha256": "fb4c864b67291de9708926679663810841772be4b06d9265f0fbf62f4b28eb9c"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1554,
+      "sha256": "3181d765dfc22d843314b32ff31413c93fbe2ceb89cbedcefbba66c7bc0a3def"
+    }
+  ],
+  "external_deliverables": [
+    {
+      "path": "../../gate-6-c04-docker-check-report.md",
+      "sha256": "06be9ccf51e48d4f83c45b2c16e6f42e227bf84df6b4bd845b99788afe8afb34"
+    },
+    {
+      "path": "../../gate-6-checklist.md",
+      "sha256": "682018cf900ec75c6b2f86af6b314109b0f0e32a61857619aefbcfaa553c9398"
+    }
+  ],
+  "original_C04_run_unchanged": true,
+  "self_hash_excluded": true
+}

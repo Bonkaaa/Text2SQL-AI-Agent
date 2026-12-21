@@ -1,0 +1,82 @@
+[
+  {
+    "path": "evals/datasets/benchmark_business_analytics_vi.json",
+    "sha256": "2a2d09007cc47a598a792c4d23ba5c65e970b9c30b5e2fda214be0f7805039d1",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/datasets/benchmark_vi.json",
+    "sha256": "ea53e97efc3cbc0a83a18233d5204d73d0238540601caae28aeb485511bfc909",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/datasets/self_service_development_vi.json",
+    "sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/datasets/self_service_gate4_variants_vi.json",
+    "sha256": "07bb68d67d8283f5edcf08d19b5553e23e74f3469a02c651957e8de64d4017e8",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/datasets/self_service_holdout_vi.json",
+    "sha256": "c36be2d569b6b0062ee3283054f36e7018c7d3c68c0ad06551a77e18298bbeb7",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/self_service_runner.py",
+    "sha256": "14136e0d914d22df1bde9995de5cdd0073412e1eec6f9f0fc98558693c61020d",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/self_service_period_projection.py",
+    "sha256": "31bd4cd16e8e2b0cfb4837436021e78e15d4d8fe197273242ddeb02f10017770",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/self_service_contracts.py",
+    "sha256": "3319adfc87fe0408526a911a520cd11ad09198a8991b26aaaae73185746013c3",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/self_service_oracle.py",
+    "sha256": "36f3bdc18e181d9a09d7db6ffb6796ceb8199a218fcbf9d4cce49fef3f02807b",
+    "matches_c02": true
+  },
+  {
+    "path": "evals/self_service_worker.py",
+    "sha256": "b8213c8541f41195ce205a0164192cff8263cddfceb1838fb4c52088e5d83b8d",
+    "matches_c02": true
+  },
+  {
+    "path": "scripts/run_chat_first_backend.py",
+    "sha256": "33778697616ac131a87a58d30ccaab4e2578a30d45b4ab130bdfa841c425d8ed",
+    "matches_c02": true
+  },
+  {
+    "path": "tests/evals/test_self_service_runner.py",
+    "sha256": "aa8f1e5ed6ab2a2295801a8dd90dd27a266eb3fdf9596ac0bf935c5d1538bdde",
+    "matches_c02": true
+  },
+  {
+    "path": "pyproject.toml",
+    "sha256": "2c712be6a298f1b234d60e7ef80300d253e936b5a8aa0603d578041758f3b15d",
+    "matches_c02": true
+  },
+  {
+    "path": "requirements.txt",
+    "sha256": "95ba2c3e80f44e69918f1bed2d368c6d44c273d5f0e26d078a45c488ba2e107d",
+    "matches_c02": true
+  },
+  {
+    "path": "src/frontend/package-lock.json",
+    "sha256": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550",
+    "matches_c02": true
+  },
+  {
+    "path": "src/frontend/package.json",
+    "sha256": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879",
+    "matches_c02": true
+  }
+]

@@ -1,0 +1,40 @@
+[
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "fd5bbdad41b2a4c5f578bfe3f93dfd84bed79f2b207e27e2f69fa05bbeccf2b7",
+      "26482a5b1ba6066fb61a59eb76c1d051c54ac5c82f4a140f07eeda0f2aa5790c"
+    ],
+    "exit": 0,
+    "time": "2026-12-16T15:35:29.481441+00:00"
+  },
+  {
+    "args": [
+      "docker",
+      "start",
+      "fd5bbdad41b2a4c5f578bfe3f93dfd84bed79f2b207e27e2f69fa05bbeccf2b7"
+    ],
+    "exit": 0,
+    "time": "2026-12-16T15:35:29.854999+00:00"
+  },
+  {
+    "args": [
+      "docker",
+      "start",
+      "26482a5b1ba6066fb61a59eb76c1d051c54ac5c82f4a140f07eeda0f2aa5790c"
+    ],
+    "exit": 0,
+    "time": "2026-12-16T15:35:38.396381+00:00"
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "fd5bbdad41b2a4c5f578bfe3f93dfd84bed79f2b207e27e2f69fa05bbeccf2b7",
+      "26482a5b1ba6066fb61a59eb76c1d051c54ac5c82f4a140f07eeda0f2aa5790c"
+    ],
+    "exit": 0,
+    "time": "2026-12-16T15:35:40.792045+00:00"
+  }
+]

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "rubric_dimensions": [
+    "scope/assumptions",
+    "numeric correctness",
+    "objective completeness",
+    "analysis quality",
+    "limitations/recommendations"
+  ],
+  "threshold": {
+    "answer_partial_min_score": 8,
+    "dimension_min_score": 1
+  },
+  "reviewer": null,
+  "cases": [
+    {
+      "case_id": "DEV-01",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-02",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-03",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-04",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-05",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-06",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-07",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-08",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-09",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-10",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-11",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "DEV-12",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    }
+  ]
+}

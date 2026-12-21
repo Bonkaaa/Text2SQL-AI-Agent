@@ -1,0 +1,19 @@
+{
+  "freeze_sha256": "27bab57d3b0517a2748f84a27197e30820f2c0608384b307198e4871d07b9d0d",
+  "dataset_sha256": "02a8118a8a2e2e207eb1a5696df55ba348393d8464c8ef91dd224b412feaac3a",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "cases": 38,
+  "queries": 37,
+  "empty_results": 0,
+  "oracle_results_sha256": "39018993d1158ca082cf45d4f6c382df999a59b2d4fbbffebeba3c129f2f4ff5"
+}

@@ -1,0 +1,21 @@
+Updating code graph in . (no LLM needed)...
+[graphify watch] 1900 file(s) not classified (no supported extension or shebang), skipped: .cache_xd1urt, .dockerignore, .env.example, .gitignore, .gitkeep, .manifest.json.331fcefd.tmp (+1894 more)
+[graphify watch] warning: 1900 of 7783 files seen (24%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+[graphify watch] Incremental: re-extracting 787 of 5883 scanned files that changed since the last build.
+  AST cache: 0/784 files served from cache (0%); 784 to extract
+  AST extraction: 100/784 uncached files (12%) [12 workers]
+  AST extraction: 200/784 uncached files (25%) [12 workers]
+  AST extraction: 300/784 uncached files (38%) [12 workers]
+  AST extraction: 400/784 uncached files (51%) [12 workers]
+  AST extraction: 500/784 uncached files (63%) [12 workers]
+  AST extraction: 600/784 uncached files (76%) [12 workers]
+  AST extraction: 700/784 uncached files (89%) [12 workers]
+  AST extraction: 784/784 uncached files (100%) [12 workers]
+[graphify watch] community set changed since labeling (0 saved labels, 4117 communities now; renamed 30 community(ies) by their hub). Run `graphify label` to refresh names with the LLM.
+Graph has 42486 nodes (above 5000 limit). Building aggregated community view...
+graph.html written (aggregated: 4117 community nodes, 4010 cross-community edges)
+Tip: run with --obsidian for full node-level detail.
+[graphify watch] Rebuilt: 42486 nodes, 61662 edges, 4117 communities
+[graphify watch] graph.json, graph.html and GRAPH_REPORT.md updated in graphify-out
+Code graph updated. For doc/paper/image changes run /graphify --update in your AI assistant.
+Tip: set GEMINI_API_KEY or GOOGLE_API_KEY to use Gemini for semantic extraction.

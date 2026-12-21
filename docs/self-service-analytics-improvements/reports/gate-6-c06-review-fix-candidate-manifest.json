@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "package": "G6-C06 / T5",
+  "run_id": "20261216T164544Z-c06-review",
+  "candidate_id": "20261216T164544Z-c06-review-38492507b270",
+  "created_utc": "2026-12-16T17:04:45.828152+00:00",
+  "status": "REVIEW_REQUIRED",
+  "freeze_eligible": false,
+  "gate_6_pass": false,
+  "acceptance_live_executed": false,
+  "later_packages_executed": false,
+  "runtime": {
+    "utc": "2026-12-16T17:03:39.222572+00:00",
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "runtime_entries": 534,
+    "runtime_sha256": "38492507b2707d9d15960b831ccfdaca40952ef92c7cb9f75efdbe966ae9ec4e",
+    "changed_from_c06": 17,
+    "tracked_diff_head_sha256": "d974d14549d027eb2a8e9fea7900f6985904a3598087cf33f3f9faa6976a07ce",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status_sha256": "042b2bdb762d74a87a33af55d38b31559c06ae0996c06c86c035bcc273c03b00"
+  },
+  "c05_manifest_sha256": "1357a3af9cc9e7b9c3b45e1cd7cf27c65edaaf08844e3b61717a99dfe47ec4a9",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "report": {
+    "path": "gate-6-c06-review-fix-report.md",
+    "sha256": "16a0bad708f54fb8a20200d440eb75225a5c20f9959b764a2d996486d2741562"
+  },
+  "evidence_index": {
+    "path": "gate-6-c06-evidence/20261216T164544Z-c06-review/evidence-index.json",
+    "sha256": "d5c5b65060a22ca7450ec10df79b272a589344ad8cd4299d4b25c0b8a3e5bd96"
+  },
+  "limitations": [
+    "Linux full regression has 13 baseline failures and one teardown error on the same test.",
+    "No live provider acceptance or fresh browser verification.",
+    "G05 handoff and independent scorer/narrative review remain open."
+  ]
+}

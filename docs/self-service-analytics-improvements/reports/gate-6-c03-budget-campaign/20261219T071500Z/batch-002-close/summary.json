@@ -1,0 +1,120 @@
+{
+  "created_utc": "2026-12-19T17:53:54.168222+00:00",
+  "freeze_sha256": "1faa5c1072b7f7294df8278d97ed76c49688a9d1fd86d99ca61b6a9ad984d4b2",
+  "scheduled_turns": 150,
+  "accounted_chains": 101,
+  "remaining_chains": 16,
+  "next": {
+    "label": "holdout-3-chain-17",
+    "split": "holdout",
+    "dataset": "evals/datasets/self_service_holdout_v3_vi.json",
+    "chain_id": "R3-17",
+    "case_ids": [
+      "R3-17"
+    ]
+  },
+  "capture_counts_including_terminal_failure": {
+    "captured": 113,
+    "worker_error": 6,
+    "skipped_dependency": 6
+  },
+  "numeric_verdict_counts": {
+    "not_assessed": 71,
+    "pass": 53,
+    "needs_review": 1,
+    "fail": 1
+  },
+  "numeric_findings": [
+    {
+      "label": "development-1-chain-02",
+      "case_id": "DEV-02",
+      "oracle": null,
+      "verdict": "needs_review",
+      "reason": "sql_date_role_missing_or_conflicting"
+    },
+    {
+      "label": "development-3-chain-01",
+      "case_id": "DEV-01",
+      "oracle": "segment_contribution",
+      "verdict": "fail",
+      "reason": "result_values_mismatch"
+    }
+  ],
+  "terminal_failures": [
+    {
+      "label": "holdout-1-chain-02",
+      "finding": "R3-02 semantic rejection before dispatch; retry budget exhausted"
+    },
+    {
+      "label": "holdout-1-chain-26",
+      "finding": "R3-26 expected clarification; received ERROR/blocked without SQL"
+    },
+    {
+      "label": "holdout-1-chain-27",
+      "finding": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-30",
+      "finding": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-32",
+      "finding": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-14",
+      "finding": "R3-14 retry_budget_exhausted"
+    },
+    {
+      "label": "holdout-2-chain-27",
+      "finding": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-30",
+      "finding": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-32",
+      "finding": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-3-chain-02",
+      "finding": "R3-02 retry_budget_exhausted"
+    }
+  ],
+  "quota_unassessed": [
+    {
+      "label": "holdout-2-chain-08",
+      "finding": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "finding": "R3-20 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "finding": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    }
+  ],
+  "batch_002_http": [
+    {
+      "count": 475,
+      "status": "200",
+      "quota": ""
+    },
+    {
+      "count": 13,
+      "status": "429",
+      "quota": "minute"
+    },
+    {
+      "count": 12,
+      "status": "503",
+      "quota": ""
+    }
+  ],
+  "gate_verdict": "FAIL",
+  "campaign_complete": false,
+  "manual_review": "pending",
+  "note": "Interrupted retries excluded. Skipped quota chains are not accepted and require paced revalidation."
+}

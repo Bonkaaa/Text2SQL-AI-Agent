@@ -4,4 +4,8 @@ line-length = 88
 [lint.per-file-ignores]
 "scripts/*" = ["N999", "BLE001"]
 "scripts/**/*" = ["N999", "BLE001"]
+# Frozen C05 evidence scripts retain their original bytes and hashes.
+"docs/self-service-analytics-improvements/reports/gate-6-c05-evidence/20261216T123547Z-c05/migration_probe.py" = ["I001"]
+"docs/self-service-analytics-improvements/reports/gate-6-c05-evidence/20261216T123547Z-c05/prepare_candidate.py" = ["F401"]
+"docs/self-service-analytics-improvements/reports/gate-6-c05-evidence/20261216T123547Z-c05/runtime_probe.py" = ["I001"]
 

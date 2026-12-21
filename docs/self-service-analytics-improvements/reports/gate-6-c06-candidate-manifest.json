@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "package": "G6-C06 / T5",
+  "run_id": "20261216T154537Z-c06",
+  "candidate_id": "20261216T154537Z-c06-dfc3748e5d8d",
+  "created_utc": "2026-12-16T16:32:57.338689+00:00",
+  "status": "REVIEW_REQUIRED",
+  "freeze_eligible": false,
+  "gate_6_pass": false,
+  "acceptance_live_executed": false,
+  "later_packages_executed": false,
+  "runtime": {
+    "utc": "2026-12-16T16:19:43.394284+00:00",
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "runtime_entries": 533,
+    "runtime_sha256": "dfc3748e5d8ddc8605b4f95c634b4f3d734c358a948b696b3755ab3480640861",
+    "c02_inventory_sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+    "c05_recorded_sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+    "changed_paths": 32,
+    "tracked_diff_head_sha256": "627b3cb57425cd2b98b74ca0217ca6ea464cdf1db3440424483fbffa37d445e7",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status_sha256": "48245736ed7af05247d4833ac03b0e5261086ecc2cd75e8ed712c236379f54fd",
+    "method": "C02 canonical JSON inventory including tracked flag; constraints-c06.txt added to fixed paths. Git hashes precede final report and checklist."
+  },
+  "git": {
+    "tracked_diff_head_sha256": "38da6783d6da7b7abb432e45414b5c0a417ee92db1a52ce48c798c6328edf263",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status_sha256": "a0e6d910f04b1d79fc54513260f7ebedf7db326d7dd3d70c3ab79466ea1ce3d6",
+    "note": "Status captured before this manifest is written. Runtime inventory covers untracked runtime files."
+  },
+  "input": {
+    "c05_manifest_sha256": "1357a3af9cc9e7b9c3b45e1cd7cf27c65edaaf08844e3b61717a99dfe47ec4a9",
+    "c05_manifest_matches": true,
+    "c02_runtime_sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+    "historical_inputs": "historical-inputs.json"
+  },
+  "settings": {
+    "profile": "isolated test profile",
+    "llm_provider": "gemini",
+    "tier1_model": "gemini-3.5-flash-lite",
+    "tier2_model": "gemini-3.5-flash-lite",
+    "temperature": 0,
+    "max_tokens": 2048,
+    "max_tasks": 3,
+    "max_sql_dispatches": 5,
+    "max_active_seconds": 120,
+    "max_retries": 3,
+    "max_explain_probes": 16,
+    "reference_date": "1995-07-01",
+    "timezone": "UTC",
+    "hitl_rows_threshold_override_in_probes": 0
+  },
+  "schemas": {
+    "isolated": {
+      "app": {
+        "exists": true,
+        "user_version": 0,
+        "schema_version": 38,
+        "tables": [
+          "account_activity",
+          "audit_logs",
+          "conversations",
+          "messages",
+          "pending_approvals",
+          "saved_analyses",
+          "saved_queries",
+          "sql_runs",
+          "users"
+        ],
+        "schema_sha256": "f218990246491a143dba7bc7f255472ba02b2137892c6f5ac76b0545ed99f5fd"
+      },
+      "checkpoint": {
+        "exists": true,
+        "user_version": 0,
+        "schema_version": 2,
+        "tables": [
+          "checkpoints",
+          "writes"
+        ],
+        "schema_sha256": "aa6b9be5d9014c07cd3b855a18df91a6e54ae0b92b5fa08720783b56f272dae9"
+      },
+      "pending": {
+        "exists": false
+      }
+    },
+    "pending": {
+      "user_version": 0,
+      "schema_version": 10,
+      "tables": [
+        "pending_approvals",
+        "session_ownership"
+      ],
+      "schema_sha256": "f60bebe060f851a42c3d29aa175cd2ab5306955b25de3d65e9d5bfb9c7dd00cd"
+    }
+  },
+  "warehouse": {
+    "source_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "source_sidecars": [],
+    "copy": "D:/Codex-C06-Storage/20261216T154537Z-c06/warehouse/tpch.duckdb",
+    "copy_verified": "storage.json"
+  },
+  "environment": {
+    "windows": {
+      "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+      "platform": "Windows-10-10.0.22000-SP0",
+      "dependencies": {
+        "orjson": {
+          "import_version": "3.12.0",
+          "metadata_versions": [
+            "3.12.0"
+          ]
+        },
+        "packaging": {
+          "import_version": "26.3",
+          "metadata_versions": [
+            "26.3"
+          ]
+        },
+        "setuptools": {
+          "import_version": "65.5.0",
+          "metadata_versions": [
+            "65.5.0"
+          ]
+        }
+      }
+    },
+    "linux": {
+      "orjson": {
+        "import_version": "3.12.0",
+        "metadata_versions": [
+          "3.12.0"
+        ]
+      },
+      "packaging": {
+        "import_version": "26.3",
+        "metadata_versions": [
+          "26.3"
+        ]
+      },
+      "setuptools": {
+        "import_version": "65.5.0",
+        "metadata_versions": [
+          "65.5.0"
+        ]
+      }
+    },
+    "linux_python": "3.11.18",
+    "test_images": {
+      "g6-c06-pinned:20261216T154537Z-c06": "sha256:b715ed62669ac44659af0a7f81ebc15a61426640a228c691af1acfbbd39afc93",
+      "g6-c06-deps:20261216T154537Z-c06": "sha256:93ebb7fe2951295bd25e3088531269ea3d3dc4811c34278ddcb2efde3863f8a0"
+    },
+    "network": "disabled for Linux tests",
+    "deployment": "source candidate only; isolated temporary API and Next.js stopped"
+  },
+  "tests": {
+    "windows_related": {
+      "passed": 201,
+      "exit": 0
+    },
+    "frontend": {
+      "passed": 251,
+      "typecheck_exit": 0,
+      "build_exit": 0
+    },
+    "linux_full": {
+      "passed": 1113,
+      "failed": 14,
+      "skipped": 8,
+      "errors": 1,
+      "exit": 1,
+      "seconds_pytest": 129.09,
+      "command": "linux-6-command.json"
+    },
+    "baseline_comparison": {
+      "failed": 13,
+      "errors": 1,
+      "passed": 2,
+      "scope": "selected tests on archived C05 source"
+    },
+    "dataset_isolated": {
+      "passed": 1,
+      "exit": 0
+    },
+    "restart": {
+      "exit": 0
+    },
+    "ui": {
+      "exit": 0
+    }
+  },
+  "limitations": [
+    "Full Linux regression remains failing. Dataset passes alone; full-suite DuckDB connection conflict remains open.",
+    "Time-series live provider draft and full G04 matrix unverified. G05 presentation handoff remains pending.",
+    "No live development, demo or holdout acceptance was run. Independent Gemini scorer/narrative review remains pending."
+  ],
+  "evidence": {
+    "index": "gate-6-c06-evidence/20261216T154537Z-c06/evidence-index.json",
+    "sha256": "7ce5b8900dc70df7ca623cbef0a71254103dbdddf65e939fc7f6b6f0803aad97",
+    "file_count": 417
+  },
+  "report": {
+    "path": "gate-6-c06-report.md",
+    "sha256": "e7bb77ccb3f644af9999084913397d40e83420a6c76fb71b23475987f6e589be"
+  },
+  "checklist": {
+    "path": "gate-6-checklist.md",
+    "sha256": "eac2e36bb73b3247077fcafc95d182eb9b34149c709eda9a1a3e7e7f7fcd11f6"
+  }
+}

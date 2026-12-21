@@ -1,0 +1,65 @@
+{
+  "files": [
+    {
+      "path": "execution-ledger.json",
+      "bytes": 128,
+      "sha256": "d366920114d187d0dff552bf14a4af0fc9fbe263faed80b7761736f15a30f5c8"
+    },
+    {
+      "path": "live-executed.py.txt",
+      "bytes": 13121,
+      "sha256": "ae5f5b995dfd239f1a4f0f8baad40b81b2b7384806c1894e871228bcc5aece08"
+    },
+    {
+      "path": "live.py.txt",
+      "bytes": 13121,
+      "sha256": "ae5f5b995dfd239f1a4f0f8baad40b81b2b7384806c1894e871228bcc5aece08"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/checkpoint.json",
+      "bytes": 281,
+      "sha256": "3c664d21c03fd5c128072351ab49a85bb44f94d61bc2637d4a0392f3c784b0eb"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/events.jsonl",
+      "bytes": 1006,
+      "sha256": "5c11925076c8f046fbdeda2ad9247935479b0eae38470b739dde1c3cb6cf21c8"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/manifest.json",
+      "bytes": 2485,
+      "sha256": "bf46809cdee6ee3db8ee0777b845c3a18e0beab226f1b8a77180a99fdc1f02e6"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/observations.json",
+      "bytes": 1224249,
+      "sha256": "c698ccb5b0d14d6dc0d2161c5dc5dd50f652a296c8026ade50c0e27784873123"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/oracle-results.json",
+      "bytes": 245017,
+      "sha256": "028f3609b05544b6f650e1660eacb9c3a10bb50d7bfcbc8f25d6a62c6f2992be"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/review.json",
+      "bytes": 1870,
+      "sha256": "51ea41321efb5fbc781b2b41a8c83daf4f0dec1c250b48b25f67b3dbbd5bc559"
+    },
+    {
+      "path": "runs/20261218T141230Z-32031c1a/summary.json",
+      "bytes": 1377,
+      "sha256": "b3135b79aeb43fddbbe81355e4a94749c5806c70c5871e8edab7ffbe5dd55b74"
+    },
+    {
+      "path": "stage.json",
+      "bytes": 370,
+      "sha256": "30cc525884b34337b52b8d3fa3c3b3b78adcdcb424f9edfb2a131b4c946a4e4e"
+    },
+    {
+      "path": "stop-report.md",
+      "bytes": 505,
+      "sha256": "86142ba7c16ebda60065ec4b3180260418b7637447c7953d5e8b675371a84212"
+    }
+  ],
+  "index_self_hash": "excluded"
+}

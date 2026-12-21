@@ -1,0 +1,42 @@
+{
+  "verdict": "APPROVED",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "critical": [],
+  "important": [],
+  "assessment": "Final reviewer approved a new candidate freeze and fresh live revalidation after four independent tie-order probes. Reviewed scope includes geography, date evidence, provenance, contribution ordering, pacing, diagnostics, rotation and freeze.",
+  "declined": [
+    "Fresh live acceptance",
+    "Original R3-26 initiating exception",
+    "Unrelated baseline test failures"
+  ],
+  "offline_validation": {
+    "targeted_passed": 228,
+    "ruff": "passed",
+    "latest_tie_and_entrypoint_tests": 13,
+    "broad_passed": 738,
+    "broad_failed": 14,
+    "baseline_reproduced_failures": 13,
+    "supervisor_isolated_baseline": "passed"
+  },
+  "reviewed_sha256": {
+    "evals/datasets/self_service_holdout_v4_vi.json": "4f9ea63e84685a195e2eed53d1e154f9220b3e3dce383e27976806a138a10cf8",
+    "evals/gemini_request_budget.py": "4f7724fa173eedb7ec3ce237f897e2a728d9943bd4fc486610863aedcb6d282b",
+    "evals/self_service_worker.py": "e62de9732838e4b98c2605003468f80f30fad9886ddbecfd444f7babc0c1d1cb",
+    "scripts/c03_campaign.py": "c8c1c8de17068db0d0b60f4239047b1997ba95d86e2b1b16b2086051041bad6a",
+    "scripts/c03_refreeze.py": "47e677a50f5802a60da0aba407263769b4df46d185617c83c67dffb79cf0dc51",
+    "scripts/rotate_c03_holdout.py": "26676f31cddbdd41e90bc8c8a71a3ce5c070b4cf23d294d42f02cc42ce7912bf",
+    "src/agents/analytics/response_synthesizer.py": "8f9b9054e09b14a714ceeacad21736541029fc3c92d73f009b295ca9537a8ede",
+    "src/agents/analytics/verification_core/pre_execution.py": "a2708159658d65ffc1f9fcfbee2998d17bb5478dcccf53fd9d09fdb29184b33c",
+    "src/agents/analytics/verification_core/reconciliation.py": "8bde2e26546c037c199cbf61d9c4bffcf8a6395be37188c65a7d1fbdcec09ef7",
+    "src/agents/analytics/verification_core/sql_scope.py": "194640b201c90ef262d63172c64f27eb635ae73de0b667fd8024b8c02575297c",
+    "src/utils/date_role_evidence.py": "14f4e4e9a20c69eaa2c12d984eeba2da1f0df64f74e1aca2ae303d651ea5f103",
+    "src/utils/response_projection.py": "87dd7a5ccd9c89747d0f440592a961e347cf6fe7ccd1ece1ae094c5926dc67d1",
+    "src/utils/schema_context.py": "1857c82020e2afba058c23f546dfd81487369cfd66368948af2e5ea458ae7e4f",
+    "src/utils/verification_provenance.py": "5de95904ab3f99e52add09bcc753621354dc93c5c3c42ec2fdaab7621b38a774",
+    "tests/agents/verification/test_c03_contracts.py": "d29f3ab30361a2ecb6d8c4e280e2b68fceae7f1a8dd488dd278720156f0d1aa2",
+    "tests/agents/verification/test_entrypoints.py": "5b439234d81ed3388a0ecfb57a526dfeab8cefdc259b2550b4b94eaef567c31c",
+    "tests/evals/test_c03_evidence_io.py": "a7c97b39eb3827675f7102a2e26ff0635b854839c1fa22c540eb8f075ce2bbf3",
+    "tests/evals/test_gemini_request_budget.py": "05b9884cc30885b502543d93facea3af3425372c11f223ae27b4a166379eaf9c"
+  }
+}

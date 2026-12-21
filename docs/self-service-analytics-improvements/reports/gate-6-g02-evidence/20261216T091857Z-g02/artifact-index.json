@@ -1,0 +1,273 @@
+{
+  "created_utc": "2026-12-16T09:27:46.005451+00:00",
+  "run_id": "20261216T091857Z-g02",
+  "self_excluded": true,
+  "scope": "G6-G02 evidence, report, and updated checklist (§11 appended; §0-10 preserved byte-for-byte). Prior C01/C02 artifacts untouched; raw Attempt 1/2 logs retained.",
+  "files": [
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-checklist.md",
+      "bytes": 96496,
+      "sha256": "b6e63c0428daacbb9cca4130ceec91ac5d7ba530fe3b6c71d3b8134b98ddbe96"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/00a-robocopy-source-command.json",
+      "bytes": 1098,
+      "sha256": "20fba8f7aaaa151937bc30b9a4f7638d541b2bfc0b9d688fb8bb10402af734a3"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/00a-robocopy-source.log",
+      "bytes": 11965,
+      "sha256": "e3c7501c79ac83fa3fd155096afaf2bcee8a5a2faf2a16a9e8dc232d340ee95e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/00b-robocopy-node-modules-command.json",
+      "bytes": 961,
+      "sha256": "e1ac3d0ae7809980e00e02f34a672b235f6dfc23218a9bd06a60b7a2c4b90de5"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/00b-robocopy-node-modules.log",
+      "bytes": 1846972,
+      "sha256": "8d02332f3fa07bfafe19ceb284a4a126b89d971e4967acb608187d69b47ee423"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/01-ruff-command.json",
+      "bytes": 1493,
+      "sha256": "c7c710399029cf024d417d0adfe9adc30919fa9b2a9aa2571e7c26026ad464b4"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/01-ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/01-ruff.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/01-ruff.stdout.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/02-type-check-command.json",
+      "bytes": 1663,
+      "sha256": "40abb791d27c5888b0dae5b23f80074ba7e73d4e9835d6edbae6666bf734b1bf"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/02-type-check.log",
+      "bytes": 114,
+      "sha256": "907b9310bdae39d69cd2a7eb2be8ca3dd911585d9e72ce6308df181074991207"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/02-type-check.stderr.log",
+      "bytes": 98,
+      "sha256": "7308d86b67350aee9b257869d749aaf8a37823bfba22e2fefbcf6854933d0472"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/02-type-check.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/03-test-command.json",
+      "bytes": 1592,
+      "sha256": "a6853275c5b016200456bb45b951eb444e0b1223655c05c105b7785cf427423e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/03-test.log",
+      "bytes": 6937,
+      "sha256": "cb376948be102891b0e5a7b1c7b917343446f64e32056a91bb7e773cd4aef602"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/03-test.stderr.log",
+      "bytes": 668,
+      "sha256": "b575c37f26e62a0411d21536877f1a82de29c7b5cb7ffb94308e844ab8548288"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/03-test.stdout.log",
+      "bytes": 6253,
+      "sha256": "7c22f905303409fb05940d2e3b351ea252730ece7af16f9937d7ce7b2ea4b239"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/04-build-command.json",
+      "bytes": 1596,
+      "sha256": "a7424237614a74efa45e3138f55bd5aa930f9f8c79d0f278147215c90d69a7e1"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/04-build.log",
+      "bytes": 2997,
+      "sha256": "f3f72ad56642d0fcd731207791df06b52887ba976314b2bcc4fc8aaf04a8771d"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/04-build.stderr.log",
+      "bytes": 71,
+      "sha256": "805e897ed45d4d07343fdf4f05b50b6e9449bf609ee31c20cfa608cfc4f2011a"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/04-build.stdout.log",
+      "bytes": 2910,
+      "sha256": "24e65aba0e6e4ee66a6600998f385d5f8fa641bd33236338d7f10c214fb39e1b"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/checkout-frontend-before.json",
+      "bytes": 136749,
+      "sha256": "1bacc20fd18c2ac1616805e4bf1c979e9291ddccb186cd54c053c6d80d539db8"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/checkout-protected-files-before.json",
+      "bytes": 1883842,
+      "sha256": "c397be746aa2928d624dab494a969d7fc3cda80f0db7b1de0c79cb111c15a6b7"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/closeout-verification.json",
+      "bytes": 837,
+      "sha256": "34e98bf3e8974d79d1291c20098b69f449ae28f368c0a8078035f27d79dc2af9"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/closeout_check.py.txt",
+      "bytes": 7543,
+      "sha256": "8686d15b5b1c76d990ea016793e43d8cba6d20403ef3f93b1e5b6a2c66aef894"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check-attempt2-command.json",
+      "bytes": 699,
+      "sha256": "df8f6f3d7fb3856327d028e1f5c3b93c2f3ca0f804035618a926f320cb9b9bf2"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check-attempt2.json",
+      "bytes": 2310,
+      "sha256": "8d4bba8fbd1cf8e3b113dc7619dc443f6384bf45b10ac826cc95fe7bb11a20b7"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check-attempt2.log",
+      "bytes": 6590,
+      "sha256": "397748302e048f8f87989868711764777b1bab5693eecfc0d413ca211b408850"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check-command.json",
+      "bytes": 661,
+      "sha256": "0ce5da9d7b50636bad82bc3e0a9e822a92b944efa19eeebe3b3603bd0aef09d3"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check.json",
+      "bytes": 3856,
+      "sha256": "e040097d10cd65b179a4e6ac59ce89f9668ec3d063e88b6e9df531c0e25db58f"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry-drift-check.log",
+      "bytes": 8136,
+      "sha256": "fa3e021614eefe67c8905264b0a8fceca2aa797506e78913d48baff01d655e74"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry_drift_check.py.txt",
+      "bytes": 19238,
+      "sha256": "0cfd6a5a00be00c2f691d30018e0b66f2006d7beaea3f08087c5d645f78bc4c5"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/entry_drift_check_attempt2.py.txt",
+      "bytes": 16319,
+      "sha256": "ad27f12c1ed75565691b9d6c13060fbab62452049cd455cd9bd2c3ac6e1af49d"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/g02-checks-summary.json",
+      "bytes": 7536,
+      "sha256": "73400d4a3fc947b7d85d974f6c94979f91a414e2b0a040b06ad404ce283deea8"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/gate-6-checklist-before-g02.txt",
+      "bytes": 90298,
+      "sha256": "86919a507ce8bc7eef06c9e1c667dcbc12cc39086b1d944bb4d53ab10c3789a0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/post-run-integrity-command.json",
+      "bytes": 667,
+      "sha256": "4686ecb6b5ff11832acbd232d4f4f2e864a4221b0ac119e5a0a5b1fded16b6cf"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/post-run-integrity.json",
+      "bytes": 1148,
+      "sha256": "a15ddd15cfba61dee14e14a12aaac1d521f7f9a4c17f0864726406f0a8ab0cc1"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/post-run-integrity.log",
+      "bytes": 5428,
+      "sha256": "96a646ae86396000666a3a673173af45cad5a438f5c634e63aa07b7f37813174"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/post_run_verification.py.txt",
+      "bytes": 13568,
+      "sha256": "843ade47bfb2d4916fb2c6f70b86981ae37eaf938a7d7a6b967058dbcb54bcb5"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/process-check-before-attempt2.json",
+      "bytes": 2729,
+      "sha256": "e78a0a19d3621feb1037bd3219d401bfb6e885b448cbd558d083cfc35a5ad1ca"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/process-check-before.json",
+      "bytes": 3179,
+      "sha256": "817992e2543eb7b9787405f71a696986114747a492ad02f86ee9d222e41fc889"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/run_g02_checks.py.txt",
+      "bytes": 5699,
+      "sha256": "360e9826e49a98f82d81f80220c560e5f83b77fdf226843fc8533f1310fd23a0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-frontend-before.json",
+      "bytes": 25527,
+      "sha256": "435c6d99073e2e0ca75bd0c2a458596294f4143e96ec18b4a02331d783d9020b"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-post-run-diff.json",
+      "bytes": 338,
+      "sha256": "909994cfc2f933936cfba555d8d1f78f13056a61f817867716642c5173b758d3"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification-attempt2-command.json",
+      "bytes": 702,
+      "sha256": "a47007f9a2e1be180970695f9038e6046c1cb59f53d05e1cb1e9aae372651175"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification-attempt2.json",
+      "bytes": 2968,
+      "sha256": "b58c21e4dec605f31332f6d318e04c32b92b5bd66652b950386d686ab0c2af7e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification-attempt2.log",
+      "bytes": 2968,
+      "sha256": "b58c21e4dec605f31332f6d318e04c32b92b5bd66652b950386d686ab0c2af7e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification-command.json",
+      "bytes": 664,
+      "sha256": "7f66b207032756c0b8be2432f571bda25383d22b4142e199aa5204c63390b282"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification.json",
+      "bytes": 26141,
+      "sha256": "d942aa15416f341b3529a6dd8cf12d4612cd6a7a8502f80b8ec490c0816baaa0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/staging-verification.log",
+      "bytes": 26141,
+      "sha256": "d942aa15416f341b3529a6dd8cf12d4612cd6a7a8502f80b8ec490c0816baaa0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/verify_staging.py.txt",
+      "bytes": 8131,
+      "sha256": "93e725233b9e21dce63086967325ad18dc70733924abf115f9e798bdf894bccf"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-evidence/20261216T091857Z-g02/verify_staging_attempt2.py.txt",
+      "bytes": 9063,
+      "sha256": "8a0e878e8e1c1943c55eec78bc4967a7eae7f35f719baf93a5978c2689e52b3b"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-g02-report.md",
+      "bytes": 15730,
+      "sha256": "b70bd6543db1d93142234af8967faa7d1844135da642725e40e1ad801c3c516c"
+    }
+  ]
+}

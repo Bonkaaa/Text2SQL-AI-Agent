@@ -1,0 +1,196 @@
+{
+  "created_utc": "2026-12-15T17:00:38.142166+00:00",
+  "excludes_self": true,
+  "files": [
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-candidate-manifest.json",
+      "bytes": 21184,
+      "sha256": "db1e3a9797623fe823e06ef3989521f8947cc417b4028eb3babd36e6c49566ce"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/approval-cancellation.log",
+      "bytes": 203,
+      "sha256": "b893ca07d4b81a7bbae427381cd129ee376d44f7dd4d5e5634ebff778b8b63e4"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/baseline-and-g4-smoke-verdicts.json",
+      "bytes": 20387,
+      "sha256": "bb419d3a0de09b39a13ac61e602437f41a27261b5d836d69e8042347587a81b5"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/candidate-content-inventory.json",
+      "bytes": 105296,
+      "sha256": "0f511cc8ef2c9e098e60ba4325aff5273b843db55054d18a2a9ec8259f4e9502"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/candidate-runtime.diff",
+      "bytes": 1318185,
+      "sha256": "fcab3a9d0ed749698fa7b83762901895d970310cf8b374e1b0d8e2be03b4aaed"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/closeout-verification.json",
+      "bytes": 1626,
+      "sha256": "3c4194fb5072ee373a97ece53282b50546adad31b8eedec34dbb423f9a7647b8"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/commands.md",
+      "bytes": 9108,
+      "sha256": "a52b177e55bf2ea6868ab9f9369183a60450a154d589216bcfd9a8896e3c1730"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/dataset-byte-hashes.json",
+      "bytes": 883,
+      "sha256": "6315469c7f555098c774b2c65dedad960a9a7ab0a26bf6539a2813f272d3209d"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/evidence-link-audit.json",
+      "bytes": 154890,
+      "sha256": "dc66ea080f9be7abfd5afc93b077b1ffd506203f47ca770cb15878d5e6b2ebee"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/frontend-dependencies.json",
+      "bytes": 4027,
+      "sha256": "f2f7939a8c53e9e43af6136a30c52101223052e640ee6e47695432172508547f"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/g5-manifest-comparison.json",
+      "bytes": 4178,
+      "sha256": "044cb03d84bcc942d22b2e0d8945696204cefeae37650667f9df8919ecfab943"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/gemini-handoff-original.txt",
+      "bytes": 61130,
+      "sha256": "8b92ef6d9861253ddd078da3df5ae9421a0f3197c3e05d29a56f25bd7acfc1b0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/gemini-handoff-preservation.json",
+      "bytes": 258,
+      "sha256": "ccba965997ba1c3820e06264ab6de1ab3f347ab9cfc401d7d41153550b53fca0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/git-diff-warnings.txt",
+      "bytes": 1927,
+      "sha256": "7fcadd06259d9a0f63c0fde985abe3a42275e17ecd28ef0505fc822adf3bdcdf"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/git-status-after.txt",
+      "bytes": 10754,
+      "sha256": "6259acaaab1ad75369524b238730c9d4d727c39817d70b86fc3b69466641948f"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/git-status-before.txt",
+      "bytes": 71864,
+      "sha256": "2e80b2010a72fd1c3cef03842f827f7c4b3ba32c338555c5550047a31aed1c46"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/historical-evidence-preservation.json",
+      "bytes": 20323,
+      "sha256": "1f2518c4f0e4156bed8fd1f5bb08a1ed3d59ec78d88bf834fc0820f1faf4767d"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/historical-regression-log-audit.json",
+      "bytes": 2599,
+      "sha256": "822643b4c27d3412c38218dcc49899737ba6bb31163bd5e331c3baf750557c00"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/historical-run-audit.json",
+      "bytes": 373801,
+      "sha256": "72161f439fab8a354310c262acd08d09a4212e64d6423f7427ec0c051e82c4ff"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/narrow-check-commands.json",
+      "bytes": 3477,
+      "sha256": "f54f8a50583b193888150f7ae12fa7acef864be48b46e16e67c7bcc814a21502"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/precision.log",
+      "bytes": 203,
+      "sha256": "11b8d8d7a305435394388831ae154c9addcef9b29d3ee3d024b5c4a19b16709e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/projection-export.log",
+      "bytes": 202,
+      "sha256": "43246d7c699b1be90462e95613525de253d4a5853ee1db132992abf5804a6e9a"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/protected-storage-after-read.json",
+      "bytes": 6685,
+      "sha256": "0514b9afd6d8bf2e1b02298b1124c3568a9806de2263a46e166423a96826ab28"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/protected-storage-after-tests.json",
+      "bytes": 6685,
+      "sha256": "0514b9afd6d8bf2e1b02298b1124c3568a9806de2263a46e166423a96826ab28"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/protected-storage-before.json",
+      "bytes": 6685,
+      "sha256": "0514b9afd6d8bf2e1b02298b1124c3568a9806de2263a46e166423a96826ab28"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/python-code-fingerprint.json",
+      "bytes": 386,
+      "sha256": "f2309a378ab010dfcc61e195ff490618e18378d7f22d9a8f7078a61d886ad9e1"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/python-distributions.json",
+      "bytes": 6307,
+      "sha256": "86e7d511e446c7f903a121b9bd5fdd3ac9fdf48815d5f9f2bc8571fce31fdb05"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/runner-settings-observed.json",
+      "bytes": 981,
+      "sha256": "7b666e65f2b41f0ef1c40bee167b427e35c8f770a71ef8810c34986888fe6322"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/runtime.json",
+      "bytes": 300,
+      "sha256": "af0300030ab3a07226dcc679a623673ba4a27da018e8df9ff000e308db17c681"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/secrets-check.json",
+      "bytes": 157,
+      "sha256": "2b0ccaf9ee0b5f6e5e02ecef0069beaac40f498ebfd44d075ab5f74423477b97"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/settings-observed.json",
+      "bytes": 1563,
+      "sha256": "949410e8e7fe29121964c0d20f9b509508fe38792292bc3db0f05db3afb5a846"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/snapshot-core.json",
+      "bytes": 720,
+      "sha256": "123714971af68abe7e7e6cb8564e16f7e2b92abbf4409692ebc4e3cf6a67cdd5"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/snapshot-verification.json",
+      "bytes": 485,
+      "sha256": "f121b5076e603595d5fd5d5dbe74588b6e9e311edd162413cf44fc156abd03df"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/source-storage-audit.json",
+      "bytes": 25428,
+      "sha256": "107c46f5144ee4923cf6b745529f12bd8c24470051088b201bf41021f9a17567"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/working-tree-before-audit.diff",
+      "bytes": 16546221,
+      "sha256": "f1cd681471fd1d3c897042e9c60993a157c34c4e4010503756bcef5b7bb81a34"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261215-c01/workspace-content-inventory.json",
+      "bytes": 243945,
+      "sha256": "e067637d2c3e534b842f481b523802a0d6bdb07da73ad05c65dc913aa648eb29"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-report.md",
+      "bytes": 23954,
+      "sha256": "81e38054e06e830a5af0e7008580d48955cddfe562d7d5b40ae1c388962a5912"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-checklist.md",
+      "bytes": 78750,
+      "sha256": "394784be408eb0fd5325e77006d1b594700787f7a9802334edd8aa8303f4a3c4"
+    }
+  ]
+}

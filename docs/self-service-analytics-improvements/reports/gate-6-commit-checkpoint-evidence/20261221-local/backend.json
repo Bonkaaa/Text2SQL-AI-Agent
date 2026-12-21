@@ -1,0 +1,25 @@
+{
+  "label": "backend",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-B",
+    "-m",
+    "pytest",
+    "-c",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\pyproject.toml",
+    "-p",
+    "pytest_asyncio.plugin",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-pytest-oed_2532\\pytest",
+    "-q",
+    "-ra",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\tests",
+    "--ignore",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\tests\\evals"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-pytest-oed_2532",
+  "exit_code": 1,
+  "duration_seconds": 253.36
+}

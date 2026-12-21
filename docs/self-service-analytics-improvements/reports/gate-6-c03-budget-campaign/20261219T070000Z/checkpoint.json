@@ -1,0 +1,36 @@
+{
+  "freeze_sha256": "49fb576593a3839a5862616c6c33af89e9460b7c92f34d8590ac46a765582c87",
+  "completed": [
+    "development-1-chain-01",
+    "development-1-chain-02"
+  ],
+  "attempts": [
+    {
+      "label": "development-1-chain-01",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:29:12.799417+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T070000Z\\attempts\\0001-development-1-chain-01",
+      "ended_utc": "2026-12-19T08:29:38.968815+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-02",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:29:39.580444+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T070000Z\\attempts\\0002-development-1-chain-02",
+      "ended_utc": "2026-12-19T08:30:04.475187+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:30:05.088778+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T070000Z\\attempts\\0003-development-1-chain-03",
+      "ended_utc": "2026-12-19T08:30:15.217095+00:00",
+      "exit_code": 1
+    }
+  ]
+}

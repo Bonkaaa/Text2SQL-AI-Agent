@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "run_id": "20261218T135107Z-08cd88d3",
+  "capture_status": "captured",
+  "quality_status": "pending_review",
+  "integrity_status": "passed",
+  "cleanup_status": "passed",
+  "selected_case_ids": [
+    "DEV-01",
+    "DEV-02",
+    "DEV-03",
+    "DEV-04",
+    "DEV-05",
+    "DEV-06",
+    "DEV-07",
+    "DEV-08",
+    "DEV-09",
+    "DEV-10",
+    "DEV-11",
+    "DEV-12"
+  ],
+  "added_prerequisite_ids": [],
+  "errors": [],
+  "oracle_status": "passed"
+}

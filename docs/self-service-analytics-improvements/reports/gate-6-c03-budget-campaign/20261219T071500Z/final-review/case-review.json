@@ -1,0 +1,6864 @@
+[
+  {
+    "label": "development-1-chain-01",
+    "case_id": "DEV-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "quarter",
+            "net_revenue"
+          ],
+          "actual_columns": [
+            "c_mktsegment",
+            "q1_net_revenue",
+            "q2_net_revenue",
+            "revenue_delta"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "c_mktsegment",
+                "q1_net_revenue",
+                "q2_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter",
+                    "net_revenue"
+                  ],
+                  "actual_columns": [
+                    "c_mktsegment",
+                    "q1_net_revenue",
+                    "q2_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-02",
+    "case_id": "DEV-02",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "verdict": "needs_review",
+        "reason": "sql_date_role_missing_or_conflicting",
+        "available_date_roles": [
+          "order_date",
+          "receipt_date",
+          "ship_date"
+        ]
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-03",
+    "case_id": "DEV-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-03",
+    "case_id": "DEV-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-04",
+    "case_id": "DEV-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 2,
+        "actual_rows": 2
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "region"
+          ],
+          "actual_columns": [
+            "april_net_revenue",
+            "march_net_revenue",
+            "revenue_delta"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "customer_region",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "customer_region",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "customer_region",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "customer_region",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "customer_region",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "customer_region",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "customer_region",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "customer_region",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-05",
+    "case_id": "DEV-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-08",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-06",
+    "case_id": "DEV-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-07",
+    "case_id": "DEV-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-1-chain-07",
+    "case_id": "DEV-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-01",
+    "case_id": "DEV-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "quarter",
+            "net_revenue"
+          ],
+          "actual_columns": [
+            "c_mktsegment",
+            "q1_net_revenue",
+            "q2_net_revenue",
+            "revenue_delta"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "c_mktsegment",
+                "q1_net_revenue",
+                "q2_net_revenue",
+                "revenue_delta"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter",
+                    "net_revenue"
+                  ],
+                  "actual_columns": [
+                    "c_mktsegment",
+                    "q1_net_revenue",
+                    "q2_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-02",
+    "case_id": "DEV-02",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "supplier_late_rate_receipt_date",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 218,
+        "actual_rows": 218
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-03",
+    "case_id": "DEV-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-03",
+    "case_id": "DEV-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-04",
+    "case_id": "DEV-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 2,
+        "actual_rows": 2
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-05",
+    "case_id": "DEV-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-08",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-06",
+    "case_id": "DEV-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-07",
+    "case_id": "DEV-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-2-chain-07",
+    "case_id": "DEV-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-01",
+    "case_id": "DEV-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "quarter_totals",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "quarter"
+          ],
+          "actual_columns": [
+            "c_mktsegment",
+            "net_revenue",
+            "q1_net_revenue",
+            "q2_net_revenue",
+            "revenue_delta"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "c_mktsegment",
+                "q1_net_revenue",
+                "q2_net_revenue",
+                "revenue_delta",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "c_mktsegment",
+                    "net_revenue",
+                    "q1_net_revenue",
+                    "q2_net_revenue",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "fail",
+        "reason": "result_values_mismatch",
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-02",
+    "case_id": "DEV-02",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "supplier_late_rate_receipt_date",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 218,
+        "actual_rows": 218
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-03",
+    "case_id": "DEV-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-03",
+    "case_id": "DEV-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "january_machinery_net_revenue",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-04",
+    "case_id": "DEV-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "march_april_totals",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 2,
+        "actual_rows": 2
+      },
+      {
+        "oracle_id": "segment_contribution",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      },
+      {
+        "oracle_id": "region_contribution",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "region"
+          ],
+          "actual_columns": [
+            "april_net_revenue",
+            "march_net_revenue",
+            "percentage_change",
+            "revenue_delta"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "l_shipmode",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "l_shipmode",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "l_shipmode",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "l_shipmode",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "c_mktsegment",
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "c_mktsegment",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "march_net_revenue",
+                "april_net_revenue",
+                "revenue_delta",
+                "percentage_change"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "region"
+                  ],
+                  "actual_columns": [
+                    "april_net_revenue",
+                    "march_net_revenue",
+                    "percentage_change",
+                    "revenue_delta"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-05",
+    "case_id": "DEV-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-08",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "feb_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_building_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-06",
+    "case_id": "DEV-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "mar_1995_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 1,
+        "actual_rows": 1
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-07",
+    "case_id": "DEV-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "development-3-chain-07",
+    "case_id": "DEV-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "q1_1995_segment_order_count",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-01",
+    "case_id": "R3-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status"
+          ],
+          "actual_columns": [
+            "o_orderstatus",
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-02",
+    "case_id": "R3-02",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "customer_segment",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-03",
+    "case_id": "R3-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-04",
+    "case_id": "R3-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-05",
+    "case_id": "R3-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 150,
+        "actual_rows": 150
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-06",
+    "case_id": "R3-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-07",
+    "case_id": "R3-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "returned_line_rate",
+            "returned_lines",
+            "total_lines"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-08",
+    "case_id": "R3-08",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "month"
+          ],
+          "actual_columns": [
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-09",
+    "case_id": "R3-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-10",
+    "case_id": "R3-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-11",
+    "case_id": "R3-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-12",
+    "case_id": "R3-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-13",
+    "case_id": "R3-13",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-14",
+    "case_id": "R3-14",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-15",
+    "case_id": "R3-15",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-16",
+    "case_id": "R3-16",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-17",
+    "case_id": "R3-17",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "late_delivery_rate"
+          ],
+          "actual_columns": [
+            "late_delivery_rate_pct",
+            "late_lines",
+            "supplier_nation",
+            "total_lines"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "supplier_nation",
+                "total_lines",
+                "late_lines",
+                "late_delivery_rate_pct"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_delivery_rate"
+                  ],
+                  "actual_columns": [
+                    "late_delivery_rate_pct",
+                    "late_lines",
+                    "supplier_nation",
+                    "total_lines"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-18",
+    "case_id": "R3-18",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-19",
+    "case_id": "R3-19",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-20",
+    "case_id": "R3-20",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "month"
+          ],
+          "actual_columns": [
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "month"
+                  ],
+                  "actual_columns": [
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-21",
+    "case_id": "R3-21",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 4,
+        "actual_rows": 4
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-22",
+    "case_id": "R3-22",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-23",
+    "case_id": "R3-23",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "part_type"
+          ],
+          "actual_columns": [
+            "p_type",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-24",
+    "case_id": "R3-24",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-25",
+    "case_id": "R3-25",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-26",
+    "case_id": "R3-26",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-27",
+    "case_id": "R3-C1-T1",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-27",
+    "case_id": "R3-C1-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-28",
+    "case_id": "R3-C2-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-28",
+    "case_id": "R3-C2-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-29",
+    "case_id": "R3-C3-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "part_brand"
+          ],
+          "actual_columns": [
+            "p_brand",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-29",
+    "case_id": "R3-C3-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 150,
+        "actual_rows": 150
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-30",
+    "case_id": "R3-C4-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-30",
+    "case_id": "R3-C4-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-31",
+    "case_id": "R3-C5-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-31",
+    "case_id": "R3-C5-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-32",
+    "case_id": "R3-C6-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-1-chain-32",
+    "case_id": "R3-C6-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-01",
+    "case_id": "R3-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status"
+          ],
+          "actual_columns": [
+            "o_orderstatus",
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-02",
+    "case_id": "R3-02",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-03",
+    "case_id": "R3-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-04",
+    "case_id": "R3-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-05",
+    "case_id": "R3-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 150,
+        "actual_rows": 150
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-06",
+    "case_id": "R3-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "late_lines"
+          ],
+          "actual_columns": [
+            "delayed_lines",
+            "late_delivery_rate",
+            "supplier_region",
+            "total_lines"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "supplier_region",
+                "delayed_lines",
+                "total_lines",
+                "late_delivery_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "late_lines"
+                  ],
+                  "actual_columns": [
+                    "delayed_lines",
+                    "late_delivery_rate",
+                    "supplier_region",
+                    "total_lines"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-07",
+    "case_id": "R3-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "returned_line_rate",
+            "returned_lines",
+            "total_lines"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-09",
+    "case_id": "R3-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_priority"
+          ],
+          "actual_columns": [
+            "o_orderpriority",
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-10",
+    "case_id": "R3-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-11",
+    "case_id": "R3-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-12",
+    "case_id": "R3-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-13",
+    "case_id": "R3-13",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-14",
+    "case_id": "R3-14",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "customer_segment",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-15",
+    "case_id": "R3-15",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-16",
+    "case_id": "R3-16",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-17",
+    "case_id": "R3-17",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-18",
+    "case_id": "R3-18",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-19",
+    "case_id": "R3-19",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "quarter"
+          ],
+          "actual_columns": [
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "quarter"
+                  ],
+                  "actual_columns": [
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-21",
+    "case_id": "R3-21",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-22",
+    "case_id": "R3-22",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-23",
+    "case_id": "R3-23",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-24",
+    "case_id": "R3-24",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-25",
+    "case_id": "R3-25",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-26",
+    "case_id": "R3-26",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-27",
+    "case_id": "R3-C1-T1",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-27",
+    "case_id": "R3-C1-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-28",
+    "case_id": "R3-C2-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-28",
+    "case_id": "R3-C2-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-29",
+    "case_id": "R3-C3-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "part_brand"
+          ],
+          "actual_columns": [
+            "p_brand",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-29",
+    "case_id": "R3-C3-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-30",
+    "case_id": "R3-C4-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-30",
+    "case_id": "R3-C4-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-31",
+    "case_id": "R3-C5-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-31",
+    "case_id": "R3-C5-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-32",
+    "case_id": "R3-C6-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-2-chain-32",
+    "case_id": "R3-C6-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-01",
+    "case_id": "R3-01",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status"
+          ],
+          "actual_columns": [
+            "o_orderstatus",
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "o_orderstatus",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status"
+                  ],
+                  "actual_columns": [
+                    "o_orderstatus",
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-02",
+    "case_id": "R3-02",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "customer_segment",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "customer_segment",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-03",
+    "case_id": "R3-03",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-04",
+    "case_id": "R3-04",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-05",
+    "case_id": "R3-05",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "part_type"
+          ],
+          "actual_columns": [
+            "p_type",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "p_type",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_type"
+                  ],
+                  "actual_columns": [
+                    "p_type",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-06",
+    "case_id": "R3-06",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-07",
+    "case_id": "R3-07",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "returned_line_rate",
+            "returned_lines",
+            "total_lines"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "returned_lines",
+                "total_lines",
+                "returned_line_rate"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "returned_line_rate",
+                    "returned_lines",
+                    "total_lines"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-09",
+    "case_id": "R3-09",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_priority"
+          ],
+          "actual_columns": [
+            "o_orderpriority",
+            "order_count"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "o_orderpriority",
+                "order_count"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_priority"
+                  ],
+                  "actual_columns": [
+                    "o_orderpriority",
+                    "order_count"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-10",
+    "case_id": "R3-10",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-11",
+    "case_id": "R3-11",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-12",
+    "case_id": "R3-12",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-13",
+    "case_id": "R3-13",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-14",
+    "case_id": "R3-14",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-15",
+    "case_id": "R3-15",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-16",
+    "case_id": "R3-16",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-17",
+    "case_id": "R3-17",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 25,
+        "actual_rows": 25
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-18",
+    "case_id": "R3-18",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-19",
+    "case_id": "R3-19",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "fail",
+        "reason": "actual_value_invalid"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-21",
+    "case_id": "R3-21",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 4,
+        "actual_rows": 4
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-22",
+    "case_id": "R3-22",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-23",
+    "case_id": "R3-23",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-24",
+    "case_id": "R3-24",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-25",
+    "case_id": "R3-25",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-26",
+    "case_id": "R3-26",
+    "capture_status": "captured",
+    "numeric_verdicts": [],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-27",
+    "case_id": "R3-C1-T1",
+    "capture_status": "worker_error",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "order_status",
+            "order_count"
+          ],
+          "actual_columns": [],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "order_status",
+                    "order_count"
+                  ],
+                  "actual_columns": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-27",
+    "case_id": "R3-C1-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-28",
+    "case_id": "R3-C2-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-28",
+    "case_id": "R3-C2-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "ship_mode"
+          ],
+          "actual_columns": [
+            "l_shipmode",
+            "net_revenue"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "l_shipmode",
+                "net_revenue"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "ship_mode"
+                  ],
+                  "actual_columns": [
+                    "l_shipmode",
+                    "net_revenue"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-29",
+    "case_id": "R3-C3-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "result_columns_not_mappable",
+        "details": {
+          "unmapped_columns": [
+            "part_brand"
+          ],
+          "actual_columns": [
+            "p_brand",
+            "total_discount"
+          ],
+          "inspected_sources": [
+            {
+              "source_kind": "full_artifact",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "sql_result",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_table",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "ui_chart",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            },
+            {
+              "source_kind": "legacy_response",
+              "columns": [
+                "p_brand",
+                "total_discount"
+              ],
+              "mapping_error": {
+                "verdict": "not_assessed",
+                "reason": "result_columns_not_mappable",
+                "details": {
+                  "unmapped_columns": [
+                    "part_brand"
+                  ],
+                  "actual_columns": [
+                    "p_brand",
+                    "total_discount"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-29",
+    "case_id": "R3-C3-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-30",
+    "case_id": "R3-C4-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-30",
+    "case_id": "R3-C4-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-31",
+    "case_id": "R3-C5-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-31",
+    "case_id": "R3-C5-T2",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "pass",
+        "reason": null,
+        "expected_rows": 5,
+        "actual_rows": 5
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-32",
+    "case_id": "R3-C6-T1",
+    "capture_status": "captured",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  },
+  {
+    "label": "holdout-3-chain-32",
+    "case_id": "R3-C6-T2",
+    "capture_status": "skipped_dependency",
+    "numeric_verdicts": [
+      {
+        "oracle_id": "result",
+        "verdict": "not_assessed",
+        "reason": "no_result_artifacts"
+      }
+    ],
+    "quality_status": "pending_review"
+  }
+]

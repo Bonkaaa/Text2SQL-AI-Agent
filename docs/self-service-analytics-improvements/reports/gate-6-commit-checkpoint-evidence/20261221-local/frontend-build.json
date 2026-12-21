@@ -1,0 +1,11 @@
+{
+  "label": "frontend-build",
+  "command": [
+    "npm.cmd",
+    "run",
+    "build"
+  ],
+  "cwd": "D:\\Text2SQL-AI-Agent\\.git\\gate6-checkpoint-20261221\\web-nxwji_mj",
+  "exit_code": 0,
+  "duration_seconds": 49.65
+}

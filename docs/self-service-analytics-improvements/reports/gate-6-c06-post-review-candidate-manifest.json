@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "package": "G6-C06 / T5",
+  "run_id": "20261217T030849Z-c06-post-review",
+  "candidate_id": "20261217T030849Z-c06-post-review-bfb17a8f7551",
+  "status": "REVIEW_REQUIRED",
+  "freeze_eligible": false,
+  "gate_6_pass": false,
+  "acceptance_live_executed": false,
+  "runtime": {
+    "utc": "2026-12-17T03:12:41.572632+00:00",
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "runtime_entries": 534,
+    "runtime_sha256": "bfb17a8f7551d132e4a7d08dd54f43eef3e13aa5771b6dcfe6d9988664c1903c",
+    "changed_from_prior_review": 3,
+    "tracked_diff_head_sha256": "8b655ff7e647358ba42748e0f2d66b4d6d80bbb377db1ae538e3a4eef775a05b",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status_sha256": "109863b6b79f84b9c86dcd4cb2c6aa0e616b047d8ded9578848450af3559a150"
+  },
+  "report": {
+    "path": "gate-6-c06-post-review-report.md",
+    "sha256": "4721dce26b158a59b34f1b64349304a34c2a3519566d9103734da436cd9a9b3f"
+  },
+  "evidence_index": {
+    "path": "gate-6-c06-evidence/20261217T030849Z-c06-post-review/evidence-index.json",
+    "sha256": "1a24f7dd20132d5a4da588e9f149aa3763faec466e6831a582a35e160b95d338"
+  },
+  "review": {
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "type": "read-only static",
+    "remaining_blockers_in_review_scope": false
+  },
+  "limitations": [
+    "Docker daemon unavailable; full Linux regression not rerun for this candidate.",
+    "C05 container state unknown; HTTP endpoints refused connections.",
+    "No live acceptance; prior G05 handoff and independent review remain open."
+  ]
+}

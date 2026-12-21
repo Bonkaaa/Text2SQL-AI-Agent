@@ -1,0 +1,64 @@
+{
+  "files": [
+    {
+      "path": "backend-regression.log",
+      "bytes": 94558,
+      "sha256": "7c7ca6f85f30efa6b8348f2db1a71ce651108e7ff951b5e32905dc236078b313"
+    },
+    {
+      "path": "candidate-snapshot.json",
+      "bytes": 3373,
+      "sha256": "91eecb82bdaff2e4f2974e24dfb1a8329f9df09c3dfe0914f3b506ba477c5f5d"
+    },
+    {
+      "path": "checkpoint.json",
+      "bytes": 494,
+      "sha256": "8c889cf247485097b51549c2e3d35613570313c1cafb59020c9f6cfaa8af769e"
+    },
+    {
+      "path": "offline-verdict.json",
+      "bytes": 420,
+      "sha256": "3d6ca94e52173e8575b62d6e1b28bc16c1d8cf0ac0b1a93ce7dfb67edde96f98"
+    },
+    {
+      "path": "redaction-check.json",
+      "bytes": 106,
+      "sha256": "e98d0921ccecad01ae17293b55ef2b8ad84242a1d6a5b6163cda7a18277a36ba"
+    },
+    {
+      "path": "regression-status.json",
+      "bytes": 178,
+      "sha256": "44b1eb2dbf1b01795ee33c7987166587eb45c2d63dc8bfa112f9d4fc4ce6e21a"
+    },
+    {
+      "path": "review.md",
+      "bytes": 2010,
+      "sha256": "08c787423dd683af76eda188dc0b7ff8589a5936debdb4498975fc33a90bfeec"
+    },
+    {
+      "path": "ruff.log",
+      "bytes": 21,
+      "sha256": "d5f91725eac629baa9734afc51a0818c50b67e4135f9a8bc08675023f04ae3d9"
+    },
+    {
+      "path": "runtime-inventory.json",
+      "bytes": 94796,
+      "sha256": "965379ff13e477bd04c19ce72199f3299ca355d53685754ec8feca7a8af1028b"
+    },
+    {
+      "path": "session-path.txt",
+      "bytes": 100,
+      "sha256": "6a82c7ad95348bc8668112d9ef2829e4e6317d739194c9c37868df29ae2a0bf8"
+    },
+    {
+      "path": "snapshot.py.txt",
+      "bytes": 4764,
+      "sha256": "e38db0aa797b6096e9e4094d8d5f6f3d270b3bb24295af1ac3f2170a45600d46"
+    }
+  ],
+  "report": {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c03-revalidation-report.md",
+    "sha256": "8c6f6b24bb3f637d34a2b5eef4fa6cba253edb69d2da4c8cfd9845572ed94a69"
+  },
+  "index_self_hash": "excluded"
+}
