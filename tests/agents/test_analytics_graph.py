@@ -84,6 +84,62 @@ def mock_response_synthesizer():
 
 
 @pytest.mark.asyncio
+async def test_analytics_subagent_carries_turn_context_in_async_and_sync_adapters():
+    from unittest.mock import AsyncMock
+
+    from langchain_core.messages import HumanMessage
+
+    from src.agents.analytics.graph import create_analytics_subagent_runnable
+    from src.utils.session_context import (
+        current_analysis_mode,
+        current_original_question,
+        current_resolution,
+        current_resolved_question,
+    )
+
+    graph = SimpleNamespace(ainvoke=AsyncMock(return_value={"artifacts": []}))
+    runnable = create_analytics_subagent_runnable(graph=graph)
+    tokens = (
+        current_analysis_mode.set("MULTI_STEP"),
+        current_original_question.set("Doanh thu tháng 4 giảm, tìm lý do"),
+        current_resolved_question.set("Doanh thu tháng 4 so với kỳ trước"),
+        current_resolution.set(
+            {
+                "schema_version": 1,
+                "comparison": {
+                    "kind": "previous_period",
+                    "focal_start": "1995-04-01",
+                    "focal_end_exclusive": "1995-05-01",
+                    "comparison_start": "1995-03-01",
+                    "comparison_end_exclusive": "1995-04-01",
+                    "grain": "month",
+                },
+            }
+        ),
+    )
+    try:
+        state = {"messages": [HumanMessage(content="Tìm các yếu tố liên quan")]}
+        await runnable.ainvoke(state)
+        async_state = graph.ainvoke.await_args.args[0]
+        runnable.invoke(state)
+        sync_state = graph.ainvoke.await_args.args[0]
+    finally:
+        current_resolution.reset(tokens[3])
+        current_resolved_question.reset(tokens[2])
+        current_original_question.reset(tokens[1])
+        current_analysis_mode.reset(tokens[0])
+
+    for payload in (async_state, sync_state):
+        assert payload["analysis_mode"] == "MULTI_STEP"
+        assert payload["original_question"] == "Doanh thu tháng 4 giảm, tìm lý do"
+        assert (
+            payload["turn_resolution"]["comparison"]["comparison_start"] == "1995-03-01"
+        )
+        assert "Doanh thu tháng 4 so với kỳ trước" in payload["question"]
+        assert "Dùng duy nhất cặp kỳ đã chuẩn hóa này" in payload["question"]
+
+
+@pytest.mark.asyncio
 async def test_analytics_graph_single_query_flow(mock_user_context, monkeypatch):
     """Kiểm tra câu hỏi đơn: Planner sinh 1 task -> Thực thi -> Đủ bằng chứng -> Presentation."""
     task_1 = AnalysisTask(

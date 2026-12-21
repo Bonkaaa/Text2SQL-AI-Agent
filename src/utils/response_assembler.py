@@ -13,6 +13,13 @@ from src.models.api_schemas import QueryResponse
 from src.models.rbac import UserContext
 
 
+def _field(obj: Any, key: str) -> Any:
+    """Read a field from a dict or model without truthiness fallback."""
+    if isinstance(obj, dict):
+        return obj.get(key)
+    return getattr(obj, key, None)
+
+
 def assemble_query_response(
     result: dict[str, Any],
     question: str,
@@ -46,7 +53,17 @@ def assemble_query_response(
 
     sql = result.get("sql")
     data = result.get("data")
+    data_selected = data is not None
     columns = result.get("columns")
+    data_schema_version = result.get("data_schema_version") if data_selected else None
+    data_encoding = result.get("data_encoding") if data_selected else None
+    raw_top_types = result.get("column_types") if data_selected else None
+    column_types = (
+        dict(raw_top_types)
+        if isinstance(raw_top_types, dict)
+        and (raw_top_types or data_schema_version is not None)
+        else None
+    )
     recharts_config = result.get("visualization")
     response_package = result.get("response_package")
     output_artifacts = result.get("output_artifacts")
@@ -102,30 +119,57 @@ def assemble_query_response(
                         "y_keys": getattr(item, "y_keys", []),
                         "series_labels": getattr(item, "series_labels", {}),
                     }
-            elif item_type == "table" and not data:
-                if isinstance(item, dict):
-                    data = item.get("rows")
-                    columns = item.get("columns")
-                else:
-                    data = getattr(item, "rows", None)
-                    columns = getattr(item, "columns", None)
+            elif item_type == "table" and not data_selected:
+                table_rows = _field(item, "rows")
+                if table_rows is not None:
+                    data = table_rows
+                    columns = _field(item, "columns")
+                    data_schema_version = _field(item, "data_schema_version")
+                    data_encoding = _field(item, "data_encoding")
+                    raw_types = _field(item, "column_types")
+                    column_types = (
+                        dict(raw_types)
+                        if isinstance(raw_types, dict)
+                        and (raw_types or data_schema_version is not None)
+                        else None
+                    )
+                    data_selected = True
 
     # 2. ƯU TIÊN THỨ HAI: Trích xuất từ QueryArtifacts list
     if artifacts and isinstance(artifacts, list):
-        for art in artifacts:
+        ordered_artifacts = [
+            *[
+                art
+                for art in artifacts
+                if _field(art, "status") in (None, "SUCCESS")
+            ],
+            *[
+                art
+                for art in artifacts
+                if _field(art, "status") not in (None, "SUCCESS")
+            ],
+        ]
+        for art in ordered_artifacts:
             if not sql:
-                sql = getattr(art, "sql", None) or (
-                    art.get("sql") if isinstance(art, dict) else None
-                )
-            if not data:
-                data = getattr(art, "data", None) or (
-                    art.get("data") if isinstance(art, dict) else None
-                )
-            if not columns:
-                columns = getattr(art, "columns", None) or (
-                    art.get("columns") if isinstance(art, dict) else None
-                )
-            if sql and data:
+                sql = _field(art, "sql")
+            if not data_selected:
+                art_data = _field(art, "data")
+                if art_data is not None:
+                    data = art_data
+                    columns = _field(art, "columns")
+                    data_schema_version = _field(art, "data_schema_version")
+                    data_encoding = _field(art, "data_encoding")
+                    art_types = _field(art, "column_types")
+                    column_types = (
+                        dict(art_types)
+                        if isinstance(art_types, dict)
+                        and (art_types or data_schema_version is not None)
+                        else None
+                    )
+                    data_selected = True
+                elif not columns:
+                    columns = _field(art, "columns")
+            if sql and data_selected:
                 break
 
     # 3. FALLBACK CỐI CÙNG (Chỉ kích hoạt khi không có ResponsePackage và không có QueryArtifacts)
@@ -166,7 +210,7 @@ def assemble_query_response(
                 sql = sql_block.group(1).strip()
                 break
 
-    if not data and messages:
+    if not data_selected and messages:
         for msg in reversed(messages):
             c_text = str(getattr(msg, "content", ""))
             data_match = re.search(r"-\s*Dữ liệu mẫu thực tế:\s*(\[[\s\S]+?\])", c_text)
@@ -265,6 +309,18 @@ def assemble_query_response(
     if pkg_dump and status_str in {"COMPLETED", "SUCCESS", "PARTIAL", "FAILED"}:
         status_str = pkg_dump.get("status", status_str)
 
+    if status_str == "TIMEOUT":
+        has_success = isinstance(artifacts, list) and any(
+            (
+                item.get("status")
+                if isinstance(item, dict)
+                else getattr(item, "status", None)
+            )
+            == "SUCCESS"
+            for item in artifacts
+        )
+        status_str = "PARTIAL" if has_success else "ERROR"
+
     # Đảm bảo status_str thuộc đúng enum Literal của QueryResponse
     allowed_statuses = {
         "COMPLETED",
@@ -277,14 +333,175 @@ def assemble_query_response(
     }
     if status_str not in allowed_statuses:
         status_str = (
-            "ERROR" if "ERROR" in status_str or "FAILED" in status_str else "COMPLETED"
+            "ERROR"
+            if "ERROR" in status_str
+            or "FAILED" in status_str
+            or status_str
+            in {
+                "BLOCKED_COST",
+                "BLOCKED_AST",
+                "BLOCKED_RBAC",
+                "DB_ERROR",
+                "CANCELLED",
+                "EXPIRED",
+            }
+            else "COMPLETED"
         )
+
+    turn_resolution = result.get("turn_resolution")
+    raw_analysis_ctx = result.get("analysis_context")
+    if hasattr(raw_analysis_ctx, "model_dump"):
+        ctx_dump: dict[str, Any] | None = raw_analysis_ctx.model_dump(mode="json")
+    elif isinstance(raw_analysis_ctx, dict):
+        ctx_dump = dict(raw_analysis_ctx)
+    else:
+        ctx_dump = None
+
+    raw_requirements = result.get("requirements")
+    reqs_dump: list[dict[str, Any]] | None = None
+    if isinstance(raw_requirements, list):
+        reqs_dump = [
+            item.model_dump(mode="json") if hasattr(item, "model_dump") else dict(item)
+            for item in raw_requirements
+            if isinstance(item, dict) or hasattr(item, "model_dump")
+        ]
+    elif ctx_dump and isinstance(ctx_dump.get("requirements"), list):
+        reqs_dump = list(ctx_dump["requirements"])
+
+    assumptions: list[str] = []
+    if ctx_dump is not None:
+        for item in ctx_dump.get("assumptions") or []:
+            if isinstance(item, dict):
+                msg = item.get("message")
+                if isinstance(msg, str) and msg.strip():
+                    assumptions.append(msg.strip())
+            elif isinstance(item, str) and item.strip():
+                assumptions.append(item.strip())
+        notice = ctx_dump.get("dropped_reference_notice")
+        if isinstance(notice, str) and notice.strip() and notice.strip() not in assumptions:
+            assumptions.append(notice.strip())
+    elif isinstance(turn_resolution, dict) and isinstance(
+        turn_resolution.get("assumptions", []), list
+    ):
+        assumptions = [
+            item.strip()
+            for item in turn_resolution.get("assumptions", [])
+            if isinstance(item, str) and item.strip()
+        ]
+    if assumptions and status_str in {"COMPLETED", "SUCCESS", "PARTIAL"}:
+        disclosure = "Giả định: " + " ".join(assumptions)
+        if disclosure not in (final_answer or ""):
+            final_answer = f"{disclosure}\n\n{final_answer or ''}".strip()
+        if isinstance(pkg_dump, dict):
+            direct_ans = pkg_dump.get("direct_answer")
+            if isinstance(direct_ans, str) and disclosure not in direct_ans:
+                pkg_dump["direct_answer"] = f"{disclosure}\n\n{direct_ans}".strip()
+
+    req_ref = result.get("requested_reference_turn_id")
+    if req_ref is None and isinstance(turn_resolution, dict):
+        req_ref = turn_resolution.get("requested_reference_turn_id")
+    res_ref = result.get("resolved_reference_turn_id")
+    if res_ref is None and isinstance(turn_resolution, dict):
+        res_ref = turn_resolution.get("resolved_reference_turn_id")
+    if res_ref is None and ctx_dump is not None:
+        res_ref = ctx_dump.get("reference_turn_id")
+
+    budget_summary: dict[str, Any] | None = None
+    raw_budget = result.get("query_budget")
+    if raw_budget is not None:
+        from src.agents.analytics.query_budget import summarize_query_budget
+        from src.models.analysis import AnalysisQueryBudget
+
+        if isinstance(raw_budget, AnalysisQueryBudget):
+            budget_summary = summarize_query_budget(raw_budget)
+        elif isinstance(raw_budget, dict):
+            if "counters" in raw_budget and "timing" in raw_budget:
+                budget_summary = raw_budget
+            elif "budget_version" in raw_budget:
+                try:
+                    budget_summary = summarize_query_budget(
+                        AnalysisQueryBudget.model_validate(raw_budget)
+                    )
+                except Exception:  # noqa: BLE001
+                    budget_summary = None
+
+    actual_query_count = (
+        budget_summary["counters"]["sql_dispatched_count"]
+        if isinstance(budget_summary, dict)
+        and isinstance(budget_summary.get("counters"), dict)
+        and budget_summary["counters"].get("sql_dispatched_count") is not None
+        else (len(artifacts) if isinstance(artifacts, list) else 0)
+    )
+    raw_verification = result.get("verification")
+    if hasattr(raw_verification, "model_dump"):
+        ver_dump: dict[str, Any] | None = raw_verification.model_dump(mode="json")
+    elif isinstance(raw_verification, dict):
+        ver_dump = dict(raw_verification)
+    elif isinstance(pkg_dump, dict) and isinstance(pkg_dump.get("verification"), dict):
+        ver_dump = dict(pkg_dump["verification"])
+    else:
+        ver_dump = None
+
+    response_type = result.get("response_type") or (
+        ver_dump.get("response_type") if isinstance(ver_dump, dict) else None
+    ) or (
+        pkg_dump.get("response_type") if isinstance(pkg_dump, dict) else None
+    )
+    if response_type is None:
+        if status_str == "SECURITY_BLOCKED":
+            response_type = "blocked"
+        elif status_str == "CLARIFICATION_REQUIRED":
+            response_type = "clarify"
+        elif status_str == "PARTIAL":
+            response_type = (
+                "insufficient_data"
+                if isinstance(ver_dump, dict) and ver_dump.get("overall_verdict") == "insufficient_data"
+                else "partial"
+            )
+        elif status_str in {"ERROR", "FAILED"}:
+            response_type = "error"
+        elif status_str in {"COMPLETED", "SUCCESS"}:
+            response_type = "answer"
+
+    meta_out: dict[str, Any] = {
+        "query_count": actual_query_count,
+        "execution_time_ms": elapsed_ms,
+        "turn_resolution": turn_resolution,
+        "requested_reference_turn_id": req_ref,
+        "resolved_reference_turn_id": res_ref,
+    }
+    if response_type is not None:
+        meta_out["response_type"] = response_type
+    if ver_dump is not None:
+        meta_out["verification"] = ver_dump
+    if budget_summary is not None:
+        meta_out["query_budget"] = budget_summary
+        term_reason = (
+            result.get("budget_terminal_reason")
+            or budget_summary.get("terminal_reason")
+            or budget_summary.get("stopped_reason")
+        )
+        if term_reason:
+            meta_out["budget_terminal_reason"] = term_reason
+    elif result.get("budget_terminal_reason"):
+        meta_out["budget_terminal_reason"] = result["budget_terminal_reason"]
+    if ctx_dump is not None:
+        meta_out["analysis_context"] = ctx_dump
+        if ctx_dump.get("context_hash"):
+            meta_out["context_hash"] = ctx_dump["context_hash"]
+    if reqs_dump is not None:
+        meta_out["requirements"] = reqs_dump
+    for clock_key in ("business_reference_date", "analytics_timezone"):
+        val = result.get(clock_key) or (ctx_dump.get(clock_key) if ctx_dump else None)
+        if val is not None:
+            meta_out[clock_key] = val
 
     return QueryResponse(
         session_id=session_id,
         session_token=session_token,
+        is_partial=(status_str == "PARTIAL"),
         status=status_str,
-        question=question,
+        question=result.get("original_question") or question,
         is_safe=is_safe,
         safety_category=safety_category,
         refusal_reason=refusal_reason,
@@ -293,8 +510,11 @@ def assemble_query_response(
         suggested_options=result.get("suggested_options", []),
         final_answer=final_answer,
         sql=sql,
-        data=data,
+        data=[dict(row) for row in data] if isinstance(data, list) else data,
         columns=columns,
+        data_schema_version=data_schema_version,
+        data_encoding=data_encoding,
+        column_types=dict(column_types) if isinstance(column_types, dict) else None,
         recharts_config=recharts_config,
         intent=result.get("intent"),
         tasks=tasks_dump,
@@ -303,10 +523,10 @@ def assemble_query_response(
         output_artifacts=output_artifacts,
         insight=result.get("insight") or final_answer,
         visualization=result.get("visualization") or recharts_config,
-        metadata={
-            "query_count": len(artifacts) if isinstance(artifacts, list) else 0,
-            "execution_time_ms": elapsed_ms,
-        },
+        metadata=meta_out,
+        analysis_context=ctx_dump,
+        response_type=response_type,
+        verification=ver_dump,
         requires_hitl=requires_hitl,
         estimated_cost_bytes=estimated_cost_bytes,
         execution_time_ms=elapsed_ms,

@@ -13,6 +13,7 @@ from typing import Any
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from src.agents.analytics.artifact_context import format_artifact_context
+from src.agents.analytics.query_budget import BudgetExhaustedError
 from src.agents.prompts import EVIDENCE_ANALYZER_PROMPT
 from src.config import get_settings
 from src.models.artifacts import (
@@ -110,6 +111,8 @@ async def analyze_collected_evidence(
             ]
         return eval_result
 
+    except BudgetExhaustedError:
+        raise
     except Exception:
         logger.exception("Lỗi khi đánh giá bằng chứng qua LLM")
         return EvidenceEvaluation(

@@ -180,6 +180,30 @@ def upgrade_sql_run_schema(conn: Connection) -> None:
             "ALTER TABLE sql_runs ADD COLUMN submitted_sql TEXT NOT NULL DEFAULT ''"
         )
         conn.exec_driver_sql("UPDATE sql_runs SET submitted_sql = sql")
+    for col_name, col_type in (
+        ("data_schema_version", "INTEGER"),
+        ("data_encoding", "VARCHAR(32)"),
+        ("column_types_json", "JSON"),
+        ("source_identity_json", "JSON"),
+        ("budget_json", "JSON"),
+        ("dispatch_record_json", "JSON"),
+    ):
+        if col_name not in columns:
+            conn.exec_driver_sql(
+                f"ALTER TABLE sql_runs ADD COLUMN {col_name} {col_type}"
+            )
+
+
+def upgrade_saved_analysis_schema(conn: Connection) -> None:
+    """Ensure one saved snapshot per owner and source turn on existing databases."""
+    if "saved_analyses" not in set(inspect(conn).get_table_names()):
+        return
+    indexes = {index["name"] for index in inspect(conn).get_indexes("saved_analyses")}
+    if "uq_saved_analyses_user_source" not in indexes:
+        conn.exec_driver_sql(
+            "CREATE UNIQUE INDEX uq_saved_analyses_user_source "
+            "ON saved_analyses (user_id, source_conversation_id, source_turn_id)"
+        )
 
 
 async def init_db() -> None:
@@ -189,7 +213,10 @@ async def init_db() -> None:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(upgrade_conversation_schema)
         await conn.run_sync(upgrade_sql_run_schema)
-        columns = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_columns("users"))
+        await conn.run_sync(upgrade_saved_analysis_schema)
+        columns = await conn.run_sync(
+            lambda sync_conn: inspect(sync_conn).get_columns("users")
+        )
         if "password_version" not in {column["name"] for column in columns}:
             await conn.exec_driver_sql(
                 "ALTER TABLE users ADD COLUMN password_version INTEGER DEFAULT 0 NOT NULL"
@@ -203,3 +230,13 @@ async def init_db() -> None:
     if get_settings().demo_auth_enabled:
         async with get_session_factory()() as session:
             await seed_default_personas(session)
+
+
+async def dispose_database() -> None:
+    """Dispose the app-owned engine and clear its factory during shutdown."""
+    global _async_engine, _async_session_factory
+    engine = _async_engine
+    _async_engine = None
+    _async_session_factory = None
+    if engine is not None:
+        await engine.dispose()

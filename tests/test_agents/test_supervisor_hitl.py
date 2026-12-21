@@ -10,6 +10,7 @@ from src.agents.supervisor import (
     run_supervisor,
 )
 from src.api.main import app
+from src.models.analysis import AnalysisContext, ResolvedMetricRef, ResolvedPeriod
 from src.models.rbac import UserContext, UserRole
 
 
@@ -64,6 +65,24 @@ def test_check_hitl_pending_negative():
     assert est_bytes is None
 
 
+def test_check_hitl_pending_keeps_text_extractor_patch_point(monkeypatch):
+    import src.agents.supervisor as supervisor_mod
+
+    monkeypatch.setattr(
+        supervisor_mod, "extract_message_text", lambda _content: "BLOCKED_HITL"
+    )
+
+    is_hitl, reason, sql, est_bytes = supervisor_mod.check_hitl_pending([object()])
+
+    assert is_hitl is True
+    assert (
+        reason
+        == "Truy vấn có mức độ rủi ro cao hoặc chi phí lớn, cần người quản trị phê duyệt."
+    )
+    assert sql is None
+    assert est_bytes is None
+
+
 def test_run_supervisor_pending_approval_flow():
     """Kiểm tra run_supervisor bắt kịp trạng thái PENDING_APPROVAL khi agent trả về BLOCKED_HITL."""
     hitl_content = (
@@ -94,7 +113,15 @@ def test_run_supervisor_pending_approval_flow():
         user_context=user,
         session_id="sess_hitl_unit_01",
         agent=MockAgent(),
-        skip_clarification=True,
+        bound_context=AnalysisContext(
+            context_id="ctx_hitl_sync",
+            context_hash="d" * 64,
+            original_question="Xem bảng lineitem",
+            metrics=[
+                ResolvedMetricRef(metric_id="order_count", definition_source="catalog")
+            ],
+            period=ResolvedPeriod(kind="all_available"),
+        ),
     )
 
     assert result["status"] == "PENDING_APPROVAL"
@@ -136,7 +163,15 @@ async def test_arun_supervisor_pending_approval_flow():
         user_context=user,
         session_id="sess_hitl_unit_02",
         agent=MockAsyncAgent(),
-        skip_clarification=True,
+        bound_context=AnalysisContext(
+            context_id="ctx_hitl_async",
+            context_hash="e" * 64,
+            original_question="Xem toàn bộ đơn hàng",
+            metrics=[
+                ResolvedMetricRef(metric_id="order_count", definition_source="catalog")
+            ],
+            period=ResolvedPeriod(kind="all_available"),
+        ),
     )
 
     assert result["status"] == "PENDING_APPROVAL"

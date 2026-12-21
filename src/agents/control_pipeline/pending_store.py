@@ -29,6 +29,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.models.rbac import UserContext
+from src.utils.numeric_values import serialize_canonical_json
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,7 @@ class PendingApproval(BaseModel):
     turn_id: str | None = None
     source_approval_id: str | None = None
     snapshot: dict[str, Any] | None = None
+    source_identity: dict[str, Any] | None = None
     estimated_rows: int | None = None
     sql: str
     task_id: str | None = None
@@ -73,6 +75,7 @@ class PendingApproval(BaseModel):
     consumed_at: float | None = None
     processing_started_at: float | None = None
     processing_owner: str | None = None
+    dispatch_record: dict[str, Any] | None = None
 
 
 class SQLitePendingApprovalStore:
@@ -142,7 +145,9 @@ class SQLitePendingApprovalStore:
                     consumed INTEGER NOT NULL DEFAULT 0,
                     consumed_at REAL,
                     processing_started_at REAL,
-                    processing_owner TEXT
+                    processing_owner TEXT,
+                    source_identity TEXT,
+                    dispatch_record TEXT
                 );
                 """
             )
@@ -207,6 +212,8 @@ class SQLitePendingApprovalStore:
         _add_col("pending_approvals", "source_approval_id", "TEXT")
         _add_col("pending_approvals", "snapshot", "TEXT")
         _add_col("pending_approvals", "estimated_rows", "INTEGER")
+        _add_col("pending_approvals", "source_identity", "TEXT")
+        _add_col("pending_approvals", "dispatch_record", "TEXT")
 
     def register_or_verify_session(
         self,
@@ -329,8 +336,23 @@ class SQLitePendingApprovalStore:
             )
             tables_used_json = json.dumps(approval.tables_used)
             exec_res_json = (
-                json.dumps(approval.execution_result)
+                json.dumps(serialize_canonical_json(approval.execution_result))
                 if approval.execution_result
+                else None
+            )
+            snapshot_json = (
+                json.dumps(serialize_canonical_json(approval.snapshot))
+                if approval.snapshot
+                else None
+            )
+            source_identity_json = (
+                json.dumps(serialize_canonical_json(approval.source_identity))
+                if approval.source_identity is not None
+                else None
+            )
+            dispatch_record_json = (
+                json.dumps(serialize_canonical_json(approval.dispatch_record))
+                if approval.dispatch_record is not None
                 else None
             )
 
@@ -341,8 +363,9 @@ class SQLitePendingApprovalStore:
                     estimated_bytes, tables_used, user_context, status,
                     created_at, rejection_reason, execution_result,
                     consumed, consumed_at, processing_started_at, processing_owner,
-                    turn_id, snapshot, estimated_rows, source_approval_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    turn_id, snapshot, estimated_rows, source_approval_id, source_identity,
+                    dispatch_record
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     approval.approval_id,
@@ -364,9 +387,11 @@ class SQLitePendingApprovalStore:
                     approval.processing_started_at,
                     approval.processing_owner,
                     approval.turn_id,
-                    json.dumps(approval.snapshot) if approval.snapshot else None,
+                    snapshot_json,
                     approval.estimated_rows,
                     approval.source_approval_id,
+                    source_identity_json,
+                    dispatch_record_json,
                 ),
             )
             conn.commit()
@@ -465,6 +490,17 @@ class SQLitePendingApprovalStore:
             conn.commit()
             return cursor.rowcount > 0
 
+    def invalidate_stale_approved(self, approval_id: str, reason: str) -> bool:
+        """Fail-closed invalidation of a stale non-turn APPROVED record without marking consumed."""
+        with self._lock, self._connection() as conn:
+            cursor = conn.execute(
+                "UPDATE pending_approvals SET status = 'FAILED', rejection_reason = ? "
+                "WHERE approval_id = ? AND status = 'APPROVED' AND consumed = 0",
+                (reason, approval_id),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+
     def transition_chat(
         self,
         approval: PendingApproval,
@@ -481,12 +517,15 @@ class SQLitePendingApprovalStore:
                     processing_owner = ?, processing_started_at = ?
                 WHERE approval_id = ? AND session_id = ? AND turn_id = ?
                     AND status = ? AND processing_owner IS ?
+                    AND (status != 'PENDING' OR dispatch_record IS NULL)
                     AND (status != 'PENDING' OR
                          ((created_at + ?) <= ?) = ?)
                 """,
                 (
                     status,
-                    json.dumps(result) if result is not None else None,
+                    json.dumps(serialize_canonical_json(result))
+                    if result is not None
+                    else None,
                     worker,
                     now if worker else None,
                     approval.approval_id,
@@ -555,7 +594,8 @@ class SQLitePendingApprovalStore:
                     update_query = (
                         "UPDATE pending_approvals SET status = 'PROCESSING', "
                         "processing_started_at = ?, processing_owner = ? "
-                        "WHERE approval_id = ? AND status = 'PROCESSING'"
+                        "WHERE approval_id = ? AND status = 'PROCESSING' "
+                        "AND dispatch_record IS NULL"
                     )
                     cursor = conn.execute(
                         update_query,
@@ -571,7 +611,8 @@ class SQLitePendingApprovalStore:
             update_query = (
                 "UPDATE pending_approvals SET status = 'PROCESSING', "
                 "processing_started_at = ?, processing_owner = ? "
-                "WHERE approval_id = ? AND status = 'PENDING'"
+                "WHERE approval_id = ? AND status = 'PENDING' "
+                "AND dispatch_record IS NULL"
             )
             update_params: list[Any] = [
                 now,
@@ -594,6 +635,30 @@ class SQLitePendingApprovalStore:
                 row_again = conn.execute(query, params).fetchone()
                 latest = self._row_to_model(row_again) if row_again else approval
                 return False, latest, "IN_PROGRESS"
+
+    def begin_query_dispatch(
+        self,
+        *,
+        approval_id: str,
+        session_id: str,
+        turn_id: str | None,
+        processing_owner: str,
+        marker: dict[str, Any],
+    ) -> bool:
+        """Atomically record the single warehouse dispatch marker for a PROCESSING approval."""
+        marker_json = json.dumps(serialize_canonical_json(marker))
+        with self._lock, self._connection() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE pending_approvals SET dispatch_record = ?
+                WHERE approval_id = ? AND session_id = ? AND turn_id IS ?
+                    AND status = 'PROCESSING' AND processing_owner = ?
+                    AND dispatch_record IS NULL
+                """,
+                (marker_json, approval_id, session_id, turn_id, processing_owner),
+            )
+            conn.commit()
+            return cursor.rowcount == 1
 
     def resolve(
         self,
@@ -672,12 +737,46 @@ class SQLitePendingApprovalStore:
                 exec_res = None
 
         keys = row.keys()
+        source_identity = None
+        if "source_identity" in keys and row["source_identity"] is not None:
+            try:
+                parsed_source_identity = json.loads(row["source_identity"])
+                source_identity = (
+                    parsed_source_identity
+                    if isinstance(parsed_source_identity, dict)
+                    else {"__corrupted_source_identity__": True}
+                )
+            except Exception:  # noqa: BLE001
+                source_identity = {"__corrupted_source_identity__": True}
+
+        snapshot = None
+        if "snapshot" in keys and row["snapshot"] is not None:
+            try:
+                parsed_snapshot = json.loads(row["snapshot"])
+                snapshot = (
+                    parsed_snapshot
+                    if isinstance(parsed_snapshot, dict)
+                    else {"__corrupted_snapshot__": True}
+                )
+            except Exception:  # noqa: BLE001
+                snapshot = {"__corrupted_snapshot__": True}
+
+        dispatch_record = None
+        if "dispatch_record" in keys and row["dispatch_record"] is not None:
+            try:
+                parsed_dispatch = json.loads(row["dispatch_record"])
+                if isinstance(parsed_dispatch, dict):
+                    dispatch_record = parsed_dispatch
+            except Exception:  # noqa: BLE001
+                dispatch_record = {"__corrupted_dispatch_record__": True}
+
         return PendingApproval(
             approval_id=row["approval_id"],
             session_id=row["session_id"],
             turn_id=row["turn_id"],
             source_approval_id=row["source_approval_id"],
-            snapshot=json.loads(row["snapshot"]) if row["snapshot"] else None,
+            snapshot=snapshot,
+            source_identity=source_identity,
             estimated_rows=row["estimated_rows"],
             task_id=row["task_id"] if "task_id" in keys else None,
             plan_id=row["plan_id"] if "plan_id" in keys else None,
@@ -701,6 +800,7 @@ class SQLitePendingApprovalStore:
             processing_owner=row["processing_owner"]
             if "processing_owner" in keys
             else None,
+            dispatch_record=dispatch_record,
         )
 
 
@@ -727,8 +827,15 @@ def save_pending_approval(
     question_hash: str | None = None,
     user_context: UserContext | None = None,
     approval_id: str | None = None,
+    source_identity: dict[str, Any] | None = None,
 ) -> PendingApproval:
     """Lưu một truy vấn vào danh sách chờ phê duyệt (SQLite)."""
+    resolved_identity = source_identity
+    if resolved_identity is None:
+        from src.utils.db_connector import get_current_source_identity
+
+        resolved_identity = get_current_source_identity().model_dump(mode="json")
+
     approval = PendingApproval(
         approval_id=approval_id or str(uuid.uuid4()),
         session_id=session_id,
@@ -740,6 +847,7 @@ def save_pending_approval(
         plan_id=plan_id,
         question_hash=question_hash,
         user_context=user_context,
+        source_identity=resolved_identity,
         status="PENDING",
     )
     return get_pending_store().save(approval)

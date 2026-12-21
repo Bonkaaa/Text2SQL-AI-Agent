@@ -14,6 +14,7 @@ from typing import Any
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from src.agents.analytics.artifact_context import format_artifact_context
+from src.agents.analytics.query_budget import BudgetExhaustedError, sha256_sql
 from src.agents.prompts import ANALYTICS_PRESENTATION_PROMPT
 from src.config import get_settings
 from src.models.artifacts import (
@@ -29,8 +30,62 @@ from src.models.artifacts import (
     TableArtifact,
 )
 from src.services import get_chat_model
+from src.utils.numeric_values import (
+    parse_typed_number,
+    project_rows_for_legacy_json,
+)
 
 logger = logging.getLogger(__name__)
+
+
+def _contribution_ordered_rows(
+    source: QueryArtifact, facts: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Order a complete table using verified contribution ranks for this attempt."""
+    rows = [dict(row) for row in source.data]
+    if not source.attempt_id:
+        return rows
+    ranks: dict[tuple[str, str], int] = {}
+    for fact in facts.values():
+        item = fact if isinstance(fact, dict) else fact.model_dump(mode="json")
+        entity = item.get("entity_key") or {}
+        if (
+            item.get("metric_or_measure") != "group_contribution"
+            or item.get("verdict") != "verified"
+            or item.get("task_id") != source.task_id
+            or item.get("attempt_id") != source.attempt_id
+            or item.get("sql_hash") != sha256_sql(source.sql)
+            or not isinstance(item.get("rank"), int)
+            or not isinstance(entity.get("dimension"), str)
+        ):
+            continue
+        key = (entity["dimension"], str(entity.get("value")))
+        if key in ranks:
+            return rows
+        ranks[key] = item["rank"]
+    if not ranks:
+        return rows
+    order: list[int] = []
+    for row in rows:
+        matches = [rank for (column, value), rank in ranks.items() if column in row and str(row[column]) == value]
+        if len(matches) != 1:
+            return rows
+        order.append(matches[0])
+    if len(set(order)) != len(rows) or len(ranks) != len(rows):
+        return rows
+    return [row for _, row in sorted(zip(order, rows, strict=True), key=lambda pair: pair[0])]
+
+
+def _verification_fact_map(verification: Any) -> dict[str, Any]:
+    if verification is None:
+        return {}
+    raw = verification.get("facts", []) if isinstance(verification, dict) else getattr(verification, "facts", [])
+    result = {}
+    for fact in raw or []:
+        fid = fact.get("fact_id") if isinstance(fact, dict) else getattr(fact, "fact_id", None)
+        if fid:
+            result[str(fid)] = fact
+    return result
 
 
 class ResponseSynthesizer:
@@ -43,6 +98,8 @@ class ResponseSynthesizer:
             model: ChatModel chỉ định (mặc định lấy Tier 2 từ cấu hình hệ thống).
         """
         self._model = model
+        self._last_fact_refs: list[str] = []
+        self._last_next_checks: list[str] = []
 
     def _get_model(self) -> BaseChatModel:
         """Lấy instance ChatModel đang kích hoạt."""
@@ -59,18 +116,62 @@ class ResponseSynthesizer:
         self,
         specs: list[ArtifactSpec],
         artifacts: list[QueryArtifact],
+        verification: Any = None,
     ) -> list[ArtifactItem]:
-        """Bơm (hydrate) mảng dữ liệu thực thi chính xác 100% từ QueryArtifact vào các specs."""
+        """Bơm (hydrate) mảng dữ liệu thực thi chính xác 100% từ QueryArtifact hoặc VerifiedFacts."""
         task_map = {a.task_id: a for a in artifacts if a.status == "SUCCESS"}
         successful_artifacts = [
             a for a in artifacts if a.status == "SUCCESS" and a.data
         ]
         default_artifact = successful_artifacts[0] if successful_artifacts else None
+        fact_map = _verification_fact_map(verification)
 
         hydrated_items: list[ArtifactItem] = []
 
         for spec in specs:
-            # P1 Fix: Không âm thầm fallback sang default_artifact nếu spec yêu cầu một task_id cụ thể
+            if (
+                spec.artifact_type == "kpi"
+                and spec.fact_id
+                and spec.fact_id in fact_map
+            ):
+                fobj = fact_map[spec.fact_id]
+                fact_task_id = (
+                    fobj.get("task_id") if isinstance(fobj, dict) else fobj.task_id
+                )
+                is_undef = (
+                    fobj.get("is_undefined")
+                    if isinstance(fobj, dict)
+                    else getattr(fobj, "is_undefined", False)
+                )
+                val = (
+                    (
+                        fobj.get("display_value")
+                        if is_undef
+                        else (fobj.get("canonical_value") or fobj.get("display_value"))
+                    )
+                    if isinstance(fobj, dict)
+                    else (
+                        fobj.display_value
+                        if is_undef
+                        else (fobj.canonical_value or fobj.display_value)
+                    )
+                )
+                funit = (
+                    fobj.get("unit")
+                    if isinstance(fobj, dict)
+                    else getattr(fobj, "unit", None)
+                )
+                hydrated_items.append(
+                    KpiArtifact(
+                        task_id=str(fact_task_id) if fact_task_id else None,
+                        fact_id=spec.fact_id,
+                        title=spec.kpi_title or "Chỉ số đã đối soát",
+                        value=val if val is not None else "không xác định",
+                        unit=spec.kpi_unit or (None if funit == "currency" else funit),
+                    )
+                )
+                continue
+
             if spec.target_task_id:
                 source = task_map.get(spec.target_task_id)
                 if source is None:
@@ -85,35 +186,49 @@ class ResponseSynthesizer:
             if source is None or not source.data:
                 continue
 
-            # P2 Fix: Bộ phân giải tên cột không phân biệt chữ hoa/thường (Case-insensitive column lookup)
             cols = source.columns or (
                 list(source.data[0].keys()) if source.data else []
             )
             col_lookup = {c.lower(): c for c in cols}
 
             if spec.artifact_type == "kpi":
-                first_row = source.data[0]
+                # Eliminated K01 fallback: require unambiguous 1-row result when fact_id is absent
+                if len(source.data) != 1:
+                    logger.warning(
+                        "Bỏ qua KpiArtifact không có fact_id từ task '%s' có %d dòng (cấm lấy dòng đầu).",
+                        source.task_id,
+                        len(source.data),
+                    )
+                    continue
+                single_row = source.data[0]
                 metric_col = (
                     col_lookup.get(spec.kpi_metric_column.lower())
                     if spec.kpi_metric_column
                     else None
                 )
-                val: Any = None
-
-                if metric_col and metric_col in first_row:
-                    val = first_row[metric_col]
+                if metric_col and metric_col in single_row:
+                    val = single_row[metric_col]
                 else:
-                    # Lấy giá trị số đầu tiên tìm thấy trong dòng
-                    for v in first_row.values():
-                        if isinstance(v, (int, float)):
-                            val = v
-                            break
-                    if val is None and first_row:
-                        val = next(iter(first_row.values()))
+                    numeric_candidates = [
+                        (col_key, v)
+                        for col_key, v in single_row.items()
+                        if parse_typed_number(
+                            v,
+                            source.column_types.get(col_key)
+                            if source.column_types
+                            else None,
+                        )
+                        is not None
+                    ]
+                    if len(numeric_candidates) == 1:
+                        val = numeric_candidates[0][1]
+                    else:
+                        continue
 
                 if val is not None:
                     hydrated_items.append(
                         KpiArtifact(
+                            task_id=source.task_id,
                             title=spec.kpi_title or "Chỉ số quan trọng",
                             value=val,
                             unit=spec.kpi_unit,
@@ -146,7 +261,9 @@ class ResponseSynthesizer:
                         x_key=x_key,
                         y_keys=resolved_y,
                         series_labels=spec.series_labels or {},
-                        data=source.data,
+                        data=project_rows_for_legacy_json(
+                            _contribution_ordered_rows(source, fact_map), source.column_types
+                        ),
                     )
                 )
 
@@ -164,8 +281,11 @@ class ResponseSynthesizer:
                         task_id=source.task_id,
                         title=spec.table_title or "Bảng dữ liệu chi tiết",
                         columns=display_cols,
-                        rows=source.data,
+                        rows=_contribution_ordered_rows(source, fact_map),
                         total_row_count=len(source.data),
+                        data_schema_version=source.data_schema_version,
+                        data_encoding=source.data_encoding,
+                        column_types=dict(source.column_types),
                     )
                 )
 
@@ -193,6 +313,7 @@ class ResponseSynthesizer:
         artifacts: list[QueryArtifact],
         session_id: str,
         error_reason: str | None = None,
+        verification: Any = None,
     ) -> ResponsePackage:
         """Tạo gói phản hồi dự phòng an toàn (Fail-Safe Fallback) khi LLM gặp sự cố."""
         logger.warning(
@@ -211,8 +332,11 @@ class ResponseSynthesizer:
                     task_id=art.task_id,
                     title=f"Kết quả truy vấn: {question}",
                     columns=art.columns or list(art.data[0].keys()),
-                    rows=art.data,
+                    rows=_contribution_ordered_rows(art, _verification_fact_map(verification)),
                     total_row_count=len(art.data),
+                    data_schema_version=art.data_schema_version,
+                    data_encoding=art.data_encoding,
+                    column_types=dict(art.column_types),
                 )
             )
             direct_answer = f"Đã hoàn thành truy vấn dữ liệu cho câu hỏi '{question}' với {len(art.data)} bản ghi."
@@ -235,10 +359,58 @@ class ResponseSynthesizer:
             layout="stacked",
             artifacts=items,
             executed_queries=[
-                {"task_id": a.task_id, "sql": a.sql} for a in artifacts if a.status == "SUCCESS"
+                {"task_id": a.task_id, "sql": a.sql}
+                for a in artifacts
+                if a.status == "SUCCESS"
             ],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
+
+    def _build_findings_context(
+        self,
+        successful_artifacts: list[QueryArtifact],
+        evaluation: EvidenceEvaluation | None,
+        verification: Any = None,
+    ) -> str:
+        parts: list[str] = []
+        if evaluation is not None:
+            parts.append(evaluation.model_dump_json())
+        else:
+            parts.append(f"Có {len(successful_artifacts)} truy vấn thành công.")
+        if verification is not None:
+            v_dict = (
+                verification.model_dump(mode="json")
+                if hasattr(verification, "model_dump")
+                else verification
+            )
+            if isinstance(v_dict, dict):
+                facts_compact = [
+                    {
+                        "fact_id": f.get("fact_id"),
+                        "measure": f.get("metric_or_measure"),
+                        "period": f.get("period_label"),
+                        "entity": f.get("entity_key"),
+                        "display_value": f.get("display_value"),
+                        "rank": f.get("rank"),
+                        "is_tied_rank": f.get("is_tied_rank"),
+                        "numerator": f.get("numerator"),
+                        "denominator": f.get("denominator"),
+                        "is_undefined": f.get("is_undefined"),
+                        "verdict": f.get("verdict"),
+                    }
+                    for f in (v_dict.get("facts") or [])[:25]
+                ]
+                if facts_compact:
+                    parts.append("VERIFIED FACTS CATALOG: " + str(facts_compact))
+                if v_dict.get("premise_check"):
+                    parts.append("PREMISE CHECK: " + str(v_dict["premise_check"]))
+                if v_dict.get("missing_sources"):
+                    parts.append(
+                        "MISSING WAREHOUSE SOURCES: " + str(v_dict["missing_sources"])
+                    )
+                if v_dict.get("limitations"):
+                    parts.append("LIMITATIONS: " + str(v_dict["limitations"]))
+        return "\n".join(parts)
 
     async def _synthesize(
         self,
@@ -247,21 +419,12 @@ class ResponseSynthesizer:
         analysis_goal: str | None = None,
         session_id: str = "default",
         evaluation: EvidenceEvaluation | None = None,
+        verification: Any = None,
+        derived_tables: list[TableArtifact] | None = None,
     ) -> ResponsePackage:
-        """Thực hiện tổng hợp phản hồi nghiệp vụ hoàn chỉnh theo mô hình Composable Output Package.
-
-        Args:
-            question: Câu hỏi gốc của người dùng.
-            artifacts: Danh sách QueryArtifact thu thập được qua các tasks.
-            analysis_goal: Mục tiêu kế hoạch phân tích ban đầu.
-            session_id: Mã phiên làm việc.
-
-        Returns:
-            ResponsePackage hoàn chỉnh sẵn sàng cho API và Web UI.
-        """
-        # ======================================================================
-        # 1. FAST-PATH VALIDATION (Zero LLM token & Zero Latency)
-        # ======================================================================
+        """Thực hiện tổng hợp phản hồi nghiệp vụ hoàn chỉnh theo mô hình Composable Output Package."""
+        self._last_fact_refs = []
+        self._last_next_checks = []
         if not artifacts:
             return ResponsePackage(
                 session_id=session_id,
@@ -334,14 +497,13 @@ class ResponseSynthesizer:
         # 2. NHỊP 1: LLM SPEC DECISION (Single Hop ~1s)
         # ======================================================================
         artifacts_context = self._format_artifacts_context(artifacts)
+        findings_summary = self._build_findings_context(
+            successful_artifacts, evaluation, verification
+        )
         messages = ANALYTICS_PRESENTATION_PROMPT.format_messages(
             question=question,
             goal=analysis_goal or question,
-            findings_summary=(
-                evaluation.model_dump_json()
-                if evaluation
-                else f"Có {len(successful_artifacts)} truy vấn thành công."
-            ),
+            findings_summary=findings_summary,
             artifacts_context=artifacts_context,
         )
 
@@ -351,31 +513,46 @@ class ResponseSynthesizer:
             decision = await structured_llm.ainvoke(messages)
             if not isinstance(decision, SynthesisDecision):
                 raise TypeError("Invalid SynthesisDecision from model")
+        except BudgetExhaustedError:
+            raise
         except Exception as exc:
             logger.exception(
                 "Lỗi khi gọi LLM cho ResponseSynthesizer. Kích hoạt fallback dự phòng."
             )
             return self._create_fallback_package(
-                question, artifacts, session_id, error_reason=str(exc)
+                question, artifacts, session_id, error_reason=str(exc), verification=verification
             )
+
+        self._last_fact_refs = list(getattr(decision, "fact_refs", []) or [])
+        self._last_next_checks = list(getattr(decision, "next_checks", []) or [])
 
         # ======================================================================
         # 3. NHỊP 2: DETERMINISTIC DATA HYDRATION (Code thuần < 2ms)
         # ======================================================================
-        hydrated_items = self._hydrate_artifacts(decision.selected_artifacts, artifacts)
+        hydrated_items = self._hydrate_artifacts(
+            decision.selected_artifacts, artifacts, verification=verification
+        )
+        for dt in derived_tables or []:
+            hydrated_items.append(dt)
 
-        # Nếu LLM không chọn artifact nào nhưng có dữ liệu, tự động bổ sung Table làm mặc định
-        if not hydrated_items and successful_artifacts:
-            art = artifacts_with_data[0]
-            hydrated_items.append(
-                TableArtifact(
-                    task_id=art.task_id,
-                    title="Bảng số liệu chi tiết",
-                    columns=art.columns or list(art.data[0].keys()),
-                    rows=art.data,
-                    total_row_count=len(art.data),
+        # Bảo đảm mọi query có dữ liệu đều có bảng/artifact phản chiếu nếu LLM bỏ sót table
+        if (
+            not any(isinstance(it, TableArtifact) for it in hydrated_items)
+            and artifacts_with_data
+        ):
+            for art in artifacts_with_data:
+                hydrated_items.append(
+                    TableArtifact(
+                        task_id=art.task_id,
+                        title="Bảng số liệu chi tiết",
+                        columns=art.columns or list(art.data[0].keys()),
+                        rows=_contribution_ordered_rows(art, _verification_fact_map(verification)),
+                        total_row_count=len(art.data),
+                        data_schema_version=art.data_schema_version,
+                        data_encoding=art.data_encoding,
+                        column_types=dict(art.column_types),
+                    )
                 )
-            )
 
         layout = self._determine_layout(hydrated_items)
 
@@ -387,7 +564,9 @@ class ResponseSynthesizer:
             layout=layout,  # type: ignore[arg-type]
             artifacts=hydrated_items,
             executed_queries=[
-                {"task_id": a.task_id, "sql": a.sql} for a in artifacts if a.status == "SUCCESS"
+                {"task_id": a.task_id, "sql": a.sql}
+                for a in artifacts
+                if a.status == "SUCCESS"
             ],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
@@ -399,10 +578,19 @@ class ResponseSynthesizer:
         analysis_goal: str | None = None,
         session_id: str = "default",
         evaluation: EvidenceEvaluation | None = None,
+        verification: Any = None,
+        derived_tables: list[TableArtifact] | None = None,
+        analysis_context: Any = None,
     ) -> ResponsePackage:
         """Build the response and enforce completeness independently of model prose."""
         package = await self._synthesize(
-            question, artifacts, analysis_goal, session_id, evaluation
+            question,
+            artifacts,
+            analysis_goal,
+            session_id,
+            evaluation,
+            verification=verification,
+            derived_tables=derived_tables,
         )
         if not any(a.status == "SUCCESS" for a in artifacts):
             package.status = "FAILED"
@@ -437,6 +625,9 @@ class ResponseSynthesizer:
         session_id: str = "default",
         plan: Any = None,
         evaluation: EvidenceEvaluation | None = None,
+        verification: Any = None,
+        derived_tables: list[TableArtifact] | None = None,
+        analysis_context: Any = None,
         **kwargs: Any,
     ) -> ResponsePackage:
         """Alias bất đồng bộ tương thích với LangChain naming convention."""
@@ -447,6 +638,9 @@ class ResponseSynthesizer:
             analysis_goal=goal,
             session_id=session_id,
             evaluation=evaluation,
+            verification=verification,
+            derived_tables=derived_tables,
+            analysis_context=analysis_context,
         )
 
 

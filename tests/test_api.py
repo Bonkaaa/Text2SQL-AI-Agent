@@ -9,6 +9,7 @@ Tuân thủ quy trình TDD:
 """
 
 import asyncio
+import hashlib
 import sqlite3
 import uuid
 from collections.abc import Generator
@@ -238,7 +239,11 @@ async def test_readiness_supports_an_active_read_only_warehouse_connection(
     db_path = tmp_path / "tpch.duckdb"
     seeded_connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
     seeded_connection.close()
-    production_connection = duckdb.connect(str(db_path), read_only=True)
+    production_connection = duckdb.connect(
+        str(db_path),
+        read_only=True,
+        config={"enable_external_access": "false"},
+    )
     monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
     monkeypatch.setattr(api, "_application_database_ready", AsyncMock(return_value=True))
     monkeypatch.setattr(api, "_checkpointer_ready", AsyncMock(return_value=True))
@@ -253,6 +258,27 @@ async def test_readiness_supports_an_active_read_only_warehouse_connection(
         assert response.json()["checks"]["warehouse"] == "ready"
     finally:
         production_connection.close()
+
+
+@pytest.mark.asyncio
+async def test_readiness_fails_closed_for_incompatible_warehouse_configuration(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import duckdb
+
+    from src.api.main import _warehouse_ready
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "tpch.duckdb"
+    seeded_connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded_connection.close()
+    incompatible_connection = duckdb.connect(str(db_path), read_only=True)
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    try:
+        assert not _warehouse_ready()
+    finally:
+        incompatible_connection.close()
 
 
 @pytest.mark.asyncio
@@ -294,6 +320,27 @@ def test_warehouse_probe_does_not_create_a_missing_database(
     monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
     assert not _warehouse_ready()
     assert not db_path.exists()
+
+
+def test_existing_warehouse_is_reused_without_read_write_seed(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "read-only-tpch.duckdb"
+    connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    connection.close()
+    before = hashlib.sha256(db_path.read_bytes()).hexdigest()
+    monkeypatch.setattr(get_settings(), "duckdb_path", str(db_path))
+    seed = Mock(side_effect=AssertionError("existing warehouse must not be opened for write"))
+    monkeypatch.setattr(api, "seed_tpch_data", seed)
+
+    api._initialize_warehouse(str(db_path))
+
+    seed.assert_not_called()
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before
 
 
 @pytest.mark.asyncio
@@ -402,7 +449,7 @@ async def test_ask_query_clear_question_success(api_headers):
         "session_id": "sess_test_clear",
         "is_ambiguous": False,
         "final_answer": "Top 5 khách hàng gồm Customer#001, Customer#002...",
-        "sql": "SELECT c_name, sum(l_extendedprice) FROM customer JOIN orders ...",
+        "sql": "SELECT c.c_name, SUM(l.l_extendedprice) AS total_spent FROM customer c JOIN orders o ON c.c_custkey = o.o_custkey JOIN lineitem l ON o.o_orderkey = l.l_orderkey GROUP BY c.c_name ORDER BY total_spent DESC LIMIT 5",
         "data": [
             {"c_name": "Customer#001", "total_spent": 150000.0},
             {"c_name": "Customer#002", "total_spent": 140000.0},
@@ -834,7 +881,7 @@ async def test_approve_idempotent_duplicate_request(api_headers, bind_pending_tu
 
 
 @pytest.mark.asyncio
-async def test_resource_approval_expiry_and_cancel(monkeypatch, bind_pending_turn):
+async def test_resource_approval_expiry_and_cancel(monkeypatch, bind_pending_turn, api_db):
     from src.agents.control_pipeline.pending_store import (
         PendingApproval,
         get_pending_store,
@@ -851,29 +898,29 @@ async def test_resource_approval_expiry_and_cancel(monkeypatch, bind_pending_tur
                 created_at=1000,
             )
             headers = await bind_pending_turn(pending)
-            monkeypatch.setattr("time.time", lambda offset=offset: 1000 + offset)
             payload = {
                 "session_id": pending.session_id,
                 "turn_id": pending.turn_id,
                 "approval_id": pending.approval_id,
                 "approved": False,
             }
-            for decision in [False, True]:
-                response = await client.post(
-                    "/api/v1/query/approve",
+            with monkeypatch.context() as clock_patch:
+                clock_patch.setattr("time.time", lambda offset=offset: 1000 + offset)
+                for decision in [False, True]:
+                    response = await client.post(
+                        "/api/v1/query/approve",
+                        headers=headers,
+                        json={**payload, "approved": decision},
+                    )
+                    assert response.status_code == 200
+                    assert response.json()["status"] == expected
+                    assert response.json()["approved"] is False
+                detail = await client.get(
+                    f"/api/v1/conversations/{pending.session_id}",
                     headers=headers,
-                    json={**payload, "approved": decision},
                 )
-                assert response.status_code == 200
-                assert response.json()["status"] == expected
-                assert response.json()["approved"] is False
-            detail = await client.get(
-                f"/api/v1/conversations/{pending.session_id}",
-                headers=headers,
-            )
-            assert detail.json()["active_turn_id"] is None
-            assert store.get(approval_id=pending.approval_id).status == expected
-            monkeypatch.undo()
+                assert detail.json()["active_turn_id"] is None
+                assert store.get(approval_id=pending.approval_id).status == expected
 
 
 @pytest.mark.asyncio
@@ -1049,6 +1096,9 @@ async def test_approve_query_unexpected_db_crash_marks_failed(
         save_pending_approval,
     )
     from src.models.rbac import UserContext
+    from src.utils.db_connector import get_duckdb_connector
+
+    assert "execute_query" not in vars(get_duckdb_connector())
 
     user_context = UserContext(
         user_id="user_test",

@@ -9,10 +9,18 @@ from src.agents.analytics.evidence_analyzer import analyze_collected_evidence
 from src.agents.analytics.graph import build_analytics_graph
 from src.agents.analytics.response_synthesizer import ResponseSynthesizer
 from src.agents.supervisor import arun_supervisor, run_supervisor
+from src.models.analysis import (
+    AnalysisContext,
+    AnalysisIntentDraft,
+    ResolvedMetricRef,
+    ResolvedPeriod,
+)
 from src.models.artifacts import (
     AnalysisPlan,
     AnalysisTask,
     EvidenceEvaluation,
+    InputPreflightEvaluation,
+    PreflightDecision,
     QueryArtifact,
     ResponsePackage,
     SynthesisDecision,
@@ -255,7 +263,13 @@ async def test_partial_survives_supervisor_and_next_turn_is_clean(
         "question": "Revenue",
         "session_id": session,
         "agent": agent,
-        "skip_clarification": True,
+        "bound_context": AnalysisContext(
+            context_id="ctx_completeness_test",
+            context_hash="a" * 64,
+            original_question="Revenue",
+            metrics=[ResolvedMetricRef(metric_id="net_revenue", definition_source="catalog")],
+            period=ResolvedPeriod(kind="all_available"),
+        ),
         "tracer": SessionTracer(session_id=session, base_dir=tmp_path),
     }
     result = (
@@ -268,8 +282,26 @@ async def test_partial_survives_supervisor_and_next_turn_is_clean(
         "messages": [AIMessage(content="Hello")]
     }
     agent.ainvoke = AsyncMock(return_value={"messages": [AIMessage(content="Hello")]})
+    greet_draft = AnalysisIntentDraft(interaction_kind="greeting")
+    monkeypatch.setattr(
+        "src.agents.supervisor.evaluate_input_preflight",
+        lambda **_kw: PreflightDecision(
+            decision="ALLOWED",
+            is_safe=True,
+            evaluation=InputPreflightEvaluation(
+                is_safe=True,
+                needs_clarification=False,
+                interaction_kind="greeting",
+                intent_draft=greet_draft,
+            ),
+            intent_draft=greet_draft,
+        ),
+    )
+    greeting_kwargs = {**kwargs, "question": "Xin chào", "bound_context": None}
     result = (
-        await arun_supervisor(**kwargs) if asynchronous else run_supervisor(**kwargs)
+        await arun_supervisor(**greeting_kwargs)
+        if asynchronous
+        else run_supervisor(**greeting_kwargs)
     )
     assert result["status"] == "COMPLETED"
     assert result["response_package"] is None
@@ -313,13 +345,17 @@ async def test_partial_survives_api_and_persisted_history(
         )
         await db.commit()
     package = ResponsePackage(
-        session_id=context.session_id, status="PARTIAL", direct_answer="Thiếu quốc gia."
+            session_id=context.session_id,
+            status="PARTIAL",
+            response_type="insufficient_data",
+            direct_answer="Thiếu quốc gia.",
     )
     monkeypatch.setattr(
         "src.api.routes.query.arun_supervisor",
         AsyncMock(
             return_value={
                 "status": "PARTIAL",
+                    "response_type": "insufficient_data",
                 "response_package": package,
             }
         ),

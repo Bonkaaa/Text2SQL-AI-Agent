@@ -38,6 +38,11 @@ from src.models.conversation_schemas import (
     MessageResponse,
 )
 from src.models.rbac import UserContext
+from src.utils.response_projection import (
+    RESTRICTED_PROJECTION_MESSAGE,
+    check_payload_projection_access,
+    project_stored_payload_for_user,
+)
 from src.utils.turn_trace import has_started_turn_trace, stream_turn_trace
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -69,11 +74,33 @@ async def list_conversations(
     )
     result = await db.execute(stmt)
     rows = result.all()
+    conversation_ids = [conv.id for conv, _ in rows]
+    restricted_conversations: set[str] = set()
+    if conversation_ids:
+        assistant_messages = await db.scalars(
+            select(Message).where(
+                Message.conversation_id.in_(conversation_ids),
+                Message.sender == "assistant",
+            )
+        )
+        restricted_conversations = {
+            message.conversation_id
+            for message in assistant_messages
+            if project_stored_payload_for_user(
+                message.metadata_json,
+                user_context,
+                status=message.status,
+            )[1]
+        }
 
     return [
         ConversationResponse(
             id=conv.id,
-            title=conv.title,
+            title=(
+                RESTRICTED_PROJECTION_MESSAGE
+                if conv.id in restricted_conversations
+                else conv.title
+            ),
             created_at=conv.created_at.isoformat(),
             updated_at=conv.updated_at.isoformat(),
             message_count=msg_count,
@@ -129,30 +156,53 @@ async def get_conversation(
     active = await active_turn(db, conv)
     await db.flush()
     await db.refresh(conv, ["messages"])
-    messages_data = [
-        MessageResponse(
-            id=msg.id,
-            turn_id=msg.turn_id,
+    messages_data: list[MessageResponse] = []
+    restricted_turn_ids: set[str] = set()
+    restricted_user_message_ids: set[str] = set()
+    has_restricted_message = False
+    latest_user_message_id: str | None = None
+    for msg in conv.messages:
+        projected_meta, restricted = project_stored_payload_for_user(
+            msg.metadata_json,
+            user_context,
             sender=msg.sender,
-            content=msg.content,
             status=msg.status,
-            metadata_json=(
-                {
-                    key: value
-                    for key, value in msg.metadata_json.items()
-                    if key != "session_token" and not key.startswith("_")
-                }
-                if msg.metadata_json is not None
-                else None
-            ),
-            created_at=msg.created_at.replace(tzinfo=UTC).isoformat(),
         )
-        for msg in conv.messages
-    ]
+        content = RESTRICTED_PROJECTION_MESSAGE if restricted else msg.content
+        if msg.sender == "user":
+            latest_user_message_id = msg.id
+        if restricted:
+            has_restricted_message = True
+            if msg.turn_id:
+                restricted_turn_ids.add(msg.turn_id)
+            elif msg.sender == "assistant" and latest_user_message_id:
+                restricted_user_message_ids.add(latest_user_message_id)
+        messages_data.append(
+            MessageResponse(
+                id=msg.id,
+                turn_id=msg.turn_id,
+                sender=msg.sender,
+                content=content,
+                status=msg.status,
+                metadata_json=projected_meta,
+                created_at=msg.created_at.replace(tzinfo=UTC).isoformat(),
+            )
+        )
+    if restricted_turn_ids or restricted_user_message_ids:
+        messages_data = [
+            message.model_copy(update={"content": RESTRICTED_PROJECTION_MESSAGE})
+            if message.sender == "user"
+            and (
+                message.turn_id in restricted_turn_ids
+                or message.id in restricted_user_message_ids
+            )
+            else message
+            for message in messages_data
+        ]
 
     return ConversationDetailResponse(
         id=conv.id,
-        title=conv.title,
+        title=RESTRICTED_PROJECTION_MESSAGE if has_restricted_message else conv.title,
         created_at=conv.created_at.isoformat(),
         updated_at=conv.updated_at.isoformat(),
         messages=messages_data,
@@ -187,10 +237,19 @@ async def stream_conversation_turn_trace(
     if row is None:
         raise HTTPException(404, "Không tìm thấy lượt chat.")
     status_value, metadata = row
-    persisted = [
-        TraceEvent.model_validate(event)
-        for event in (metadata or {}).get("trace_events", [])
-    ]
+    allowed_trace = isinstance(metadata, dict) and bool(metadata)
+    if allowed_trace:
+        allowed_trace, _ = check_payload_projection_access(
+            metadata, user_context, status=status_value
+        )
+    persisted = (
+        [
+            TraceEvent.model_validate(event)
+            for event in (metadata or {}).get("trace_events", [])
+        ]
+        if allowed_trace
+        else []
+    )
     try:
         after_id = max(0, int(last_event_id or 0))
     except ValueError:
@@ -199,7 +258,9 @@ async def stream_conversation_turn_trace(
         after_id = max((event.event_id for event in persisted), default=0)
     await db.rollback()
 
-    should_stream = resume or status_value in {"RUNNING", "PROCESSING_APPROVAL"}
+    should_stream = allowed_trace and (
+        resume or status_value in {"RUNNING", "PROCESSING_APPROVAL"}
+    )
 
     async def events():
         if not should_stream:
@@ -214,11 +275,24 @@ async def stream_conversation_turn_trace(
             if latest_row is None:
                 return True, []
             latest_status, latest_metadata = latest_row
-            saved_events = [
-                TraceEvent.model_validate(event)
-                for event in (latest_metadata or {}).get("trace_events", [])
+            latest_allowed = isinstance(latest_metadata, dict) and bool(latest_metadata)
+            if latest_allowed:
+                latest_allowed, _ = check_payload_projection_access(
+                    latest_metadata, user_context, status=latest_status
+                )
+            saved_events = (
+                [
+                    TraceEvent.model_validate(event)
+                    for event in (latest_metadata or {}).get("trace_events", [])
+                ]
+                if latest_allowed
+                else []
+            )
+            if not latest_allowed:
+                return True, []
+            newer_events = [
+                event for event in saved_events if event.event_id > after_id
             ]
-            newer_events = [event for event in saved_events if event.event_id > after_id]
             if resume and latest_status == "PENDING_APPROVAL":
                 return bool(newer_events and newer_events[-1].terminal), newer_events
             if latest_status in {"RUNNING", "PROCESSING_APPROVAL"}:

@@ -84,9 +84,20 @@ async def test_ask_query_with_response_package(api_headers):
         "package_id": "pkg_001",
         "session_id": session_id,
         "direct_answer": "Doanh thu năm 1995 tăng trưởng 15% đạt 1.5M USD.",
+        "executed_queries": [
+            {
+                "task_id": "t1",
+                "sql": "SELECT sum(l_extendedprice) FROM lineitem WHERE extract(year FROM l_shipdate) = 1995",
+            },
+            {
+                "task_id": "t2",
+                "sql": "SELECT extract(quarter FROM l_shipdate) AS quarter, sum(l_extendedprice) FROM lineitem WHERE extract(year FROM l_shipdate) = 1995 GROUP BY 1",
+            },
+        ],
         "artifacts": [
             {
                 "type": "kpi",
+                "task_id": "t1",
                 "title": "Tổng doanh thu",
                 "value": "1.5M USD",
                 "delta": 15.0,
@@ -94,6 +105,7 @@ async def test_ask_query_with_response_package(api_headers):
             },
             {
                 "type": "chart",
+                "task_id": "t2",
                 "chart_type": "bar",
                 "title": "Doanh thu theo quý",
                 "x_key": "quarter",
@@ -126,6 +138,25 @@ async def test_ask_query_with_response_package(api_headers):
                 "task_id": "t2",
                 "description": "Phân rã doanh thu theo quý",
                 "status": "COMPLETED",
+            },
+        ],
+        "artifacts": [
+            {
+                "task_id": "t1",
+                "status": "SUCCESS",
+                "sql": "SELECT sum(l_extendedprice) FROM lineitem WHERE extract(year FROM l_shipdate) = 1995",
+                "data": [{"revenue": 1500000}],
+                "columns": ["revenue"],
+            },
+            {
+                "task_id": "t2",
+                "status": "SUCCESS",
+                "sql": "SELECT extract(quarter FROM l_shipdate) AS quarter, sum(l_extendedprice) FROM lineitem WHERE extract(year FROM l_shipdate) = 1995 GROUP BY 1",
+                "data": [
+                    {"quarter": "Q1", "revenue": 350000},
+                    {"quarter": "Q2", "revenue": 400000},
+                ],
+                "columns": ["quarter", "revenue"],
             },
         ],
         "sql": "SELECT sum(l_extendedprice) FROM lineitem WHERE extract(year FROM l_shipdate) = 1995",

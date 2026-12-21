@@ -131,6 +131,32 @@ class TestRetrieveSchemaContext:
         assert "partsupp" in result.selected_tables
         assert "customer" not in result.selected_tables
 
+    def test_retrieve_schema_context_omits_hardcoded_dates_and_exposes_metric_metadata(
+        self,
+    ) -> None:
+        """Ngữ cảnh trả về không hardcode biên ngày 1992-1998, không gán USD/VAT và hiển thị metadata đầy đủ."""
+        result = retrieve_schema_context(
+            question="Tỷ lệ trễ hạn giao hàng theo nhà cung cấp",
+            selected_tables=["lineitem", "orders", "supplier"],
+        )
+        for forbidden in ("1992-01-01", "1998-08-02", "1992-01-02", "1998-12-01", "USD", "VAT"):
+            assert forbidden not in result.context_markdown
+        assert "Grain:" in result.context_markdown
+        assert "Aggregation:" in result.context_markdown
+        assert "Unit:" in result.context_markdown
+        assert "Date roles:" in result.context_markdown
+        assert "Limitations:" in result.context_markdown
+        assert "customer_geography" in result.context_markdown
+        assert "supplier_geography" in result.context_markdown
+        assert any(
+            "late_delivery_rate" in formula
+            and "grain:" in formula
+            and "aggregation:" in formula
+            and "unit:" in formula
+            and "default=receipt_date" in formula
+            for formula in result.metric_formulas
+        )
+
 
 class TestSubagentDictionarySpec:
     """Kiểm tra thông số cấu hình SubAgent Dictionary theo chuẩn DeepAgents."""

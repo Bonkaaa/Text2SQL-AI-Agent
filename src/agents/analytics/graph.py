@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import contextvars
 import logging
 import time
 from typing import Any, Literal
@@ -21,18 +22,27 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from src.agents.analytics.intent import format_canonical_scope_prompt_block
 from src.agents.analytics.nodes import (
+    completion_node,
     evidence_node,
     executor_node,
     planner_node,
     presentation_node,
+    verification_node,
 )
 from src.models.rbac import UserContext, UserRole
 from src.models.state import AnalyticsState
 from src.utils.session_context import (
+    activate_session_execution,
+    checkpoint_session_analytics_progress,
+    current_analysis_mode,
     current_chat_user,
+    current_original_question,
+    current_resolution,
+    current_resolved_question,
+    get_bound_turn_scope,
     get_current_session_id,
-    save_session_analytics,
 )
 
 logger = logging.getLogger(__name__)
@@ -46,6 +56,26 @@ def should_continue(state: AnalyticsState) -> Literal["executor", "presentation"
         - "executor": Nếu phát hiện cần thêm dữ liệu và còn task PLANNED trong ngân sách.
         - "presentation": Nếu đã đủ bằng chứng, đã hết ngân sách hoặc truy vấn thất bại.
     """
+    if state.get("invalidation_reason"):
+        logger.info("Hủy tiếp tục vòng lặp analytics do %s.", state["invalidation_reason"])
+        return "presentation"
+
+    budget = state.get("query_budget")
+    if budget is not None:
+        from src.agents.analytics.query_budget import (
+            is_execution_cancelled,
+            occupied_sql_slots,
+            remaining_active_seconds,
+        )
+
+        if (
+            is_execution_cancelled(budget)
+            or budget.stopped_reason is not None
+            or remaining_active_seconds(budget) <= 0.5
+            or occupied_sql_slots(budget) >= budget.max_sql_dispatches
+        ):
+            return "presentation"
+
     evaluation = state.get("current_evaluation")
     plan = state.get("plan")
 
@@ -77,18 +107,53 @@ def should_continue(state: AnalyticsState) -> Literal["executor", "presentation"
     return "presentation"
 
 
-def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
-    """Phân loại chế độ phân tích cho câu hỏi người dùng:
-    - MULTI_STEP: Câu hỏi điều tra nguyên nhân ("vì sao", "tại sao", "nguyên nhân"),
-      hoặc câu hỏi có 2 vế/liên từ phân tích ("đồng thời", "và yếu tố nào", "và nhà cung cấp nào").
-    - DIRECT: Câu hỏi đơn mục tiêu lấy top-k, tính tổng, đếm, lọc dữ liệu (Fast-Path).
-    """
+def classify_analysis_mode(
+    question: str,
+    analysis_context: dict[str, Any] | Any | None = None,
+    requirements: list[Any] | None = None,
+) -> Literal["DIRECT", "MULTI_STEP"]:
+    """Route primarily by normalized requirements & scope complexity; keywords act only as fallback signal."""
+    if analysis_context is not None:
+        from src.models.analysis import AnalysisContext
+
+        ctx = (
+            analysis_context
+            if isinstance(analysis_context, AnalysisContext)
+            else AnalysisContext.model_validate(analysis_context)
+        )
+        # Open comparative investigation (baseline present, no user-chosen breakdown dimension) -> MULTI_STEP
+        if ctx.baseline is not None and not ctx.dimensions:
+            return "MULTI_STEP"
+        # Multi-metric queries across incompatible grains -> MULTI_STEP
+        if len(ctx.metrics) > 1:
+            from src.utils.schema_context import get_semantic_metrics
+
+            semantic = get_semantic_metrics()
+            anchors = {
+                tuple(semantic[m.metric_id].required_tables)
+                for m in ctx.metrics
+                if m.metric_id in semantic
+            }
+            if len(anchors) > 1:
+                return "MULTI_STEP"
+        req_list = requirements if requirements is not None else ctx.requirements
+        req_kinds = {
+            (r.get("objective_kind") if isinstance(r, dict) else getattr(r, "objective_kind", ""))
+            for r in (req_list or [])
+        }
+        if "diagnostic" in req_kinds or "root_cause" in req_kinds:
+            return "MULTI_STEP"
+        if ctx.baseline is not None and ctx.dimensions:
+            # Known-dimension period comparison (e.g. Q1 vs Q2 by segment) runs cleanly in 1 SQL task + rollup proof
+            return "DIRECT"
+        return "DIRECT"
+
     if not question:
         return "DIRECT"
 
     q_lower = question.lower()
 
-    # Dấu hiệu câu hỏi điều tra nguyên nhân (Investigative)
+    # Fallback keyword signal when caller invoked classify_analysis_mode without AnalysisContext
     investigative_patterns = [
         "tại sao",
         "tai sao",
@@ -116,7 +181,6 @@ def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
     if any(p in q_lower for p in investigative_patterns):
         return "MULTI_STEP"
 
-    # Dấu hiệu câu hỏi đa bước với liên từ nối nhiệm vụ
     multi_step_patterns = [
         "đồng thời",
         "dong thoi",
@@ -135,7 +199,6 @@ def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
     if any(p in q_lower for p in multi_step_patterns):
         return "MULTI_STEP"
 
-    # Dấu hiệu câu hỏi có 2 vế hỏi độc lập cách nhau bằng liên từ nối ("và" / "and")
     for conj in [" và ", " and "]:
         if conj in q_lower:
             after_conj = q_lower.split(conj, 1)[1]
@@ -165,13 +228,47 @@ def classify_analysis_mode(question: str) -> Literal["DIRECT", "MULTI_STEP"]:
 
 
 def router_node(state: AnalyticsState) -> dict[str, Any]:
-    """Router Node (Fast-Path Entry): Phân loại câu hỏi thành DIRECT hoặc MULTI_STEP."""
+    """Router Node (Fast-Path Entry): Phân loại câu hỏi thành DIRECT hoặc MULTI_STEP theo requirements & scope."""
+    import uuid as _uuid
+
+    from src.agents.analytics.query_budget import (
+        HARD_MAX_TASKS,
+        create_query_budget,
+        extract_user_budget_binding,
+        get_active_query_budget,
+        remaining_active_seconds,
+    )
     from src.models.artifacts import AnalysisPlan, AnalysisTask
 
     started = time.perf_counter()
     question = state.get("question", "")
-    mode = state.get("analysis_mode") or classify_analysis_mode(question)
+    raw_ctx = state.get("analysis_context")
+    raw_reqs = state.get("requirements")
+    mode = state.get("analysis_mode") or classify_analysis_mode(
+        question,
+        analysis_context=raw_ctx,
+        requirements=raw_reqs,
+    )
     context = state.get("user_context")
+    budget = state.get("query_budget") or get_active_query_budget(
+        session_id=state.get("session_id"),
+        turn_id=context.turn_id if context else None,
+        owner_user_id=context.user_id if context else None,
+    )
+    if budget is None and context is not None:
+        from src.config import get_settings
+
+        role_val, max_bytes_val = extract_user_budget_binding(
+            context, get_settings()
+        )
+        budget = create_query_budget(
+            session_id=state.get("session_id") or context.session_id,
+            turn_id=context.turn_id,
+            owner_user_id=context.user_id,
+            execution_scope="standalone",
+            role=role_val,
+            policy_max_bytes=max_bytes_val,
+        )
     if context and context.turn_id:
         from src.utils.turn_trace import emit_trace_event
 
@@ -183,21 +280,41 @@ def router_node(state: AnalyticsState) -> dict[str, Any]:
             message="Đã phân loại câu hỏi và chọn luồng phân tích.",
             duration_ms=(time.perf_counter() - started) * 1000,
         )
-    updates: dict[str, Any] = {"analysis_mode": mode}
+    updates: dict[str, Any] = {"analysis_mode": mode, "query_budget": budget}
+    if budget is not None and remaining_active_seconds(budget) <= 0.05:
+        updates["budget_terminal_reason"] = budget.terminal_reason or "active_time_exhausted"
 
-    # Nếu là DIRECT và chưa có plan: tạo sẵn 1-task AnalysisPlan sạch sẽ mà không tốn LLM call
+    # Nếu là DIRECT và chưa có plan: tạo sẵn 1-task AnalysisPlan có UUID plan_id + requirement_refs
     if mode == "DIRECT" and state.get("plan") is None:
+        req_source = raw_reqs or (
+            raw_ctx.get("requirements", []) if isinstance(raw_ctx, dict) else []
+        )
+        req_refs = [
+            str(r.get("requirement_id") if isinstance(r, dict) else getattr(r, "requirement_id", ""))
+            for r in (req_source or [])
+            if not (
+                isinstance(r, dict)
+                and str(r.get("notes") or "").startswith("missing_source:")
+            )
+            and (r.get("requirement_id") if isinstance(r, dict) else getattr(r, "requirement_id", ""))
+        ]
+        direct_plan_id = f"plan_{_uuid.uuid4().hex[:12]}"
         plan = AnalysisPlan(
+            plan_id=direct_plan_id,
             goal=question,
             hypotheses=[],
             tasks=[
                 AnalysisTask(
                     task_id="task_1",
+                    plan_id=direct_plan_id,
                     description=question,
+                    expected_output="Bảng dữ liệu chuẩn khớp toàn bộ phạm vi, công thức và thứ tự yêu cầu.",
+                    requirement_refs=req_refs,
                     status="PLANNED",
                 )
             ],
-            max_tasks=1,
+            max_tasks=min(1, budget.max_tasks if budget is not None else HARD_MAX_TASKS),
+            planner_status="direct_default",
         )
         updates["plan"] = plan
 
@@ -224,9 +341,19 @@ def route_after_executor(
         and context.turn_id
     ):
         return "pending"
+    if state.get("invalidation_reason"):
+        return "presentation"
     if state.get("analysis_mode") == "DIRECT":
         return "presentation"
     return "evidence"
+
+
+def route_after_completion(state: AnalyticsState) -> Literal["executor", "presentation"]:
+    """Route back to executor only if bounded replan added a new PLANNED task."""
+    plan = state.get("plan")
+    if plan is not None and any(t.status == "PLANNED" for t in plan.tasks):
+        return "executor"
+    return "presentation"
 
 
 def build_analytics_graph(
@@ -247,9 +374,11 @@ def build_analytics_graph(
     workflow.add_node("planner", planner_node)
     workflow.add_node("executor", executor_node)
     workflow.add_node("evidence", evidence_node)
+    workflow.add_node("verification", verification_node)
+    workflow.add_node("completion", completion_node)
     workflow.add_node("presentation", presentation_node)
 
-    # 2. Khai báo các cạnh chuyển trạng thái có điều kiện (Fast-Path DIRECT vs MULTI_STEP)
+    # 2. Khai báo các cạnh chuyển trạng thái (DIRECT & MULTI_STEP đều đi qua verification + completion)
     workflow.add_conditional_edges(
         START,
         lambda state: "executor" if state.get("plan") else "router",
@@ -268,22 +397,31 @@ def build_analytics_graph(
         "executor",
         route_after_executor,
         {
-            "presentation": "presentation",
+            "presentation": "verification",
             "evidence": "evidence",
             "pending": END,
         },
     )
 
-    # 3. Cạnh điều kiện từ evidence_node (chỉ dùng cho MULTI_STEP)
+    # 3. Cạnh điều kiện từ evidence_node (chỉ dùng cho MULTI_STEP; kết thúc luôn qua verification)
     workflow.add_conditional_edges(
         "evidence",
         should_continue,
         {
             "executor": "executor",
-            "presentation": "presentation",
+            "presentation": "verification",
         },
     )
 
+    workflow.add_edge("verification", "completion")
+    workflow.add_conditional_edges(
+        "completion",
+        route_after_completion,
+        {
+            "executor": "executor",
+            "presentation": "presentation",
+        },
+    )
     workflow.add_edge("presentation", END)
 
     # 4. Biên dịch đồ thị (checkpointer=False để cách ly hoàn toàn khỏi sync SqliteSaver của parent agent)
@@ -303,7 +441,19 @@ def create_analytics_subagent_runnable(
     active_graph = graph or build_analytics_graph()
 
     async def _async_runner(state: dict[str, Any]) -> dict[str, Any]:
-        # 1. Trích xuất câu hỏi từ state hoặc từ messages
+        user_context = current_chat_user.get() or state.get("user_context")
+        session_id = (
+            state.get("session_id") or get_current_session_id() or "default_session"
+        )
+        turn_id = user_context.turn_id if user_context else None
+        bound = get_bound_turn_scope(session_id=session_id, turn_id=turn_id)
+
+        # Prefer backend-bound original_question and analysis_context over scraping messages
+        original_question = (
+            (bound.original_question if bound else None)
+            or state.get("original_question")
+            or current_original_question.get()
+        )
         question = state.get("question")
         if not question:
             messages = state.get("messages", [])
@@ -313,12 +463,39 @@ def create_analytics_subagent_runnable(
                     question = str(content)
                     break
         if not question:
-            question = state.get("description", "")
+            question = state.get("description") or original_question or ""
+        if not original_question:
+            original_question = question
 
-        user_context = current_chat_user.get() or state.get("user_context")
-        session_id = (
-            state.get("session_id") or get_current_session_id() or "default_session"
+        analysis_context = (
+            bound.analysis_context if bound else None
+        ) or state.get("analysis_context")
+        requirements = (
+            list(bound.requirements)
+            if bound and bound.requirements
+            else list(state.get("requirements") or [])
         )
+
+        resolved_question = current_resolved_question.get()
+        if resolved_question and resolved_question not in question:
+            question = f"{resolved_question}\n\nNhiệm vụ phân tích: {question}"
+        scope_block = format_canonical_scope_prompt_block(analysis_context, requirements)
+        if scope_block:
+            question = f"{original_question}\n\n{scope_block}\n\nNhiệm vụ phân tích: {question}"
+        else:
+            turn_resolution = current_resolution.get()
+            comparison = (turn_resolution or {}).get("comparison")
+            if isinstance(comparison, dict) and comparison.get("kind") == "previous_period":
+                question = (
+                    f"{question}\n\nPhạm vi kỳ đối chiếu đã chuẩn hóa và có thẩm quyền: "
+                    f"kỳ trọng tâm {comparison['focal_start']} đến trước "
+                    f"{comparison['focal_end_exclusive']}; kỳ đối chiếu "
+                    f"{comparison['comparison_start']} đến trước "
+                    f"{comparison['comparison_end_exclusive']} "
+                    f"({comparison['grain']}). Dùng duy nhất cặp kỳ đã chuẩn hóa này; "
+                    "nếu câu chữ kế thừa nêu kỳ khác thì cặp này có hiệu lực."
+                )
+        turn_resolution = current_resolution.get()
 
         if not user_context:
             user_context = UserContext(
@@ -343,27 +520,52 @@ def create_analytics_subagent_runnable(
                 }
             _active_chat_analytics.add(chat_key)
 
+        from src.agents.analytics.query_budget import (
+            bind_query_budget,
+            get_active_query_budget,
+            reset_query_budget,
+        )
+        active_budget = state.get("query_budget") or get_active_query_budget(
+            session_id=session_id,
+            turn_id=turn_id,
+            owner_user_id=user_context.user_id,
+        )
         input_data = {
             "question": question or "",
+            "original_question": original_question or question or "",
+            "analysis_context": analysis_context,
+            "requirements": requirements,
+            "business_reference_date": (
+                bound.business_reference_date if bound else state.get("business_reference_date")
+            ),
+            "analytics_timezone": (
+                bound.analytics_timezone if bound else state.get("analytics_timezone")
+            ),
+            "turn_resolution": turn_resolution,
+            "analysis_mode": current_analysis_mode.get(),
             "user_context": user_context,
             "session_id": session_id,
             "artifacts": [],
+            "query_budget": active_budget,
         }
 
+        if active_budget is not None and not active_budget.is_terminal:
+            activate_session_execution(session_id, active_budget.execution_id)
+        budget_tok = bind_query_budget(active_budget) if active_budget is not None else None
         try:
             output = await active_graph.ainvoke(input_data)
         finally:
+            if budget_tok is not None:
+                reset_query_budget(budget_tok)
             if chat_key:
                 _active_chat_analytics.discard(chat_key)
 
         # 2. Trích xuất primary SQL và data cho backward compatibility & ground truth
         artifacts = output.get("artifacts", []) or []
-        primary_sql = None
         primary_data = None
         primary_columns = None
         for a in artifacts:
             if getattr(a, "status", "") == "SUCCESS":
-                primary_sql = getattr(a, "sql", None)
                 primary_data = getattr(a, "data", None)
                 primary_columns = getattr(a, "columns", None)
                 break
@@ -428,19 +630,24 @@ def create_analytics_subagent_runnable(
             else response_package
         )
 
-        analytics_payload = {
-            "response_package": pkg_dump,
-            "output_artifacts": output_artifacts_dump,
-            "artifacts": artifacts,
-            "plan": output.get("plan"),
-            "insight": summary,
-            "visualization": output.get("visualization"),
-            "sql": primary_sql,
-            "data": primary_data,
-            "columns": primary_columns,
-            "status": output.get("status", "COMPLETED"),
-        }
-        save_session_analytics(session_id, analytics_payload)
+        analytics_payload = checkpoint_session_analytics_progress(
+            session_id,
+            execution_id=active_budget.execution_id if active_budget else None,
+            turn_id=turn_id,
+            plan=output.get("plan"),
+            artifacts=artifacts,
+            analysis_context=analysis_context,
+            requirements=requirements,
+            query_budget=output.get("query_budget") or active_budget,
+            budget_terminal_reason=output.get("budget_terminal_reason"),
+            status=output.get("status", "COMPLETED"),
+            response_type=output.get("response_type"),
+            verification=output.get("verification"),
+            response_package=pkg_dump,
+            output_artifacts=output_artifacts_dump,
+            insight=summary,
+            visualization=output.get("visualization"),
+        )
 
         return {
             **state,
@@ -456,7 +663,10 @@ def create_analytics_subagent_runnable(
 
         if loop and loop.is_running():
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                return pool.submit(lambda: asyncio.run(_async_runner(state))).result()
+                context = contextvars.copy_context()
+                return pool.submit(
+                    context.run, lambda: asyncio.run(_async_runner(state))
+                ).result()
         else:
             return asyncio.run(_async_runner(state))
 

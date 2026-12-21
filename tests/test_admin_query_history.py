@@ -228,7 +228,13 @@ async def test_admin_query_history_filters_before_pagination_and_uses_exclusive_
     assert payload["total"] == 1
     assert len(payload["items"]) == 1
     assert payload["items"][0]["question"] == "April revenue"
-    assert payload["counts"] == {"SUCCESS": 1, "BLOCKED": 0, "ERROR": 0, "PENDING": 0}
+    assert payload["counts"] == {
+        "SUCCESS": 1,
+        "PARTIAL": 0,
+        "BLOCKED": 0,
+        "ERROR": 0,
+        "PENDING": 0,
+    }
     assert date_only.status_code == 200
     assert date_only.json()["total"] == 2
     assert len(date_only.json()["items"]) == 1

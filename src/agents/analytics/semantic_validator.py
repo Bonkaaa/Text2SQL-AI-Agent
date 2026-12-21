@@ -19,6 +19,7 @@ from __future__ import annotations
 import difflib
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -27,6 +28,7 @@ from sqlglot import exp
 from sqlglot.errors import ParseError
 
 from src.utils.categorical_search import CATEGORICAL_REGISTRY
+from src.utils.numeric_values import parse_typed_number
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +51,7 @@ def _probe_aggregate_input(
     connector: Any,
     aggregate: exp.AggFunc | None = None,
     output_select: exp.Select | None = None,
+    probe_executor: Callable[[str], bool | None] | None = None,
 ) -> bool | None:
     """Return whether the aggregate's effective input exists, or None on failure."""
     probe = select.copy()
@@ -109,6 +112,8 @@ def _probe_aggregate_input(
             ancestor = ancestor.parent
 
     try:
+        if probe_executor is not None:
+            return probe_executor(probe.sql("duckdb"))
         result = connector.execute_query(probe.sql("duckdb"), timeout_seconds=3)
         if result.success and isinstance(result.data, list):
             return bool(result.data)
@@ -124,6 +129,8 @@ def validate_execution_semantics(
     row_count: int,
     question: str = "",
     db_connector: Any | None = None,
+    column_types: dict[str, dict[str, Any]] | None = None,
+    probe_executor: Callable[[str], bool | None] | None = None,
 ) -> SemanticValidationResult:
     """Xác minh ngữ nghĩa kết quả thực thi SQL bằng các quy tắc tất định kết hợp AST.
 
@@ -373,18 +380,34 @@ def validate_execution_semantics(
             row.get(column) is None for column in metric_columns for row in data
         )
         has_zero_count = any(
-            row.get(column) == 0 for column in count_columns for row in data
+            parse_typed_number(
+                row.get(column),
+                column_types.get(column) if column_types else None,
+            )
+            == 0
+            for column in count_columns
+            for row in data
         )
-        input_counts = [
-            row.get(column) for column in input_count_columns for row in data
+        raw_input_counts = [
+            (
+                row.get(column),
+                parse_typed_number(
+                    row.get(column),
+                    column_types.get(column) if column_types else None,
+                ),
+            )
+            for column in input_count_columns
+            for row in data
         ]
-        if input_counts and all(
-            isinstance(value, (int, float)) and not isinstance(value, bool)
-            for value in input_counts
+        if raw_input_counts and all(
+            parsed is not None for _, parsed in raw_input_counts
         ):
-            if any(value > 0 for value in input_counts):
+            parsed_counts = [
+                parsed for _, parsed in raw_input_counts if parsed is not None
+            ]
+            if any(value > 0 for value in parsed_counts):
                 input_empty = False
-            elif all(value == 0 for value in input_counts):
+            elif all(value == 0 for value in parsed_counts):
                 input_empty = True
 
         null_columns = (
@@ -399,14 +422,18 @@ def validate_execution_semantics(
                 for owner, aggregate, output_select in metric_inputs.get(column, []):
                     filtered = aggregate.find_ancestor(exp.Filter)
                     if owner is not output_select or filtered is not None:
-                        if db_connector is None:
+                        if probe_executor is None and db_connector is None:
                             return SemanticValidationResult(
                                 False,
                                 "SEMANTIC_VERIFICATION_FAILED",
                                 "Unable to verify the aggregate's effective input.",
                             )
                         has_input = _probe_aggregate_input(
-                            owner, db_connector, aggregate, output_select
+                            owner,
+                            db_connector,
+                            aggregate,
+                            output_select,
+                            probe_executor=probe_executor,
                         )
                         if has_input is None:
                             return SemanticValidationResult(
@@ -447,9 +474,11 @@ def validate_execution_semantics(
             error_type="SEMANTIC_VERIFICATION_FAILED",
             actionable_feedback="Unable to verify aggregate input emptiness. Retry the query or check the warehouse connection.",
         )
-        if db_connector is None or len(result_selects) != 1:
+        if (probe_executor is None and db_connector is None) or len(result_selects) != 1:
             return verification_failed
-        has_input = _probe_aggregate_input(result_selects[0], db_connector)
+        has_input = _probe_aggregate_input(
+            result_selects[0], db_connector, probe_executor=probe_executor
+        )
         if has_input is None:
             return verification_failed
         input_empty = not has_input
@@ -524,13 +553,38 @@ def validate_execution_semantics(
             ):
                 years_found.add(int(y_str))
 
+        authorized_years: set[int] = set()
+        try:
+            from src.utils.session_context import (
+                get_bound_turn_scope,
+                get_current_session_id,
+            )
+
+            bound_scope = get_bound_turn_scope(session_id=get_current_session_id() or None)
+            ctx_dict = bound_scope.analysis_context if bound_scope else None
+            if isinstance(ctx_dict, dict):
+                for key in ("period", "baseline"):
+                    block = ctx_dict.get(key)
+                    if isinstance(block, dict):
+                        bound_years: list[int] = []
+                        for bound_key in ("start", "end_exclusive"):
+                            raw_d = block.get(bound_key)
+                            if isinstance(raw_d, str) and len(raw_d) >= 4 and raw_d[:4].isdigit():
+                                yr = int(raw_d[:4])
+                                authorized_years.add(yr)
+                                bound_years.append(yr)
+                        if len(bound_years) == 2 and 0 <= bound_years[1] - bound_years[0] <= 100:
+                            authorized_years.update(range(bound_years[0], bound_years[1] + 1))
+        except Exception:  # noqa: BLE001
+            authorized_years = set()
+
         for year_val in sorted(years_found):
             if year_val < TPCH_MIN_YEAR or year_val > TPCH_MAX_YEAR:
-                # Nếu người dùng chủ ý hỏi năm đó (năm xuất hiện trong câu hỏi gốc):
-                # Đây là câu hỏi hợp lệ không có dữ liệu -> không báo lỗi ngữ nghĩa!
-                if question and str(year_val) in question:
+                # Nếu người dùng chủ ý hỏi năm đó (năm xuất hiện trong câu hỏi gốc hoặc period/baseline đã chuẩn hóa bởi backend):
+                # Đây là câu hỏi hợp lệ không có dữ liệu -> không báo lỗi ngữ nghĩa và không ánh xạ về 1992-1998!
+                if year_val in authorized_years or (question and str(year_val) in question):
                     logger.info(
-                        "Năm '%d' nằm ngoài phạm vi TPC-H nhưng người dùng chủ ý yêu cầu trong câu hỏi. Coi là hợp lệ (no_data).",
+                        "Năm '%d' nằm ngoài phạm vi TPC-H nhưng nằm trong yêu cầu/ngữ cảnh hợp lệ. Coi là hợp lệ (no_data).",
                         year_val,
                     )
                     continue

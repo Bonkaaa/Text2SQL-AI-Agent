@@ -189,3 +189,197 @@ def test_get_column_samples_and_values_tpch_shipmode():
     assert "AIR" in res["values"]
     assert "SHIP" in res["values"]
     assert "TRUCK" in res["values"]
+
+
+def test_search_business_definition_exposes_grain_unit_date_roles_and_limitations():
+    """search_business_definition trả đủ version, aggregation/additivity, unit/currency, precision, date roles, ratio components và limitations."""
+    net_rev = search_business_definition(query="doanh thu thuần")
+    assert net_rev["found"] is True
+    assert net_rev["ambiguous"] is False
+    assert net_rev["version"] == "1.0.0"
+    assert net_rev["definition_source"] == "catalog"
+    assert net_rev["required_columns"] == ["l_extendedprice", "l_discount"]
+    assert "lineitem" in net_rev["grain"]
+    assert net_rev["aggregation"] == "sum"
+    assert net_rev["additivity"] == "additive"
+    assert net_rev["currency"] == "unknown"
+    assert "USD" not in net_rev["unit"]
+    assert net_rev["precision"] == 2
+    assert net_rev["rounding"] == "HALF_UP"
+    assert net_rev["tolerance"] == "0.00"
+    assert net_rev["default_date_role"] == "order_date"
+    assert set(net_rev["allowed_date_roles"]) == {"order_date", "ship_date", "receipt_date"}
+    assert net_rev["date_role_ambiguity"]
+    assert net_rev["limitations"]
+
+    inv = search_business_definition(query="giá trị tồn kho")
+    assert inv["found"] is True
+    assert inv["ambiguous"] is False
+    assert inv["default_date_role"] is None
+    assert inv["allowed_date_roles"] == []
+    assert inv["date_semantics"] == "snapshot"
+    assert inv["currency"] == "unknown"
+    assert "partsupp" in inv["grain"]
+    assert inv["limitations"]
+
+    late = search_business_definition(query="tỷ lệ trễ hạn giao hàng")
+    assert late["found"] is True
+    assert late["ambiguous"] is False
+    assert late["default_date_role"] == "receipt_date"
+    assert set(late["allowed_date_roles"]) == {"receipt_date", "order_date", "ship_date"}
+    assert "percentage" in late["unit"]
+    assert late["numerator_formula"] == "COUNT(CASE WHEN l_receiptdate > l_commitdate THEN 1 END)"
+    assert late["denominator_formula"] == "COUNT(*)"
+    assert late["base_condition"]
+    assert late["zero_denominator_policy"]
+    assert late["date_role_ambiguity"]
+    assert late["limitations"]
+
+    for query, expected_id in (
+        ("số lượng đơn hàng", "order_count"),
+        ("aov", "average_order_value"),
+        ("tỷ lệ hoàn hàng", "returned_line_rate"),
+        ("doanh thu sau thuế", "revenue_with_tax"),
+    ):
+        res = search_business_definition(query=query)
+        assert res["found"] is True
+        assert res["ambiguous"] is False
+        assert res["metric_id"] == expected_id
+
+
+def test_search_business_definition_flags_ambiguous_metric_query():
+    """Truy vấn mơ hồ như 'doanh thu' hoặc 'revenue' phải đánh dấu ambiguous và liệt kê đủ ứng viên."""
+    for query in ("doanh thu", "revenue"):
+        res = search_business_definition(query=query)
+        assert res["found"] is True
+        assert res["ambiguous"] is True
+        assert res["ambiguity_reason"] == "multiple_matching_metrics"
+        assert res["default_metric_id"] == "net_revenue"
+        assert res["default_source"] == "catalog_default"
+        candidate_ids = {item["metric_id"] for item in res["candidates"]}
+        assert candidate_ids == {"net_revenue", "gross_revenue", "revenue_with_tax"}
+        for candidate in res["candidates"]:
+            assert candidate["grain"]
+            assert candidate["unit"]
+            assert candidate["limitations"]
+
+
+def test_search_business_definition_returns_all_explicitly_named_candidates_independent_of_score():
+    """Truy vấn nêu nhiều alias/ID khác độ dài phải trả đủ mọi chỉ số được nêu, không bị mất vì lệch điểm."""
+    res_pair = search_business_definition(query="doanh thu thuần và doanh thu sau thuế")
+    assert res_pair["found"] is True
+    assert res_pair["ambiguous"] is True
+    assert res_pair["ambiguity_reason"] == "multiple_named_metrics"
+    assert [c["metric_id"] for c in res_pair["candidates"]] == [
+        "net_revenue",
+        "revenue_with_tax",
+    ]
+
+    res_triple = search_business_definition(
+        query="so sánh net_revenue với giá trị đơn hàng trung bình và tỷ lệ hoàn hàng"
+    )
+    assert res_triple["found"] is True
+    assert res_triple["ambiguous"] is True
+    assert res_triple["ambiguity_reason"] == "multiple_named_metrics"
+    assert [c["metric_id"] for c in res_triple["candidates"]] == [
+        "net_revenue",
+        "average_order_value",
+        "returned_line_rate",
+    ]
+
+
+def test_find_join_path_exposes_canonical_composite_join_keys():
+    """find_join_path trả về join_steps gồm cặp khóa kép, role, alias và chiều thuận."""
+    res = find_join_path(table_a="lineitem", table_b="partsupp")
+    assert res["found"] is True
+    assert len(res["join_steps"]) == 1
+    step = res["join_steps"][0]
+    assert step["from_table"] == "lineitem"
+    assert step["to_table"] == "partsupp"
+    assert step["direction"] == "forward"
+    assert step["role"] == "lineitem_partsupp"
+    assert step["from_alias"] == "l"
+    assert step["to_alias"] == "ps"
+    assert step["join_keys"] == [
+        ["l_partkey", "ps_partkey"],
+        ["l_suppkey", "ps_suppkey"],
+    ]
+    assert step["cardinality"] == "many_to_one"
+
+
+def test_find_join_path_reverse_steps_report_traversal_direction_and_inverted_cardinality():
+    """Bước JOIN đi ngược phải đảo from/to, join_keys, alias và cardinality (many_to_one -> one_to_many)."""
+    rev_single = find_join_path(table_a="customer", table_b="orders")
+    assert rev_single["found"] is True
+    step = rev_single["join_steps"][0]
+    assert step["from_table"] == "customer"
+    assert step["to_table"] == "orders"
+    assert step["direction"] == "reverse"
+    assert step["cardinality"] == "one_to_many"
+    assert step["join_keys"] == [["c_custkey", "o_custkey"]]
+    assert step["from_alias"] == "c"
+    assert step["to_alias"] == "o"
+    assert step["role"] == "order_customer"
+
+    rev_comp = find_join_path(table_a="partsupp", table_b="lineitem")
+    assert rev_comp["found"] is True
+    comp_step = rev_comp["join_steps"][0]
+    assert comp_step["from_table"] == "partsupp"
+    assert comp_step["to_table"] == "lineitem"
+    assert comp_step["direction"] == "reverse"
+    assert comp_step["cardinality"] == "one_to_many"
+    assert comp_step["join_keys"] == [
+        ["ps_partkey", "l_partkey"],
+        ["ps_suppkey", "l_suppkey"],
+    ]
+
+    multi = find_join_path(table_a="customer", table_b="part")
+    assert [(s["from_table"], s["to_table"], s["direction"], s["cardinality"]) for s in multi["join_steps"]] == [
+        ("customer", "orders", "reverse", "one_to_many"),
+        ("orders", "lineitem", "reverse", "one_to_many"),
+        ("lineitem", "part", "forward", "many_to_one"),
+    ]
+
+
+def test_find_join_path_geography_aliases_are_continuous_for_forward_and_reverse_paths():
+    """Các đường JOIN địa lý (customer vs supplier, thuận và ngược) phải liên tục alias và giữ đúng role/cardinality."""
+    cust_fwd = find_join_path(table_a="customer", table_b="region")
+    assert [
+        (s["from_table"], s["to_table"], s["from_alias"], s["to_alias"], s["role"], s["direction"], s["cardinality"])
+        for s in cust_fwd["join_steps"]
+    ] == [
+        ("customer", "nation", "c", "cn", "customer_geography", "forward", "many_to_one"),
+        ("nation", "region", "cn", "cr", "customer_geography", "forward", "many_to_one"),
+    ]
+
+    cust_rev = find_join_path(table_a="region", table_b="customer")
+    assert [
+        (s["from_table"], s["to_table"], s["from_alias"], s["to_alias"], s["role"], s["direction"], s["cardinality"])
+        for s in cust_rev["join_steps"]
+    ] == [
+        ("region", "nation", "cr", "cn", "customer_geography", "reverse", "one_to_many"),
+        ("nation", "customer", "cn", "c", "customer_geography", "reverse", "one_to_many"),
+    ]
+
+    supp_fwd = find_join_path(table_a="supplier", table_b="region")
+    assert [
+        (s["from_table"], s["to_table"], s["from_alias"], s["to_alias"], s["role"], s["direction"], s["cardinality"])
+        for s in supp_fwd["join_steps"]
+    ] == [
+        ("supplier", "nation", "s", "sn", "supplier_geography", "forward", "many_to_one"),
+        ("nation", "region", "sn", "sr", "supplier_geography", "forward", "many_to_one"),
+    ]
+
+    supp_rev = find_join_path(table_a="region", table_b="supplier")
+    assert [
+        (s["from_table"], s["to_table"], s["from_alias"], s["to_alias"], s["role"], s["direction"], s["cardinality"])
+        for s in supp_rev["join_steps"]
+    ] == [
+        ("region", "nation", "sr", "sn", "supplier_geography", "reverse", "one_to_many"),
+        ("nation", "supplier", "sn", "s", "supplier_geography", "reverse", "one_to_many"),
+    ]
+
+    # Đường đi nối customer <-> supplier qua chung một nation cũng liên tục alias (n -> n)
+    shared = find_join_path(table_a="customer", table_b="supplier")
+    assert shared["tables_chain"] == ["customer", "nation", "supplier"]
+    assert shared["join_steps"][0]["to_alias"] == shared["join_steps"][1]["from_alias"] == "n"

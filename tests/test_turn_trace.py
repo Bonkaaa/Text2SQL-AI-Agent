@@ -253,3 +253,33 @@ def test_approval_execution_keeps_the_sql_attempt_number():
     assert event.stage == "approval_execution"
     assert event.attempt == 2
     assert event.max_attempts == 4
+
+
+def test_trace_event_preserves_g3_budget_telemetry_fields():
+    begin_turn_trace("conversation-g3", "turn-g3-trace")
+    try:
+        ev = emit_trace_event(
+            "conversation-g3",
+            "turn-g3-trace",
+            stage="turn",
+            status="completed",
+            message="Budget telemetry check.",
+            attempt_id="att_abc123",
+            attempt_kind="primary",
+            sql_dispatched_count=3,
+            active_elapsed_ms=412.5,
+            waiting_approval_ms=9500.0,
+            terminal_reason="sql_budget_exhausted",
+            terminal=True,
+        )
+        assert ev.attempt_id == "att_abc123"
+        assert ev.attempt_kind == "primary"
+        assert ev.sql_dispatched_count == 3
+        assert ev.active_elapsed_ms == 412.5
+        assert ev.waiting_approval_ms == 9500.0
+        assert ev.terminal_reason == "sql_budget_exhausted"
+        events = get_trace_events("conversation-g3", "turn-g3-trace")
+        assert events[-1].sql_dispatched_count == 3
+        assert events[-1].terminal_reason == "sql_budget_exhausted"
+    finally:
+        discard_turn_trace("conversation-g3", "turn-g3-trace")

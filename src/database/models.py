@@ -5,6 +5,7 @@ Bao gồm:
 - Conversation: Quản lý phiên hội thoại (Thread) của người dùng.
 - Message: Lưu trữ tin nhắn cùng toàn bộ metadata QueryResponse và artifacts Recharts.
 - SavedQuery: Lưu trữ các câu truy vấn ưa thích của người dùng.
+- SavedAnalysis: Lưu snapshot bất biến của một kết quả phân tích.
 - AuditLog: Nhật ký kiểm toán an ninh và chi phí truy vấn.
 - PendingApprovalRecord: Bảng quản lý các yêu cầu phê duyệt HITL.
 """
@@ -51,7 +52,9 @@ class User(Base):
         String(255), unique=True, index=True, nullable=False
     )
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    password_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    password_version: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     theme: Mapped[str] = mapped_column(
         String(10), default="light", server_default="light", nullable=False
@@ -73,6 +76,9 @@ class User(Base):
     )
     saved_queries: Mapped[list[SavedQuery]] = relationship(
         "SavedQuery", back_populates="user", cascade="all, delete-orphan"
+    )
+    saved_analyses: Mapped[list[SavedAnalysis]] = relationship(
+        "SavedAnalysis", back_populates="user", cascade="all, delete-orphan"
     )
 
     def to_dict(self) -> dict[str, Any]:
@@ -181,6 +187,40 @@ class SavedQuery(Base):
     user: Mapped[User] = relationship("User", back_populates="saved_queries")
 
 
+class SavedAnalysis(Base):
+    """An immutable, user-owned snapshot of a completed analytical turn."""
+
+    __tablename__ = "saved_analyses"
+
+    id: Mapped[str] = mapped_column(
+        String(64), primary_key=True, default=lambda: f"sa_{uuid.uuid4().hex[:16]}"
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_conversation_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    source_turn_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    schema_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    user: Mapped[User] = relationship("User", back_populates="saved_analyses")
+
+
 class AuditLog(Base):
     """Bảng nhật ký kiểm toán (Audit Trail) phục vụ giám sát bảo mật và chi phí."""
 
@@ -268,8 +308,22 @@ class SQLRun(Base):
     submitted_sql: Mapped[str] = mapped_column(Text, nullable=False)
     sql: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
-    result_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    result_json: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        JSON, nullable=True
+    )
     columns_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    data_schema_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    data_encoding: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    column_types_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    source_identity_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    budget_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    dispatch_record_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
     tables_used_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     columns_used_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     row_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -278,8 +332,12 @@ class SQLRun(Base):
     estimated_rows: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False, index=True
     )
@@ -301,7 +359,27 @@ Index(
     unique=True,
 )
 Index("idx_audit_status_time", AuditLog.status, AuditLog.created_at.desc())
-Index("idx_account_activity_user_id", AccountActivity.user_id, AccountActivity.id.desc())
+Index(
+    "idx_account_activity_user_id", AccountActivity.user_id, AccountActivity.id.desc()
+)
+Index(
+    "uq_saved_analyses_user_source",
+    SavedAnalysis.user_id,
+    SavedAnalysis.source_conversation_id,
+    SavedAnalysis.source_turn_id,
+    unique=True,
+)
+Index(
+    "idx_saved_analyses_user_time",
+    SavedAnalysis.user_id,
+    SavedAnalysis.created_at.desc(),
+)
+Index(
+    "idx_saved_analyses_user_pinned",
+    SavedAnalysis.user_id,
+    SavedAnalysis.is_pinned,
+    SavedAnalysis.updated_at.desc(),
+)
 Index("uq_sql_runs_user_request", SQLRun.user_id, SQLRun.request_id, unique=True)
 Index("idx_sql_runs_user_time", SQLRun.user_id, SQLRun.created_at.desc())
 Index(

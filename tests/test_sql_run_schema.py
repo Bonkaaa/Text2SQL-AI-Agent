@@ -13,9 +13,9 @@ def test_sql_run_schema_upgrade_backfills_and_is_repeatable() -> None:
         upgrade_sql_run_schema(conn)
         upgrade_sql_run_schema(conn)
 
-        assert "submitted_sql" in {
-            column["name"] for column in inspect(conn).get_columns("sql_runs")
-        }
+        columns = {column["name"] for column in inspect(conn).get_columns("sql_runs")}
+        assert "submitted_sql" in columns
+        assert "source_identity_json" in columns
         assert conn.exec_driver_sql(
             "SELECT sql, submitted_sql FROM sql_runs WHERE id = 'old'"
         ).one() == ("SELECT 1", "SELECT 1")

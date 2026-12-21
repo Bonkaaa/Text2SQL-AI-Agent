@@ -9,6 +9,7 @@ Cung cấp các công cụ tra cứu siêu dữ liệu tất định và ngữ n
 
 from __future__ import annotations
 
+import re
 from collections import deque
 from typing import Any
 
@@ -22,6 +23,8 @@ from src.utils.schema_context import (
     TPCH_JOIN_RELATIONSHIPS,
     TPCH_SEMANTIC_METRICS,
     TPCH_TABLE_NAMES,
+    JoinRelationship,
+    SemanticMetric,
 )
 
 # Từ điển giá trị danh mục phân loại chuẩn trong TPC-H Benchmark (8 bảng)
@@ -186,6 +189,53 @@ def get_column_samples_and_values(
 # ==============================================================================
 
 
+_INVERSE_CARDINALITY: dict[str, str] = {
+    "many_to_one": "one_to_many",
+    "one_to_many": "many_to_one",
+    "one_to_one": "one_to_one",
+    "many_to_many": "many_to_many",
+}
+
+
+def _invert_cardinality(cardinality: str) -> str:
+    return _INVERSE_CARDINALITY.get(cardinality, cardinality)
+
+
+def _resolve_path_aliases(
+    path: list[str], rel_steps: list[tuple[JoinRelationship, bool]]
+) -> tuple[dict[str, str], str | None]:
+    """Resolve coherent table aliases across a join path, preserving customer vs supplier geography roles."""
+    aliases: dict[str, str] = {}
+    for rel, _ in rel_steps:
+        if rel.from_alias:
+            aliases.setdefault(rel.from_table, rel.from_alias)
+        if rel.to_alias:
+            aliases.setdefault(rel.to_table, rel.to_alias)
+
+    has_customer = "customer" in path
+    has_supplier = "supplier" in path
+    geo_role: str | None = None
+    if has_customer and not has_supplier:
+        geo_role = "customer_geography"
+        if "nation" in path:
+            aliases["nation"] = "cn"
+        if "region" in path:
+            aliases["region"] = "cr"
+    elif has_supplier and not has_customer:
+        geo_role = "supplier_geography"
+        if "nation" in path:
+            aliases["nation"] = "sn"
+        if "region" in path:
+            aliases["region"] = "sr"
+    else:
+        if "nation" in path:
+            aliases["nation"] = "n"
+        if "region" in path:
+            aliases["region"] = "r"
+
+    return aliases, geo_role
+
+
 def find_join_path(table_a: str, table_b: str) -> dict[str, Any]:
     """Tìm lộ trình JOIN ngắn nhất và điều kiện khóa ngoại chính xác giữa hai bảng trong TPC-H.
 
@@ -197,7 +247,7 @@ def find_join_path(table_a: str, table_b: str) -> dict[str, Any]:
         table_b: Tên bảng đích (ví dụ: 'region' hoặc 'part').
 
     Returns:
-        Dictionary chứa danh sách chuỗi bảng, các mệnh đề JOIN và các bảng trung gian cần thiết.
+        Dictionary chứa danh sách chuỗi bảng, các mệnh đề JOIN và các bước định hướng theo chiều đi.
     """
     tbl_a = table_a.lower().strip()
     tbl_b = table_b.lower().strip()
@@ -214,38 +264,80 @@ def find_join_path(table_a: str, table_b: str) -> dict[str, Any]:
             "found": True,
             "tables_chain": [tbl_a],
             "join_conditions": [],
+            "join_steps": [],
             "bridge_tables_needed": [],
             "description": f"Hai bảng trùng nhau ({tbl_a}), không cần phép JOIN.",
         }
 
-    # Xây dựng đồ thị vô hướng từ TPCH_JOIN_RELATIONSHIPS
-    graph: dict[str, list[tuple[str, str]]] = {tbl: [] for tbl in valid_tables}
+    # Xây dựng đồ thị vô hướng từ TPCH_JOIN_RELATIONSHIPS kèm cờ chiều đi (forward/reverse)
+    graph: dict[str, list[tuple[str, JoinRelationship, bool]]] = {
+        tbl: [] for tbl in valid_tables
+    }
     for rel in TPCH_JOIN_RELATIONSHIPS:
         if rel.from_table in graph and rel.to_table in graph:
-            graph[rel.from_table].append((rel.to_table, rel.condition))
-            graph[rel.to_table].append((rel.from_table, rel.condition))
+            graph[rel.from_table].append((rel.to_table, rel, False))
+            graph[rel.to_table].append((rel.from_table, rel, True))
 
     # Chạy BFS để tìm đường đi ngắn nhất từ tbl_a đến tbl_b
-    queue: deque[tuple[str, list[str], list[str]]] = deque([(tbl_a, [tbl_a], [])])
+    queue: deque[tuple[str, list[str], list[tuple[JoinRelationship, bool]]]] = deque(
+        [(tbl_a, [tbl_a], [])]
+    )
     visited = {tbl_a}
 
     while queue:
-        current, path, conditions = queue.popleft()
+        current, path, rel_steps = queue.popleft()
 
         if current == tbl_b:
             bridge_tables = path[1:-1]
+            conditions = [rel.condition for rel, _ in rel_steps]
+            path_aliases, geo_role = _resolve_path_aliases(path, rel_steps)
+            join_steps = []
+            for rel, is_reverse in rel_steps:
+                step_from = rel.to_table if is_reverse else rel.from_table
+                step_to = rel.from_table if is_reverse else rel.to_table
+                step_keys = (
+                    [[tc, fc] for fc, tc in rel.join_keys]
+                    if is_reverse
+                    else [[fc, tc] for fc, tc in rel.join_keys]
+                )
+                step_role = (
+                    geo_role
+                    if rel.role == "geography_hierarchy" and geo_role is not None
+                    else rel.role
+                )
+                join_steps.append(
+                    {
+                        "from_table": step_from,
+                        "to_table": step_to,
+                        "condition": rel.condition,
+                        "join_keys": step_keys,
+                        "cardinality": (
+                            _invert_cardinality(rel.cardinality)
+                            if is_reverse
+                            else rel.cardinality
+                        ),
+                        "direction": "reverse" if is_reverse else "forward",
+                        "role": step_role,
+                        "from_alias": path_aliases.get(step_from, ""),
+                        "to_alias": path_aliases.get(step_to, ""),
+                        "description": rel.description,
+                    }
+                )
             return {
                 "found": True,
                 "tables_chain": path,
                 "join_conditions": conditions,
+                "join_steps": join_steps,
                 "bridge_tables_needed": bridge_tables,
                 "description": f"Tìm thấy lộ trình JOIN qua {len(path)} bảng: {' -> '.join(path)}.",
             }
 
-        for neighbor, condition in graph.get(current, []):
+        for neighbor, rel, is_reverse in graph.get(current, []):
             if neighbor not in visited:
                 visited.add(neighbor)
-                queue.append((neighbor, path + [neighbor], conditions + [condition]))
+                queue.append(
+                    (neighbor, path + [neighbor], [*rel_steps, (rel, is_reverse)])
+                )
 
     return {
         "found": False,
@@ -258,18 +350,89 @@ def find_join_path(table_a: str, table_b: str) -> dict[str, Any]:
 # ==============================================================================
 
 
+def _serialize_metric(metric: SemanticMetric) -> dict[str, Any]:
+    """Chuẩn hóa toàn bộ siêu dữ liệu nghiệp vụ của một SemanticMetric từ canonical registry."""
+    return {
+        "metric_id": metric.metric_id,
+        "version": metric.version,
+        "definition_source": metric.definition_source,
+        "vietnamese_name": metric.vietnamese_name,
+        "formula": metric.formula,
+        "required_tables": list(metric.required_tables),
+        "required_columns": list(metric.required_columns),
+        "grain": metric.grain,
+        "aggregation": metric.aggregation,
+        "additivity": metric.additivity,
+        "fanout_guard": metric.fanout_guard,
+        "unit": metric.unit,
+        "currency": metric.currency,
+        "precision": metric.precision,
+        "rounding": metric.rounding,
+        "tolerance": metric.tolerance,
+        "default_date_role": metric.default_date_role,
+        "allowed_date_roles": list(metric.allowed_date_roles),
+        "date_semantics": metric.date_semantics,
+        "date_role_ambiguity": metric.date_role_ambiguity,
+        "numerator_formula": metric.numerator_formula,
+        "denominator_formula": metric.denominator_formula,
+        "base_condition": metric.base_condition,
+        "zero_denominator_policy": metric.zero_denominator_policy,
+        "limitations": list(metric.limitations),
+        "description": metric.description,
+    }
+
+
+def _metric_explicit_phrases(metric: SemanticMetric) -> list[str]:
+    phrases = [
+        metric.metric_id.lower(),
+        metric.metric_id.replace("_", " ").lower(),
+        metric.vietnamese_name.lower(),
+        *(alias.lower() for alias in metric.aliases),
+    ]
+    return list(dict.fromkeys(p for p in phrases if p))
+
+
+def _find_explicit_named_metrics(
+    q_norm: str, all_metrics: dict[str, SemanticMetric]
+) -> list[SemanticMetric]:
+    """Tìm mọi chỉ số được nêu đích danh bằng ID, tên hoặc alias (không phụ thuộc hòa điểm)."""
+    raw_hits: list[tuple[int, int, str]] = []
+    for metric_id, metric in all_metrics.items():
+        for phrase in _metric_explicit_phrases(metric):
+            pattern = rf"(?<!\w){re.escape(phrase)}(?!\w)"
+            for match in re.finditer(pattern, q_norm):
+                raw_hits.append((match.start(), match.end(), metric_id))
+
+    # Loại bỏ các khớp ngắn nằm lọt hoàn toàn trong một khớp dài hơn của metric khác
+    kept_hits: list[tuple[int, int, str]] = []
+    for start, end, metric_id in raw_hits:
+        subsumed = any(
+            o_mid != metric_id
+            and o_start <= start
+            and o_end >= end
+            and (o_end - o_start) > (end - start)
+            for o_start, o_end, o_mid in raw_hits
+        )
+        if not subsumed:
+            kept_hits.append((start, end, metric_id))
+
+    kept_hits.sort(key=lambda item: (item[0], -(item[1] - item[0]), item[2]))
+    ordered_ids = list(dict.fromkeys(mid for _, _, mid in kept_hits))
+    return [all_metrics[mid] for mid in ordered_ids]
+
+
 def search_business_definition(query: str) -> dict[str, Any]:
     """Tra cứu định nghĩa chỉ số nghiệp vụ chuẩn hóa (dbt Semantic Metrics) và công thức SQL TPC-H.
 
     Sử dụng tool này khi câu hỏi đề cập đến các chỉ số kinh doanh như doanh thu thuần,
-    doanh thu gộp, giá trị tồn kho, lợi nhuận gộp, tỷ lệ hoàn hàng, tỷ lệ giao hàng trễ...
-    để lấy công thức chuẩn thay vì tự phỏng đoán công thức toán học.
+    doanh thu sau thuế, giá trị tồn kho, lợi nhuận gộp, tỷ lệ giao hàng trễ, số đơn hàng, AOV...
+    để lấy công thức chuẩn kèm version, grain, đơn vị, vai trò ngày, giới hạn và tính mơ hồ.
 
     Args:
         query: Tên chỉ số hoặc khái niệm kinh doanh (ví dụ: 'doanh thu thuần', 'tồn kho', 'trễ hạn').
 
     Returns:
-        Dictionary chứa ID chỉ số, tên tiếng Việt, công thức SQL chuẩn, bảng yêu cầu và mô tả.
+        Dictionary chứa định nghĩa chỉ số chuẩn hoặc danh sách ứng viên khi truy vấn mơ hồ/nhiều chỉ số.
     """
     q_norm = query.lower().strip()
     stop_words = {
@@ -287,47 +450,98 @@ def search_business_definition(query: str) -> dict[str, Any]:
         "tại",
     }
 
-    best_metric = None
-    best_score = 0
-
     all_metrics = TPCH_SEMANTIC_METRICS
 
-    # Chấm điểm độ tương đồng từ khóa
-    for metric_id, metric in all_metrics.items():
-        score = 0
-        name_lower = metric.vietnamese_name.lower()
+    # 1. Khớp đích danh một chỉ số (exact ID / tên / alias)
+    for metric in all_metrics.values():
+        if q_norm in _metric_explicit_phrases(metric):
+            return {
+                "found": True,
+                "ambiguous": False,
+                **_serialize_metric(metric),
+            }
 
-        if q_norm == metric_id or q_norm == name_lower:
-            score += 30
-        elif name_lower in q_norm or q_norm in name_lower:
-            score += 15
-
-        name_tokens = set(name_lower.split()) | set(metric_id.split("_"))
-        for word in q_norm.split():
-            if len(word) >= 3 and word not in stop_words and word in name_tokens:
-                score += 5
-
-        if score > best_score:
-            best_score = score
-            best_metric = metric
-
-    if best_metric is not None and best_score >= 10:
+    # 2. Tìm mọi chỉ số được nêu đích danh trong truy vấn nhiều alias (độc lập với điểm số)
+    explicit_matches = _find_explicit_named_metrics(q_norm, all_metrics)
+    if len(explicit_matches) > 1:
         return {
             "found": True,
-            "metric_id": best_metric.metric_id,
-            "vietnamese_name": best_metric.vietnamese_name,
-            "formula": best_metric.formula,
-            "required_tables": best_metric.required_tables,
-            "description": best_metric.description,
+            "ambiguous": True,
+            "ambiguity_reason": "multiple_named_metrics",
+            "message": (
+                f"Truy vấn '{query}' nêu nhiều chỉ số nghiệp vụ chuẩn: "
+                + ", ".join(
+                    f"{m.vietnamese_name} ({m.metric_id})" for m in explicit_matches
+                )
+                + ". Trả đủ mọi ứng viên được nêu thay vì chỉ chọn một."
+            ),
+            "candidates": [_serialize_metric(m) for m in explicit_matches],
+        }
+    if len(explicit_matches) == 1:
+        return {
+            "found": True,
+            "ambiguous": False,
+            **_serialize_metric(explicit_matches[0]),
+        }
+
+    # 3. Fallback chấm điểm từ khóa trực tiếp trên canonical registry (không dùng từ điển song song)
+    scored: list[tuple[int, SemanticMetric]] = []
+    for metric_id, metric in all_metrics.items():
+        score = 0
+        phrases = _metric_explicit_phrases(metric)
+
+        if any(q_norm in phrase for phrase in phrases):
+            score += 15
+
+        searchable_tokens = set(metric_id.split("_"))
+        for phrase in phrases:
+            searchable_tokens.update(phrase.split())
+        for word in q_norm.split():
+            if len(word) >= 3 and word not in stop_words and word in searchable_tokens:
+                score += 5
+
+        if score >= 10:
+            scored.append((score, metric))
+
+    if scored:
+        best_score = max(score for score, _ in scored)
+        top_matches = [metric for score, metric in scored if score == best_score]
+
+        if len(top_matches) > 1:
+            result: dict[str, Any] = {
+                "found": True,
+                "ambiguous": True,
+                "ambiguity_reason": "multiple_matching_metrics",
+                "message": (
+                    f"Từ khóa '{query}' khớp nhiều chỉ số nghiệp vụ chuẩn: "
+                    + ", ".join(
+                        f"{m.vietnamese_name} ({m.metric_id})" for m in top_matches
+                    )
+                    + ". Cần làm rõ chỉ số mong muốn trước khi viết SQL."
+                ),
+                "candidates": [_serialize_metric(m) for m in top_matches],
+            }
+            if q_norm in {"doanh thu", "revenue"}:
+                result["default_metric_id"] = "net_revenue"
+                result["default_source"] = "catalog_default"
+            return result
+
+        best_metric = top_matches[0]
+        return {
+            "found": True,
+            "ambiguous": False,
+            **_serialize_metric(best_metric),
         }
 
     return {
         "found": False,
+        "ambiguous": False,
         "message": f"Không tìm thấy định nghĩa chỉ số nghiệp vụ phù hợp cho từ khóa: '{query}'.",
         "available_metrics": [
             f"{m.vietnamese_name} ({m.metric_id}): {m.formula}"
             for m in all_metrics.values()
         ],
+        "metric_catalog": [_serialize_metric(m) for m in all_metrics.values()],
     }
 
 

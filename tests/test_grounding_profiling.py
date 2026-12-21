@@ -14,13 +14,21 @@ def test_auto_bridge_tables_via_bfs():
 
 
 def test_schema_profiling_bounds_in_context():
-    """Schema context markdown must contain TPC-H date coverage and metrics."""
+    """Schema context markdown must not hardcode date bounds and must expose canonical date roles and metrics."""
     res = retrieve_schema_context(
         "Doanh thu năm 1995", selected_tables=["orders", "lineitem"]
     )
     ctx = res.context_markdown
-    assert "1992" in ctx, "Schema context should mention 1992 start date"
-    assert "1998" in ctx, "Schema context should mention 1998 end date"
+    assert "1992-01-01" not in ctx, "Schema context must not hardcode 1992 start date"
+    assert "1998-08-02" not in ctx, "Schema context must not hardcode 1998 end date"
+    assert "1992-01-02" not in ctx, "Schema context must not hardcode shipdate start"
+    assert "1998-12-01" not in ctx, "Schema context must not hardcode shipdate end"
+    assert "order_date" in ctx
+    assert "ship_date" in ctx
+    assert "receipt_date" in ctx
+    assert "Grain:" in ctx
+    assert "Unit:" in ctx
+    assert "Limitations:" in ctx
     assert "l_extendedprice * (1 - l_discount)" in ctx, (
         "Schema context should include net revenue metric"
     )

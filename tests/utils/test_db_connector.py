@@ -3,7 +3,11 @@ from types import SimpleNamespace
 import pytest
 
 from src.utils import tpch_seeder
-from src.utils.db_connector import DuckDBConnector, _probe_duckdb_connector
+from src.utils.db_connector import (
+    DuckDBConnector,
+    _probe_duckdb_connector,
+    open_duckdb_connection,
+)
 from src.utils.tpch_seeder import seed_tpch_data
 
 
@@ -64,6 +68,19 @@ def test_warehouse_probe_rejects_empty_table(monkeypatch):
             return SimpleNamespace(success=True, row_count=0)
 
     assert _probe_duckdb_connector(EmptyTableConnector()) is False
+
+
+def test_borrowed_connection_remains_open_when_connector_closes(tmp_path):
+    db_path = tmp_path / "warehouse.duckdb"
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+    connection = open_duckdb_connection(str(db_path), read_only=True)
+    connector = DuckDBConnector(connection=connection)
+
+    connector.close()
+
+    assert connection.execute("SELECT 1").fetchone() == (1,)
+    connection.close()
 
 
 def test_estimate_query_cost_within_budget(memory_db_connector: DuckDBConnector):
@@ -198,3 +215,423 @@ def test_bigquery_estimate_query_cost_fail_closed_missing_lib():
     assert estimate.is_within_budget is False
     assert estimate.estimated_bytes > estimate.max_budget_bytes
     assert "Fail-Closed" in estimate.explanation
+
+
+def test_duckdb_source_identity_caches_without_rehashing_or_querying_and_hides_paths(
+    tmp_path, monkeypatch
+):
+    """DuckDB source identity caches by (generation, db_stat, wal_stat), avoids warehouse queries, and hides physical paths."""
+    import os
+    from pathlib import Path
+
+    from src.utils import db_connector
+
+    db_path = tmp_path / "secret_dir_name" / "warehouse_alpha.duckdb"
+    db_path.parent.mkdir(parents=True)
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+
+    connector = DuckDBConnector(db_path=str(db_path), read_only=True)
+    try:
+        hash_calls: list[Path] = []
+        real_hash = db_connector._hash_file_sha256
+
+        def spy_hash(path: Path) -> str:
+            hash_calls.append(path)
+            return real_hash(path)
+
+        def fail_if_queried(*_args, **_kwargs):
+            raise AssertionError("get_source_identity must not query warehouse data")
+
+        monkeypatch.setattr(db_connector, "_hash_file_sha256", spy_hash)
+        monkeypatch.setattr(connector, "execute_query", fail_if_queried)
+
+        first = connector.get_source_identity()
+        second = connector.get_source_identity()
+
+        assert first.is_trusted is True
+        assert first.snapshot_fingerprint is not None
+        assert first.wal_present is False
+        assert first.claims_transaction_isolation is False
+        assert first.claims_period_completeness is False
+        assert "net_revenue" in first.metric_catalog_versions
+        assert first == second
+        assert len(hash_calls) == 1
+
+        # Physical path / directory / filename must never appear in public identity
+        serialized = first.model_dump_json()
+        assert "secret_dir_name" not in serialized
+        assert "warehouse_alpha.duckdb" not in serialized
+        assert str(tmp_path) not in serialized
+
+        # Touching mtime invalidates stat cache and re-hashes; unchanged content keeps same fingerprint
+        stat = db_path.stat()
+        os.utime(db_path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+        after_mtime = connector.get_source_identity()
+        assert len(hash_calls) == 2
+        assert after_mtime.snapshot_fingerprint == first.snapshot_fingerprint
+
+        # Replacing file with different content changes fingerprint
+        connector.close()
+        replacement = seed_tpch_data(db_path=str(tmp_path / "other.duckdb"), scale_factor=0.01)
+        replacement.execute("INSERT INTO region VALUES (99, 'TEST', 'changed')")
+        replacement.close()
+        (tmp_path / "other.duckdb").replace(db_path)
+
+        reopened = DuckDBConnector(db_path=str(db_path), read_only=True)
+        try:
+            changed = reopened.get_source_identity()
+            assert changed.is_trusted is True
+            assert changed.connector_generation > first.connector_generation
+            assert changed.snapshot_fingerprint != first.snapshot_fingerprint
+        finally:
+            reopened.close()
+    finally:
+        connector.close()
+
+
+@pytest.mark.parametrize(
+    "wal_scenario",
+    [
+        "wal_added",
+        "wal_modified",
+        "wal_removed",
+        "wal_mid_hash_mutation",
+        "wal_unreadable",
+    ],
+)
+def test_duckdb_source_identity_wal_and_instability_handling(
+    tmp_path, monkeypatch, wal_scenario: str
+):
+    """WAL sidecar changes affect fingerprint, and unstable/unreadable WAL marks source untrusted (never drops WAL)."""
+    from pathlib import Path
+
+    from src.utils import db_connector
+
+    db_path = tmp_path / f"{wal_scenario}.duckdb"
+    wal_path = Path(f"{db_path}.wal")
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+
+    connector = DuckDBConnector(db_path=str(db_path), read_only=True)
+    try:
+        baseline = connector.get_source_identity()
+        assert baseline.is_trusted is True
+        assert baseline.wal_present is False
+
+        if wal_scenario == "wal_added":
+            wal_path.write_bytes(b"wal-frame-1")
+            ident = connector.get_source_identity()
+            assert ident.is_trusted is True
+            assert ident.wal_present is True
+            assert ident.snapshot_fingerprint != baseline.snapshot_fingerprint
+        elif wal_scenario == "wal_modified":
+            wal_path.write_bytes(b"wal-frame-1")
+            with_wal = connector.get_source_identity()
+            wal_path.write_bytes(b"wal-frame-2-longer")
+            modified = connector.get_source_identity()
+            assert modified.is_trusted is True
+            assert modified.wal_present is True
+            assert modified.snapshot_fingerprint != with_wal.snapshot_fingerprint
+        elif wal_scenario == "wal_removed":
+            wal_path.write_bytes(b"wal-frame-1")
+            with_wal = connector.get_source_identity()
+            assert with_wal.wal_present is True
+            wal_path.unlink()
+            removed = connector.get_source_identity()
+            assert removed.is_trusted is True
+            assert removed.wal_present is False
+            assert removed.snapshot_fingerprint == baseline.snapshot_fingerprint
+        elif wal_scenario == "wal_mid_hash_mutation":
+            wal_path.write_bytes(b"wal-frame-1")
+            real_hash = db_connector._hash_file_sha256
+
+            def mutate_during_wal_hash(path: Path) -> str:
+                digest = real_hash(path)
+                if path == wal_path:
+                    wal_path.write_bytes(b"wal-frame-mutated-mid-read")
+                return digest
+
+            monkeypatch.setattr(db_connector, "_hash_file_sha256", mutate_during_wal_hash)
+            unstable = connector.get_source_identity()
+            assert unstable.is_trusted is False
+            assert unstable.snapshot_fingerprint is None
+            assert unstable.untrusted_reason == "file_or_wal_unstable"
+            assert unstable.wal_present is True
+        elif wal_scenario == "wal_unreadable":
+            wal_path.write_bytes(b"wal-frame-1")
+            real_hash = db_connector._hash_file_sha256
+
+            def fail_wal_read(path: Path) -> str:
+                if path == wal_path:
+                    raise PermissionError("WAL locked")
+                return real_hash(path)
+
+            monkeypatch.setattr(db_connector, "_hash_file_sha256", fail_wal_read)
+            unreadable = connector.get_source_identity()
+            assert unreadable.is_trusted is False
+            assert unreadable.snapshot_fingerprint is None
+            assert unreadable.untrusted_reason == "file_or_wal_unstable"
+            assert unreadable.wal_present is True
+    finally:
+        connector.close()
+
+
+def test_duckdb_reconnect_advances_connector_generation_and_refreshes_identity(
+    tmp_path, monkeypatch
+):
+    """reconnect_duckdb_connector publishes a new connector generation and invalidates prior generation identity."""
+    from src.utils import db_connector
+
+    db_path = tmp_path / "reconnect_source.duckdb"
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+
+    monkeypatch.setattr(db_connector, "_default_duckdb_connector", None)
+    monkeypatch.setattr(db_connector, "_last_reconnect_at", 0.0)
+    monkeypatch.setattr(db_connector, "_last_reconnect_result", None)
+    monkeypatch.setattr(
+        db_connector, "get_settings", lambda: SimpleNamespace(duckdb_path=str(db_path))
+    )
+
+    try:
+        first_conn = db_connector.get_duckdb_connector()
+        first_id = db_connector.get_current_source_identity()
+        assert first_id.is_trusted is True
+
+        assert db_connector.reconnect_duckdb_connector() is True
+        second_conn = db_connector.get_duckdb_connector()
+        second_id = db_connector.get_current_source_identity()
+
+        assert second_conn is not first_conn
+        assert second_id.connector_generation > first_id.connector_generation
+        assert second_id.source_id == first_id.source_id
+        assert second_id.snapshot_fingerprint == first_id.snapshot_fingerprint
+    finally:
+        db_connector.close_duckdb_connector()
+
+
+def test_ephemeral_and_bigquery_sources_fail_closed_without_exposing_connection_details(
+    memory_db_connector: DuckDBConnector,
+):
+    from src.utils.db_connector import BigQueryConnector
+
+    mem_id = memory_db_connector.get_source_identity()
+    assert mem_id.is_trusted is False
+    assert mem_id.snapshot_fingerprint is None
+    assert mem_id.untrusted_reason == "borrowed_connection_unverified"
+    assert ":memory:" not in mem_id.source_id
+
+    owned_mem = DuckDBConnector(db_path=":memory:")
+    try:
+        owned_mem_id = owned_mem.get_source_identity()
+        assert owned_mem_id.is_trusted is False
+        assert owned_mem_id.snapshot_fingerprint is None
+        assert owned_mem_id.untrusted_reason == "in_memory_ephemeral"
+        assert ":memory:" not in owned_mem_id.source_id
+    finally:
+        owned_mem.close()
+
+    bq_id = BigQueryConnector(
+        project_id="private-gcp-proj", dataset_id="secret_ds"
+    ).get_source_identity()
+    assert bq_id.is_trusted is False
+    assert bq_id.snapshot_fingerprint is None
+    assert "private-gcp-proj" not in bq_id.model_dump_json()
+    assert "secret_ds" not in bq_id.model_dump_json()
+
+
+def test_borrowed_connection_with_mismatched_db_path_stays_untrusted(tmp_path):
+    """An injected connection on DB A with explicit db_path=B must stay untrusted and never fingerprint B."""
+    db_a = tmp_path / "source_alpha.duckdb"
+    db_b = tmp_path / "source_beta.duckdb"
+    for target in (db_a, db_b):
+        seeded = seed_tpch_data(db_path=str(target), scale_factor=0.01)
+        seeded.close()
+
+    conn_a = open_duckdb_connection(str(db_a), read_only=True)
+    connector = DuckDBConnector(db_path=str(db_b), connection=conn_a)
+    try:
+        ident = connector.get_source_identity()
+        assert ident.is_trusted is False
+        assert ident.snapshot_fingerprint is None
+        assert ident.untrusted_reason == "borrowed_connection_unverified"
+        assert "source_alpha" not in ident.model_dump_json()
+        assert "source_beta" not in ident.model_dump_json()
+    finally:
+        conn_a.close()
+
+
+def test_relative_db_path_freezes_canonical_binding_across_cwd_changes(
+    tmp_path, monkeypatch
+):
+    """Opening with a relative db_path freezes the canonical file so later CWD changes cannot retarget identity."""
+    dir_a = tmp_path / "dir_a"
+    dir_b = tmp_path / "dir_b"
+    dir_a.mkdir()
+    dir_b.mkdir()
+    db_a = dir_a / "warehouse.duckdb"
+    db_b = dir_b / "warehouse.duckdb"
+
+    conn_a = seed_tpch_data(db_path=str(db_a), scale_factor=0.01)
+    conn_a.close()
+    conn_b = seed_tpch_data(db_path=str(db_b), scale_factor=0.01)
+    conn_b.execute("INSERT INTO region VALUES (99, 'OTHER_DIR', 'different')")
+    conn_b.close()
+
+    monkeypatch.chdir(dir_a)
+    connector = DuckDBConnector(db_path="warehouse.duckdb", read_only=True)
+    try:
+        before = connector.get_source_identity()
+        assert before.is_trusted is True
+
+        # Switch CWD to dir_b which also has a different warehouse.duckdb
+        monkeypatch.chdir(dir_b)
+        connector.invalidate_source_identity_cache()
+        after = connector.get_source_identity()
+        assert after.is_trusted is True
+        assert after.source_id == before.source_id
+        assert after.snapshot_fingerprint == before.snapshot_fingerprint
+    finally:
+        connector.close()
+
+
+@pytest.mark.parametrize("mutate_target", ["db", "wal"])
+def test_warmed_cache_hit_rechecks_db_and_wal_stat_pair_and_fails_closed_on_change(
+    tmp_path, monkeypatch, mutate_target: str
+):
+    """On a warmed cache hit, a stat change detected during verification recheck must fail closed and clear cache."""
+    from pathlib import Path
+
+    from src.utils import db_connector
+
+    db_path = tmp_path / f"warm_cache_{mutate_target}.duckdb"
+    wal_path = Path(f"{db_path}.wal")
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+    wal_path.write_bytes(b"initial-wal")
+
+    connector = DuckDBConnector(db_path=str(db_path), read_only=True)
+    try:
+        warmed = connector.get_source_identity()
+        assert warmed.is_trusted is True
+        assert warmed.wal_present is True
+
+        real_stat_key = db_connector._file_stat_key
+        calls = 0
+
+        def flaky_stat_key(path: Path):
+            nonlocal calls
+            calls += 1
+            res = real_stat_key(path)
+            # First two calls match cache_key (db, wal); third/fourth are cache-hit verify recheck.
+            if mutate_target == "db" and calls == 3 and path == db_path and res is not None:
+                return (res[0], res[1], res[2] + 64, res[3] + 1)
+            if mutate_target == "wal" and calls == 4 and path == wal_path and res is not None:
+                return (res[0], res[1], res[2] + 64, res[3] + 1)
+            return res
+
+        monkeypatch.setattr(db_connector, "_file_stat_key", flaky_stat_key)
+        unstable = connector.get_source_identity()
+        assert unstable.is_trusted is False
+        assert unstable.snapshot_fingerprint is None
+        assert unstable.untrusted_reason == "file_or_wal_unstable"
+        assert connector._cached_identity is None
+    finally:
+        connector.close()
+
+
+def test_source_identity_cache_isolates_returned_objects_from_caller_mutation(tmp_path):
+    """Mutating scalar or nested metric_catalog_versions on a returned SourceIdentity must never corrupt cache."""
+    db_path = tmp_path / "immutable_cache.duckdb"
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+
+    connector = DuckDBConnector(db_path=str(db_path), read_only=True)
+    try:
+        first = connector.get_source_identity(
+            metric_catalog_versions={"net_revenue": "1.0.0"}
+        )
+        orig_source_id = first.source_id
+        orig_snapshot = first.snapshot_fingerprint
+
+        # Mutate both scalar and nested fields on the first returned object
+        first.source_id = "tampered:source"
+        first.snapshot_fingerprint = "sha256:tampered"
+        first.is_trusted = False
+        first.metric_catalog_versions["net_revenue"] = "9.9.9"
+        first.metric_catalog_versions["injected"] = "0.0.0"
+
+        # Cache hit must return pristine values unaffected by caller mutation
+        second = connector.get_source_identity(
+            metric_catalog_versions={"net_revenue": "1.0.0"}
+        )
+        assert second is not first
+        assert second.source_id == orig_source_id
+        assert second.snapshot_fingerprint == orig_snapshot
+        assert second.is_trusted is True
+        assert second.metric_catalog_versions == {"net_revenue": "1.0.0"}
+
+        # Mutating the second returned object must also leave subsequent reads pristine
+        second.metric_catalog_versions["net_revenue"] = "8.8.8"
+        third = connector.get_source_identity(
+            metric_catalog_versions={"net_revenue": "1.0.0"}
+        )
+        assert third is not second
+        assert third.metric_catalog_versions == {"net_revenue": "1.0.0"}
+    finally:
+        connector.close()
+
+
+@pytest.mark.parametrize(
+    "replace_stage",
+    ["initial_stat", "cache_hit_recheck", "post_hash_stat"],
+)
+def test_open_connector_fails_closed_when_bound_path_file_identity_is_replaced(
+    tmp_path, monkeypatch, replace_stage: str
+):
+    """Replacing the file at the bound path while _conn stays open must fail closed without breaking queries."""
+    from pathlib import Path
+
+    from src.utils import db_connector
+
+    db_path = tmp_path / f"replaced_while_open_{replace_stage}.duckdb"
+    seeded = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    seeded.close()
+
+    connector = DuckDBConnector(db_path=str(db_path), read_only=True)
+    try:
+        if replace_stage in {"initial_stat", "cache_hit_recheck"}:
+            warmed = connector.get_source_identity()
+            assert warmed.is_trusted is True
+            assert warmed.snapshot_fingerprint is not None
+
+        real_stat_key = db_connector._file_stat_key
+        db_stat_calls = 0
+
+        def replaced_stat_key(path: Path):
+            nonlocal db_stat_calls
+            res = real_stat_key(path)
+            if path != db_path or res is None:
+                return res
+            db_stat_calls += 1
+            if replace_stage == "initial_stat":
+                return (res[0], res[1] + 1, res[2], res[3])
+            if replace_stage in {"cache_hit_recheck", "post_hash_stat"} and db_stat_calls >= 2:
+                return (res[0], res[1] + 1, res[2], res[3])
+            return res
+
+        monkeypatch.setattr(db_connector, "_file_stat_key", replaced_stat_key)
+        replaced = connector.get_source_identity()
+
+        assert replaced.is_trusted is False
+        assert replaced.snapshot_fingerprint is None
+        assert replaced.untrusted_reason == "source_file_replaced"
+        assert connector._cached_identity is None
+
+        # Open connection must remain usable even after source identity fails closed
+        query_res = connector.execute_query("SELECT 1 AS ok")
+        assert query_res.success is True
+        assert query_res.data == [{"ok": 1}]
+    finally:
+        connector.close()

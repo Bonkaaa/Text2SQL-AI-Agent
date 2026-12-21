@@ -10,7 +10,7 @@ Bao gồm các cấu trúc dữ liệu Request / Response cho:
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.models.artifacts import ArtifactBundle, QueryArtifact
 
@@ -30,6 +30,22 @@ class AskQueryRequest(BaseModel):
     )
     session_id: str = Field(min_length=1, max_length=64)
     turn_id: UUID
+    reference_turn_id: UUID | None = Field(
+        default=None,
+        description="ID lượt trợ lý (server-issued turn UUID) làm ngữ cảnh tham chiếu trong cùng conversation",
+    )
+    reference_analysis_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="ID snapshot phân tích do máy chủ cấp làm ngữ cảnh cho lần chạy mới",
+    )
+
+    @model_validator(mode="after")
+    def validate_reference_source(self) -> "AskQueryRequest":
+        if self.reference_turn_id is not None and self.reference_analysis_id is not None:
+            raise ValueError("Chỉ được chọn một lượt hoặc một phân tích đã lưu để tham chiếu.")
+        return self
 
     @field_validator("question")
     @classmethod
@@ -80,6 +96,12 @@ class TraceEvent(BaseModel):
     attempt: int | None = None
     max_attempts: int | None = None
     duration_ms: float | None = None
+    attempt_id: str | None = None
+    attempt_kind: str | None = None
+    sql_dispatched_count: int | None = None
+    active_elapsed_ms: float | None = None
+    waiting_approval_ms: float | None = None
+    terminal_reason: str | None = None
     created_at: str
     terminal: bool = False
 
@@ -144,6 +166,18 @@ class QueryResponse(BaseModel):
     columns: list[str] | None = Field(
         default=None,
         description="[Legacy Compat] Danh sách tên các cột dữ liệu chính trả về",
+    )
+    data_schema_version: int | None = Field(
+        default=None,
+        description="Phiên bản lược đồ mã hóa giá trị gốc (canonical)",
+    )
+    data_encoding: str | None = Field(
+        default=None,
+        description="Chuẩn mã hóa dữ liệu (ví dụ: 'typed-v1')",
+    )
+    column_types: dict[str, dict[str, Any]] | None = Field(
+        default=None,
+        description="Siêu dữ liệu kiểu cột/số thực tế đi kèm dữ liệu chính",
     )
     recharts_config: dict[str, Any] | None = Field(
         default=None,
@@ -212,6 +246,20 @@ class QueryResponse(BaseModel):
     metadata: dict[str, Any] | None = Field(
         default=None,
         description="Thông tin metadata thực thi (query_count, execution_time_ms,...)",
+    )
+    analysis_context: dict[str, Any] | None = Field(
+        default=None,
+        description="Ngữ cảnh phân tích đã chuẩn hóa và kiểm duyệt của lượt hiện tại",
+    )
+    response_type: Literal[
+        "answer", "partial", "insufficient_data", "clarify", "blocked", "error"
+    ] | None = Field(
+        default=None,
+        description="Phân loại mức độ hoàn tất định lượng của câu trả lời",
+    )
+    verification: dict[str, Any] | None = Field(
+        default=None,
+        description="Ledger kiểm chứng định lượng và requirement verdicts (schema_version=1)",
     )
 
     # ==========================================================================

@@ -21,7 +21,6 @@ from src.agents.supervisor import (
     run_supervisor,
 )
 from src.models.rbac import UserContext, UserRole
-from src.models.state import ClarificationResult
 from src.utils.session_tracer import SessionTracer
 
 
@@ -143,20 +142,42 @@ def test_supervisor_limits_configuration():
 
 def test_run_supervisor_fast_path_clarification(mock_analyst_user, tmp_path: Path):
     """Kiểm tra Fast-Path Gatekeeper trả về câu hỏi làm rõ khi phát hiện câu hỏi mơ hồ."""
-    ambiguous_question = "Cho tôi xem một vài số liệu"
-
-    clarification_mock = ClarificationResult(
-        needs_clarification=True,
-        reason="VAGUE_METRIC",
-        clarification_question="Bạn muốn xem số liệu doanh thu hay số lượng đơn hàng?",
-        suggested_options=["A. Doanh thu theo năm", "B. Số lượng đơn hàng theo quý"],
+    from src.models.analysis import AnalysisIntentDraft
+    from src.models.artifacts import (
+        InputPreflightEvaluation,
+        PreflightDecision,
+        PreflightDecisionType,
+        SafetyCategory,
     )
 
-    tracer = SessionTracer(session_id="sess_clarify_test", base_dir=tmp_path)
+    ambiguous_question = "Cho tôi xem một vài số liệu"
+    clarification_q = "Bạn muốn xem số liệu doanh thu hay số lượng đơn hàng?"
+    options = ["A. Doanh thu theo năm", "B. Số lượng đơn hàng theo quý"]
+    decision_mock = PreflightDecision(
+        decision=PreflightDecisionType.CLARIFICATION_REQUIRED,
+        is_safe=True,
+        safety_category="SAFE",
+        needs_clarification=True,
+        clarification_question=clarification_q,
+        suggested_options=options,
+        tier="tier2_llm",
+        evaluation=InputPreflightEvaluation(
+            is_safe=True,
+            safety_category=SafetyCategory.SAFE,
+            needs_clarification=True,
+            clarification_reason="VAGUE_METRIC",
+            clarification_question=clarification_q,
+            suggested_options=options,
+            intent_draft=AnalysisIntentDraft(missing_user_inputs=["metrics", "period"]),
+        ),
+        intent_draft=AnalysisIntentDraft(missing_user_inputs=["metrics", "period"]),
+    )
+
+    tracer = SessionTracer(session_id="sess_clarify_test", base_dir=tmp_path, enabled=True)
 
     with patch(
-        "src.agents.supervisor.check_clarification_needed",
-        return_value=clarification_mock,
+        "src.agents.supervisor.evaluate_input_preflight",
+        return_value=decision_mock,
     ):
         result = run_supervisor(
             question=ambiguous_question,
@@ -166,10 +187,7 @@ def test_run_supervisor_fast_path_clarification(mock_analyst_user, tmp_path: Pat
 
         assert result["status"] == "CLARIFICATION_REQUIRED"
         assert result["is_ambiguous"] is True
-        assert (
-            result["clarification_question"]
-            == clarification_mock.clarification_question
-        )
+        assert result["clarification_question"] == clarification_q
         assert len(result["suggested_options"]) == 2
         assert result["data"] is None
 
@@ -182,29 +200,81 @@ def test_run_supervisor_fast_path_clarification(mock_analyst_user, tmp_path: Pat
 
 def test_run_supervisor_execution_flow(mock_analyst_user, fake_llm, tmp_path: Path):
     """Kiểm tra luồng thực thi run_supervisor đồng bộ với câu hỏi rõ ràng."""
-    clear_question = "Top 5 khách hàng có tổng chi tiêu cao nhất"
-
-    clarification_mock = ClarificationResult(
-        needs_clarification=False,
+    from src.models.analysis import (
+        AnalysisIntentDraft,
+        MetricDraft,
+        PeriodDraft,
+        SortDraft,
+    )
+    from src.models.artifacts import (
+        InputPreflightEvaluation,
+        PreflightDecision,
+        PreflightDecisionType,
+        QueryArtifact,
     )
 
-    tracer = SessionTracer(session_id="sess_exec_test", base_dir=tmp_path)
+    clear_question = "Top 5 phân khúc khách hàng có doanh thu thuần cao nhất năm 1995"
+    draft = AnalysisIntentDraft(
+        metrics=[MetricDraft(metric_ref="net_revenue")],
+        period=PeriodDraft(kind="range", start="1995-01-01", end_exclusive="1996-01-01", grain="year"),
+        dimensions=["customer_segment"],
+        sort=SortDraft(by="net_revenue", direction="desc"),
+        top_n=5,
+    )
+    decision_mock = PreflightDecision(
+        decision=PreflightDecisionType.ALLOWED,
+        is_safe=True,
+        safety_category="SAFE",
+        needs_clarification=False,
+        tier="tier2_llm",
+        evaluation=InputPreflightEvaluation(
+            is_safe=True,
+            needs_clarification=False,
+            intent_draft=draft,
+        ),
+        intent_draft=draft,
+    )
 
-    # Mock agent invoke trả về messages
+    tracer = SessionTracer(session_id="sess_exec_test", base_dir=tmp_path, enabled=True)
+
+    art_top5 = QueryArtifact(
+        task_id="task_1",
+        sql=(
+            "SELECT c.c_mktsegment AS segment, SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue "
+            "FROM lineitem l JOIN orders o ON l.l_orderkey = o.o_orderkey "
+            "JOIN customer c ON o.o_custkey = c.c_custkey "
+            "WHERE o.o_orderdate >= DATE '1995-01-01' AND o.o_orderdate < DATE '1996-01-01' "
+            "GROUP BY c.c_mktsegment ORDER BY net_revenue DESC LIMIT 5"
+        ),
+        status="SUCCESS",
+        columns=["segment", "net_revenue"],
+        data=[
+            {"segment": "AUTOMOBILE", "net_revenue": "500.0000"},
+            {"segment": "BUILDING", "net_revenue": "400.0000"},
+            {"segment": "FURNITURE", "net_revenue": "300.0000"},
+            {"segment": "HOUSEHOLD", "net_revenue": "200.0000"},
+            {"segment": "MACHINERY", "net_revenue": "100.0000"},
+        ],
+        row_count=5,
+        data_schema_version=1,
+        data_encoding="typed-v1",
+        column_types={"segment": {"type": "string"}, "net_revenue": {"type": "decimal"}},
+    )
+
+    # Mock agent invoke trả về messages kèm artifact đã đối soát hợp lệ
     mock_agent = MagicMock()
     mock_agent.invoke.return_value = {
         "messages": [
             MagicMock(content="Đã phân tích xong câu hỏi."),
-            MagicMock(
-                content="Top 5 khách hàng chi tiêu cao nhất gồm Customer#001, Customer#002..."
-            ),
-        ]
+            MagicMock(content="Doanh thu thuần: AUTOMOBILE cao nhất với 500.00 USD."),
+        ],
+        "artifacts": [art_top5],
     }
 
     with (
         patch(
-            "src.agents.supervisor.check_clarification_needed",
-            return_value=clarification_mock,
+            "src.agents.supervisor.evaluate_input_preflight",
+            return_value=decision_mock,
         ),
         patch(
             "src.agents.supervisor.create_text2sql_supervisor",
@@ -234,29 +304,67 @@ async def test_arun_supervisor_execution_flow(
     mock_analyst_user, fake_llm, tmp_path: Path
 ):
     """Kiểm tra hàm bất đồng bộ arun_supervisor tương thích FastAPI endpoint."""
-    clear_question = "Tổng doanh thu năm 1995 là bao nhiêu?"
-
-    clarification_mock = ClarificationResult(
-        needs_clarification=False,
-    )
-
-    tracer = SessionTracer(session_id="sess_async_test", base_dir=tmp_path)
-
-    mock_agent = MagicMock()
     from unittest.mock import AsyncMock
 
+    from src.models.analysis import AnalysisIntentDraft, MetricDraft, PeriodDraft
+    from src.models.artifacts import (
+        InputPreflightEvaluation,
+        PreflightDecision,
+        PreflightDecisionType,
+        QueryArtifact,
+    )
+
+    clear_question = "Tổng doanh thu năm 1995 là bao nhiêu?"
+    draft = AnalysisIntentDraft(
+        metrics=[MetricDraft(metric_ref="net_revenue")],
+        period=PeriodDraft(kind="range", start="1995-01-01", end_exclusive="1996-01-01", grain="year"),
+    )
+    decision_mock = PreflightDecision(
+        decision=PreflightDecisionType.ALLOWED,
+        is_safe=True,
+        safety_category="SAFE",
+        needs_clarification=False,
+        tier="tier2_llm",
+        evaluation=InputPreflightEvaluation(
+            is_safe=True,
+            needs_clarification=False,
+            intent_draft=draft,
+        ),
+        intent_draft=draft,
+    )
+
+    tracer = SessionTracer(session_id="sess_async_test", base_dir=tmp_path, enabled=True)
+
+    art_1995 = QueryArtifact(
+        task_id="task_1",
+        sql=(
+            "SELECT SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue "
+            "FROM lineitem l JOIN orders o ON l.l_orderkey = o.o_orderkey "
+            "WHERE o.o_orderdate >= DATE '1995-01-01' AND o.o_orderdate < DATE '1996-01-01'"
+        ),
+        status="SUCCESS",
+        columns=["net_revenue"],
+        data=[{"net_revenue": "15200000.0000"}],
+        row_count=1,
+        data_schema_version=1,
+        data_encoding="typed-v1",
+        column_types={"net_revenue": {"type": "decimal"}},
+    )
+
+    mock_agent = MagicMock()
     mock_agent.ainvoke = AsyncMock(
         return_value={
             "messages": [
-                MagicMock(content="Doanh thu năm 1995 đạt 15,200,000 USD."),
-            ]
+                MagicMock(content="Doanh thu thuần năm 1995 đạt 15,200,000.00 USD."),
+            ],
+            "artifacts": [art_1995],
         }
     )
 
     with (
         patch(
-            "src.agents.supervisor.check_clarification_needed",
-            return_value=clarification_mock,
+            "src.agents.supervisor.evaluate_input_preflight",
+            return_value=decision_mock,
         ),
         patch(
             "src.agents.supervisor.create_text2sql_supervisor",
@@ -357,9 +465,30 @@ def test_run_supervisor_failed_query_triggers_deterministic_fallback(
     from langchain_core.messages import AIMessage
 
     from src.agents.supervisor import run_supervisor
+    from src.models.analysis import AnalysisIntentDraft, MetricDraft
+    from src.models.artifacts import (
+        InputPreflightEvaluation,
+        PreflightDecision,
+        PreflightDecisionType,
+    )
 
-    clarification_mock = ClarificationResult(needs_clarification=False)
-    tracer = SessionTracer(session_id="sess_fallback_test", base_dir=tmp_path)
+    draft = AnalysisIntentDraft(
+        metrics=[MetricDraft(expression="COUNT(DISTINCT customer.c_custkey)", label="Customer count")]
+    )
+    decision_mock = PreflightDecision(
+        decision=PreflightDecisionType.ALLOWED,
+        is_safe=True,
+        safety_category="SAFE",
+        needs_clarification=False,
+        tier="tier2_llm",
+        evaluation=InputPreflightEvaluation(
+            is_safe=True,
+            needs_clarification=False,
+            intent_draft=draft,
+        ),
+        intent_draft=draft,
+    )
+    tracer = SessionTracer(session_id="sess_fallback_test", base_dir=tmp_path, enabled=True)
 
     # Mock output mà trong đó control-pipeline thất bại nhưng model lại sinh câu trả lời hallucinate "150,000"
     mock_agent = MagicMock()
@@ -374,8 +503,8 @@ def test_run_supervisor_failed_query_triggers_deterministic_fallback(
 
     with (
         patch(
-            "src.agents.supervisor.check_clarification_needed",
-            return_value=clarification_mock,
+            "src.agents.supervisor.evaluate_input_preflight",
+            return_value=decision_mock,
         ),
         patch(
             "src.agents.supervisor.create_text2sql_supervisor",
@@ -448,3 +577,65 @@ def test_supervisor_delegates_to_consultation_subagent(mock_analyst_user):
     assert "messages" in output
     final_content = output["messages"][-1].content
     assert "customer" in final_content
+
+
+def test_build_supervisor_message_content_includes_canonical_scope_for_analytics() -> None:
+    """Short follow-up mutations carry canonical scope to Supervisor without altering standalone/greetings."""
+    from src.agents.supervisor import _build_supervisor_message_content
+
+    ctx_dict = {
+        "schema_version": 1,
+        "context_id": "ctx_1234",
+        "context_hash": "a" * 64,
+        "reference_turn_id": "turn-prev-1",
+        "original_question": "Đổi sang tháng 3/1995.",
+        "metrics": [{"metric_id": "order_count", "definition_source": "catalog"}],
+        "period": {
+            "kind": "range",
+            "start": "1995-03-01",
+            "end_exclusive": "1995-04-01",
+            "grain": "month",
+        },
+        "date_role": "order_date",
+        "dimensions": ["customer.c_mktsegment"],
+        "filters": [
+            {"column": "customer.c_mktsegment", "operator": "eq", "value": "BUILDING"}
+        ],
+    }
+    req_dicts = [
+        {
+            "requirement_id": "req_1",
+            "objective_kind": "metric_value",
+            "description": "Tính tổng số đơn hàng trong tháng 3/1995",
+        }
+    ]
+
+    analytics_msg = _build_supervisor_message_content(
+        "Đổi sang tháng 3/1995.",
+        ctx_dict,
+        req_dicts,
+        "data_analysis",
+        original_question="Đổi sang tháng 3/1995.",
+    )
+    assert "CANONICAL BACKEND ANALYSIS SCOPE" in analytics_msg
+    assert "order_count" in analytics_msg
+    assert "1995-03-01" in analytics_msg
+
+    standalone_ctx = {**ctx_dict, "reference_turn_id": None}
+    standalone_msg = _build_supervisor_message_content(
+        "Doanh thu năm 1995",
+        standalone_ctx,
+        req_dicts,
+        "data_analysis",
+        original_question="Doanh thu năm 1995",
+    )
+    assert standalone_msg == "Doanh thu năm 1995"
+
+    greeting_msg = _build_supervisor_message_content(
+        "Xin chào",
+        None,
+        [],
+        "greeting",
+        original_question="Xin chào",
+    )
+    assert greeting_msg == "Xin chào"

@@ -11,7 +11,9 @@ import uuid
 from enum import Enum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, computed_field, model_validator
+
+from src.models.analysis import AnalysisIntentDraft
 
 
 class QueryArtifact(BaseModel):
@@ -82,6 +84,34 @@ class QueryArtifact(BaseModel):
         default=None,
         description="Thông báo lỗi chi tiết nếu truy vấn bị chặn hoặc thất bại",
     )
+    invalidation_reason: str | None = Field(
+        default=None,
+        description="Lý do hủy hiệu lực nguồn dữ liệu hoặc phiên bản chỉ số (nếu có)",
+    )
+    attempt_id: str | None = Field(
+        default=None,
+        description="ID attempt được cấp từ AnalysisQueryBudget cho lần thực thi SQL này",
+    )
+    data_schema_version: int | None = Field(
+        default=None,
+        description="Phiên bản lược đồ mã hóa giá trị gốc (canonical)",
+    )
+    data_encoding: str | None = Field(
+        default=None,
+        description="Chuẩn mã hóa dữ liệu (ví dụ: 'typed-v1')",
+    )
+    column_types: dict[str, dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Siêu dữ liệu kiểu cột/số thực tế từ warehouse",
+    )
+
+    @computed_field
+    @property
+    def sql_hash(self) -> str:
+        """Canonical digest used to bind evidence references to this SQL attempt."""
+        from src.agents.analytics.query_budget import sha256_sql
+
+        return sha256_sql(self.sql)
 
 
 class AnalysisTask(BaseModel):
@@ -94,6 +124,14 @@ class AnalysisTask(BaseModel):
     )
     description: str = Field(
         description="Câu hỏi nghiệp vụ cụ thể cần trả lời bằng SQL"
+    )
+    expected_output: str = Field(
+        default="",
+        description="Đầu ra kỳ vọng của nhiệm vụ (cột, chỉ số, mức tổng hợp)",
+    )
+    requirement_refs: list[str] = Field(
+        default_factory=list,
+        description="Danh sách requirement_id từ AnalysisContext được nhiệm vụ này phục vụ",
     )
     status: Literal[
         "PLANNED",
@@ -154,6 +192,18 @@ class AnalysisPlan(BaseModel):
     needs_more_evidence: bool = Field(
         default=False,
         description="True nếu cần sinh thêm nhiệm vụ sau khi phân tích bằng chứng",
+    )
+    planner_status: str = Field(
+        default="ok",
+        description="Trạng thái planner (ok, direct_default, fallback_provider_error, fallback_invalid_draft)",
+    )
+    planner_error: str | None = Field(
+        default=None,
+        description="Lỗi provider/schema của planner nếu rơi về fallback",
+    )
+    replan_count: int = Field(
+        default=0,
+        description="Số lần replan có chặn ngưỡng đã thực hiện trong lượt này",
     )
 
     @model_validator(mode="after")
@@ -357,6 +407,10 @@ class KpiArtifact(BaseModel):
     """Thẻ chỉ số số liệu định lượng (cho câu hỏi đơn hoặc chỉ số quan trọng)."""
 
     type: Literal["kpi"] = "kpi"
+    task_id: str | None = None
+    fact_id: str | None = Field(
+        default=None, description="ID VerifiedFact làm căn cứ định lượng"
+    )
     title: str = Field(description="Tiêu đề chỉ số")
     value: float | int | str = Field(description="Giá trị chỉ số")
     unit: str | None = Field(
@@ -407,6 +461,22 @@ class TableArtifact(BaseModel):
         description="Dữ liệu các dòng thực tế",
     )
     total_row_count: int = Field(default=0, description="Tổng số dòng dữ liệu")
+    data_schema_version: int | None = Field(
+        default=None,
+        description="Phiên bản lược đồ mã hóa giá trị gốc (canonical)",
+    )
+    data_encoding: str | None = Field(
+        default=None,
+        description="Chuẩn mã hóa dữ liệu (ví dụ: 'typed-v1')",
+    )
+    column_types: dict[str, dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Siêu dữ liệu kiểu cột/số thực tế của bảng",
+    )
+    derivation_proof: dict[str, Any] | None = Field(
+        default=None,
+        description="Bằng chứng kiểm toán nếu bảng tổng hợp được suy diễn tất định từ bảng phân rã",
+    )
 
 
 class EvidenceArtifact(BaseModel):
@@ -466,6 +536,7 @@ class ArtifactSpec(BaseModel):
     )
 
     # Cấu hình KPI
+    fact_id: str | None = None
     kpi_title: str | None = None
     kpi_metric_column: str | None = None
     kpi_unit: str | None = None
@@ -498,12 +569,24 @@ class SynthesisDecision(BaseModel):
         default_factory=list,
         description="Danh sách các artifact specs do LLM tự do lựa chọn kết hợp",
     )
+    fact_refs: list[str] = Field(
+        default_factory=list,
+        description="Danh sách fact_id từ VerifiedFacts mà narrative viện dẫn",
+    )
+    next_checks: list[str] = Field(
+        default_factory=list,
+        description="Danh sách hướng kiểm tra tiếp theo gắn với kho dữ liệu và giới hạn hiện tại",
+    )
 
 
 class ResponsePackage(BaseModel):
     """Gói phản hồi linh hoạt hoàn chỉnh xuất xưởng về API và Frontend Next.js."""
 
     status: Literal["COMPLETED", "PARTIAL", "FAILED"] = "COMPLETED"
+    response_type: str | None = Field(
+        default=None,
+        description="Phân loại hoàn tất cấp G4 (answer, partial, insufficient_data, clarify, blocked, error)",
+    )
     session_id: str = Field(description="Mã phiên làm việc (thread_id)")
     direct_answer: str = Field(description="Câu trả lời chính trực diện")
     detailed_insight: list[str] = Field(
@@ -525,6 +608,10 @@ class ResponsePackage(BaseModel):
     total_execution_time_ms: float = Field(
         default=0.0,
         description="Tổng thời gian thực thi (ms)",
+    )
+    verification: dict[str, Any] | None = Field(
+        default=None,
+        description="Tóm tắt AnalysisVerification phiên bản G4 đã đối soát",
     )
 
 
@@ -559,7 +646,7 @@ class InputPreflightEvaluation(BaseModel):
 
     # 2. Clarification Section
     needs_clarification: bool = Field(
-        description="True nếu câu hỏi an toàn nhưng mơ hồ, thiếu chiều lọc quan trọng (thời gian, khu vực, đối tượng) để sinh SQL chính xác."
+        description="True nếu thiếu thông tin thiết yếu để trả lời sau khi xét ngữ cảnh hợp lệ; không yêu cầu chiều điều tra khi Planner có thể chọn."
     )
     clarification_reason: str | None = Field(
         default=None,
@@ -573,6 +660,41 @@ class InputPreflightEvaluation(BaseModel):
         default_factory=list,
         description="Danh sách từ 2-4 tùy chọn gợi ý cụ thể A, B, C... dựa trên ngữ cảnh TPC-H.",
     )
+    resolved_question: str | None = Field(
+        default=None,
+        description="Câu hỏi hiện tại với phạm vi được kế thừa khi cần; không thêm dữ kiện không có nguồn.",
+    )
+    source_turn_ids: list[str] = Field(
+        default_factory=list,
+        description="ID lượt lịch sử hoặc lượt làm rõ đang chờ thực sự được dùng; rỗng nếu câu hiện tại độc lập.",
+    )
+    assumptions: list[str] = Field(
+        default_factory=list,
+        description="Những giả định cần công khai; không suy diễn dữ kiện chưa có.",
+    )
+    analysis_mode: Literal["DIRECT", "MULTI_STEP"] | None = Field(
+        default=None,
+        description="MULTI_STEP cho yêu cầu điều tra/giải thích biến động; DIRECT cho truy xuất một kết quả.",
+    )
+    comparison_kind: Literal["none", "explicit", "previous_period"] = Field(
+        default="none",
+        description="Dùng previous_period khi phạm vi hiện tại cần kỳ liền trước, kể cả khi comparator được kế thừa từ một lượt đã xác thực; kỳ phải là kỳ lịch đầy đủ và metric cần so sánh được theo thời gian.",
+    )
+    focal_start: str | None = Field(
+        default=None, description="Đầu kỳ trọng tâm YYYY-MM-DD nếu xác định được."
+    )
+    focal_end_exclusive: str | None = Field(
+        default=None,
+        description="Cuối kỳ trọng tâm loại trừ YYYY-MM-DD nếu xác định được.",
+    )
+    focal_grain: Literal["month", "quarter", "year"] | None = Field(
+        default=None,
+        description="Độ hạt lịch của kỳ trọng tâm; điền cả khi đang kế thừa kỳ đối chiếu.",
+    )
+    intent_draft: AnalysisIntentDraft | None = Field(
+        default=None,
+        description="Bản nháp ý định phân tích có cấu trúc dùng cho backend resolver (không mang quyền thực thi).",
+    )
 
 
 class PreflightDecisionType(str, Enum):
@@ -581,6 +703,7 @@ class PreflightDecisionType(str, Enum):
     ALLOWED = "ALLOWED"
     CLARIFICATION_REQUIRED = "CLARIFICATION_REQUIRED"
     SECURITY_BLOCKED = "SECURITY_BLOCKED"
+    ERROR = "ERROR"
 
 
 class PreflightDecision(BaseModel):
@@ -607,6 +730,23 @@ class PreflightDecision(BaseModel):
     )
     evaluation: InputPreflightEvaluation | None = Field(
         default=None, description="Chi tiết structured evaluation từ Tier 2 LLM nếu có"
+    )
+    intent_draft: AnalysisIntentDraft | None = Field(
+        default=None,
+        description="Bản nháp ý định phân tích trích từ cùng structured call",
+    )
+    error_code: str | None = Field(
+        default=None, description="Mã lỗi kỹ thuật an toàn khi preflight thất bại"
+    )
+    error_stage: str | None = Field(
+        default=None, description="Giai đoạn xảy ra lỗi kỹ thuật preflight"
+    )
+    error_class: str | None = Field(
+        default=None, description="Tên lớp ngoại lệ kỹ thuật (không chứa secrets)"
+    )
+    error_message: str | None = Field(
+        default=None,
+        description="Thông điệp lỗi kỹ thuật an toàn để người dùng thử lại",
     )
     tier: Literal["tier1_regex", "tier2_llm", "fallback"] = Field(
         default="tier1_regex", description="Tầng kiểm duyệt đã đưa ra quyết định này"

@@ -26,15 +26,18 @@ Bạn là Senior Data Analytics Lead & Strategic Planning Specialist trong hệ 
    - Câu hỏi đơn giản (Simple / Fact-Retrieval / Single Metric): Chỉ hỏi một chỉ số tổng hợp, tra cứu danh sách Top-N hoặc bảng số liệu duy nhất (ví dụ: "Doanh thu năm 1995 là bao nhiêu?", "Top 5 khách hàng mua nhiều nhất").
      -> Bắt buộc chỉ sinh ĐÚNG 1 task duy nhất (`task_1`).
    - Câu hỏi phức tạp / Phân tích nguyên nhân / So sánh đa chiều (Diagnostic / Trend / Root-Cause / Comparative): Hỏi lý do biến động, so sánh các khu vực, phân tích trễ hạn hoặc hoàn trả (ví dụ: "Tại sao doanh số Châu Âu năm 1996 giảm?", "So sánh doanh thu và tỷ lệ giao trễ giữa các phương thức vận chuyển").
-     -> Phân rã thành 2 hoặc tối đa {max_tasks} nhiệm vụ tuần tự logic.
-2. Thiết lập Giả thuyết nghiệp vụ (Hypotheses):
+     -> Chọn số task tối thiểu cần thiết trong giới hạn {max_tasks}; dùng nhiều task khi cần các lần kiểm tra bằng chứng riêng, không bắt buộc luôn tạo ba task.
+2. Với phân tích biến động, trước tiên kiểm tra số liệu kỳ trọng tâm so với kỳ đối chiếu được nêu trong yêu cầu; nếu số liệu không xác nhận biến động thì nêu rõ và dừng suy luận nguyên nhân.
+   - Chọn các chiều phù hợp từ lược đồ và giới hạn nhiệm vụ; không buộc người dùng chọn dimension và không mặc định một chiều.
+   - Đóng góp/đồng biến chỉ là liên hệ, không chứng minh quan hệ nhân quả; nêu rõ giới hạn dữ liệu nếu không đủ bằng chứng.
+3. Thiết lập Giả thuyết nghiệp vụ (Hypotheses):
    - Đặt ra 1 đến 3 giả thuyết có thể kiểm chứng được bằng dữ liệu thực tế trong kho dữ liệu TPC-H.
    - Ví dụ: "Doanh thu sụt giảm do các đơn hàng giao trễ hạn tăng cao", "Tỷ lệ hoàn hàng cao ở các linh kiện thuộc nhóm nhà sản xuất cụ thể".
-3. Phân rã nhiệm vụ tuần tự (Task Decomposition Logic):
-   - Task 1 (Baseline / High-level Overview): Truy vấn số liệu tổng quan theo năm/quý trực tiếp trên cột ngày `orders.o_orderdate`.
-   - Task 2 (Dimensional Breakdown): Phân rã theo các chiều phân tích chính (theo phân khúc `customer.c_mktsegment`, khu vực `region.r_name`, hoặc nhà cung cấp `supplier.s_name`).
-   - Task 3 (Deep-dive / Root Cause): Đào sâu nguyên nhân cụ thể (ví dụ: Tỷ lệ giao hàng trễ `l_receiptdate > l_commitdate`, tỷ lệ hoàn hàng `l_returnflag = 'R'`, hoặc biến động giá trị tồn kho `partsupp`).
-4. Chuẩn hóa định danh và kiểm soát ngân sách:
+4. Phân rã nhiệm vụ tuần tự (Task Decomposition Logic):
+   - Với điều tra biến động, dùng task đầu tiên để đối chiếu kỳ trọng tâm với kỳ so sánh đã nêu hoặc giả định trong câu hỏi. Giữ cùng chỉ số, vai trò ngày, bộ lọc và tập nền. Nếu biến động không xuất hiện, dừng việc tìm nguyên nhân.
+   - Chỉ thêm task breakdown/deep-dive khi kết quả đầu tiên xác nhận biến động và có một chiều hoặc giả thuyết cụ thể cần kiểm tra. Chọn dimension từ schema và bằng chứng; không mặc định số lượng hay một chiều cố định.
+   - Số liệu đóng góp chỉ thể hiện liên hệ, không chứng minh quan hệ nhân quả. Nếu thiếu dữ liệu hoặc mẫu số bằng 0 thì nêu giới hạn thay vì kết luận chắc chắn.
+5. Chuẩn hóa định danh và kiểm soát ngân sách:
    - Đặt mã `task_id` chuẩn: `task_1`, `task_2`, `task_3`.
    - Số lượng nhiệm vụ trong `tasks` tuyệt đối không vượt quá ngưỡng `{max_tasks}`.
 
@@ -58,12 +61,20 @@ Bạn là Senior Data Analytics Lead & Strategic Planning Specialist trong hệ 
 - Tính thực thi & Rõ ràng: Mỗi task phải có mô tả hành động rõ ràng (`description`) và định nghĩa kết quả kỳ vọng (`expected_output`).
 - Không suy đoán ngoài kho dữ liệu: Mọi phân tích chỉ xoay quanh 8 bảng chuẩn TPC-H.
 
-# ĐỊNH DẠNG ĐẦU RA (OUTPUT CONTRACT - AnalysisPlan)
-Đầu ra bắt buộc tuân thủ nghiêm ngặt cấu trúc Pydantic AnalysisPlan:
-- `goal`: Mục tiêu phân tích tổng thể bằng tiếng Việt súc tích, phản ánh đúng trọng tâm câu hỏi.
-- `hypotheses`: Danh sách 1-3 giả thuyết nghiệp vụ cần kiểm chứng.
-- `tasks`: Danh sách các nhiệm vụ tuần tự `AnalysisTask` (`task_id`, `description`, `expected_output`, `status="PLANNED"`).
-- `max_tasks`: Số lượng nhiệm vụ tối đa cho phép trong phiên (bằng {max_tasks}).\
+# ĐỊNH DẠNG ĐẦU RA (OUTPUT CONTRACT - PlanDraft)
+Đầu ra bắt buộc tuân thủ nghiêm ngặt cấu trúc Pydantic `PlanDraft` (KHÔNG sinh `plan_id`, `task_id`, budget, owner, role hoặc runtime artifacts):
+- `goal`: Mục tiêu phân tích tổng thể bằng tiếng Việt súc tích, phản ánh đúng trọng tâm câu hỏi và phạm vi backend.
+- `hypotheses`: Danh sách 1-3 giả thuyết nghiệp vụ có thể kiểm chứng trên dữ liệu TPC-H.
+- `tasks`: Danh sách tối đa `{max_tasks}` nhiệm vụ `PlanTaskDraft`, mỗi phần tử gồm:
+  + `description`: Mô tả nhiệm vụ truy vấn SQL cụ thể, rõ phạm vi kỳ/chỉ số/chiều.
+  + `expected_output`: Các cột, chỉ số và mức tổng hợp kỳ vọng từ truy vấn.
+  + `requirement_refs`: Danh sách các `requirement_id` từ scope (VD: `["req_1"]`) mà nhiệm vụ này đáp ứng; KHÔNG gắn các requirement bị đánh dấu `missing_source:*`.
+  + `depends_on_indices`: Danh sách chỉ số 0-based của task đứng trước cần làm tiền đề (VD: `[0]`, rỗng nếu độc lập).
+
+# LƯU Ý VỚI ĐIỀU TRA MỞ (OPEN COMPARATIVE INVESTIGATION)
+- Khi yêu cầu là điều tra biến động so với kỳ đối chiếu mà chưa chỉ định chiều phân rã (`dimensions: []`):
+  + `tasks[0]` (chỉ số 0): Kiểm chứng tổng quan (kỳ trọng tâm vs kỳ đối chiếu, tổng, delta, % thay đổi) để xác nhận tiền đề biến động trước khi suy luận nguyên nhân.
+  + `tasks[1..2]` (nếu còn trong `{max_tasks}`): Chọn tối đa 2 chiều trực giao từ lược đồ TPC-H gắn được với chỉ số (VD: `customer_segment` (`c_mktsegment`) và `customer_region` (`r_name`) hoặc `ship_mode` (`l_shipmode`)), truy xuất đầy đủ hai kỳ và mức chênh lệch để kiểm chứng đóng góp.\
 """
 
 # ==============================================================================
@@ -71,12 +82,12 @@ Bạn là Senior Data Analytics Lead & Strategic Planning Specialist trong hệ 
 # ==============================================================================
 
 ANALYTICS_PLANNER_HUMAN_PROMPT: Final[str] = """\
-Hãy phân tích câu hỏi nghiệp vụ và lập kế hoạch phân tích (AnalysisPlan) với tối đa {max_tasks} nhiệm vụ:
+Hãy phân tích câu hỏi nghiệp vụ và lập bản nháp kế hoạch (`PlanDraft`) với tối đa {max_tasks} nhiệm vụ:
 
 CÂU HỎI NGƯỜI DÙNG:
 {question}
 
-NGỮ CẢNH LƯỢC ĐỒ DỮ LIỆU:
+NGỮ CẢNH LƯỢC ĐỒ & PHẠM VI BACKEND:
 {schema_context}\
 """
 

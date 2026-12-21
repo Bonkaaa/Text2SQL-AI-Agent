@@ -191,7 +191,17 @@ def retrieve_schema_context(
     metric_formulas: list[str] = []
     for metric in TPCH_SEMANTIC_METRICS.values():
         if any(tbl in table_set for tbl in metric.required_tables):
-            metric_formulas.append(f"{metric.vietnamese_name}: {metric.formula}")
+            date_roles = (
+                ", ".join(metric.allowed_date_roles)
+                if metric.allowed_date_roles
+                else f"none ({metric.date_semantics})"
+            )
+            default_role = metric.default_date_role or f"none ({metric.date_semantics})"
+            metric_formulas.append(
+                f"{metric.vietnamese_name} ({metric.metric_id}, v{metric.version}): {metric.formula} "
+                f"[grain: {metric.grain}; aggregation: {metric.aggregation}/{metric.additivity}; "
+                f"unit: {metric.unit}; date_role: default={default_role}, allowed={date_roles}]"
+            )
 
     # 5. Kết xuất Markdown Schema Context
     base_markdown = render_schema_context(tables_to_use)

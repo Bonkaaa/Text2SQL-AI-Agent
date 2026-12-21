@@ -680,7 +680,8 @@ async def test_pipeline_semantic_verdict_drives_bounded_retry_and_audit(
             task, sample_user_context, mode="DIRECT", max_retries=1
         )
     assert artifact.status == "SUCCESS"
-    assert artifact.data == [{"revenue": 95.0}]
+    assert artifact.data == [{"revenue": "95.0000"}]
+    assert artifact.column_types["revenue"]["type"] == "decimal"
     assert task.retry_count == 1
     assert retry.await_count == 1
     assert (

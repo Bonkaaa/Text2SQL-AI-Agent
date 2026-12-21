@@ -271,6 +271,8 @@ async def test_synthesize_multi_artifact_dashboard(
     assert len(result.artifacts) == 4
     assert isinstance(result.artifacts[0], KpiArtifact)
     assert isinstance(result.artifacts[1], KpiArtifact)
+    assert result.artifacts[0].task_id == "task_2"
+    assert result.artifacts[1].task_id == "task_2"
     assert isinstance(result.artifacts[2], ChartArtifact)
     assert isinstance(result.artifacts[3], TableArtifact)
     assert len(result.executed_queries) == 2

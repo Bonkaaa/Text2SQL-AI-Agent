@@ -120,28 +120,28 @@ def test_self_correction_success_on_second_attempt(
     default_user_context,
 ):
     """Kiểm tra sửa lỗi thành công ở lần thử thứ 2 (retry_count = 1)."""
-    # Lần 1: sinh câu lệnh có c_phone (vi phạm RBAC)
-    # Lần 2: sửa thành c_name (hợp lệ)
+    # Lần 1: lỗi cú pháp retryable (FORM -> FROM)
+    # Lần 2: sửa thành FROM (hợp lệ)
     mock_generate_sql.side_effect = [
         SQLGenerationResult(
-            sql="SELECT c_name, c_phone FROM customer LIMIT 5;",
+            sql="SELECT c_name, c_custkey FORM customer LIMIT 5;",
             dialect="duckdb",
-            explanation="Lấy tên và số điện thoại",
+            explanation="Lỗi cú pháp từ khóa FROM",
         ),
         SQLGenerationResult(
             sql="SELECT c_name, c_custkey FROM customer LIMIT 5;",
             dialect="duckdb",
-            explanation="Đã sửa loại bỏ c_phone",
+            explanation="Đã sửa FORM thành FROM",
         ),
     ]
 
     mock_run_pipeline.side_effect = [
         {
             "is_valid": False,
-            "status": "BLOCKED_RBAC",
-            "error_type": "UNAUTHORIZED_COLUMN",
-            "error_message": "Cột c_phone bị cấm truy cập theo RBAC",
-            "actionable_feedback": "Loại bỏ cột c_phone và thay bằng c_custkey.",
+            "status": "BLOCKED_AST",
+            "error_type": "SYNTAX_ERROR",
+            "error_message": "Lỗi cú pháp gần FORM",
+            "actionable_feedback": "Thay FORM thành FROM.",
             "diagnostic_result": None,
             "data": None,
             "columns": None,
@@ -180,11 +180,8 @@ def test_self_correction_success_on_second_attempt(
     assert mock_generate_sql.call_count == 2
     second_call_kwargs = mock_generate_sql.call_args_list[1][1]
     assert second_call_kwargs["error_context"] is not None
-    assert second_call_kwargs["error_context"]["error_type"] == "UNAUTHORIZED_COLUMN"
-    assert (
-        "Loại bỏ cột c_phone"
-        in second_call_kwargs["error_context"]["actionable_feedback"]
-    )
+    assert second_call_kwargs["error_context"]["error_type"] == "SYNTAX_ERROR"
+    assert "Thay FORM thành FROM" in second_call_kwargs["error_context"]["actionable_feedback"]
 
 
 @patch("src.agents.self_correction.generate_sql")
@@ -249,18 +246,18 @@ def test_self_correction_exceeds_max_retries_graceful_exit(
     default_user_context,
 ):
     """Kiểm tra khi thất bại liên tiếp 3 lần retry (tổng 4 lượt gọi) -> dừng lại an toàn."""
-    # 4 lần sinh đều bị fail
+    # 4 lần sinh đều gặp lỗi thực thi retryable
     mock_generate_sql.return_value = SQLGenerationResult(
-        sql="DROP TABLE orders;",
-        explanation="Thử drop table",
+        sql="SELECT unknown_col FROM orders;",
+        explanation="Thử truy vấn cột sai",
     )
 
     mock_run_pipeline.return_value = {
         "is_valid": False,
-        "status": "BLOCKED_AST",
-        "error_type": "FORBIDDEN_STATEMENT",
-        "error_message": "Không được phép DROP TABLE",
-        "actionable_feedback": "Chỉ được dùng câu lệnh SELECT đọc dữ liệu.",
+        "status": "DB_ERROR",
+        "error_type": "SYNTAX_ERROR",
+        "error_message": "Không tìm thấy cột unknown_col",
+        "actionable_feedback": "Kiểm tra lại tên cột hợp lệ trong bảng orders.",
         "diagnostic_result": None,
         "data": None,
         "columns": None,
@@ -269,7 +266,7 @@ def test_self_correction_exceeds_max_retries_graceful_exit(
     }
 
     result = run_self_correction_loop(
-        question="Xóa đơn hàng",
+        question="Liệt kê đơn hàng",
         schema_context="Bảng orders",
         user_context=default_user_context,
         session_id="session_fail_max",
@@ -299,20 +296,20 @@ def test_self_correction_custom_max_retries(
 ):
     """Kiểm tra tham số max_retries tùy biến (ví dụ max_retries = 1)."""
     mock_generate_sql.return_value = SQLGenerationResult(
-        sql="SELECT c_phone FROM customer",
-        explanation="Query cấm",
+        sql="SELECT bad_col FROM customer",
+        explanation="Query lỗi tên cột",
     )
 
     mock_run_pipeline.return_value = {
         "is_valid": False,
-        "status": "BLOCKED_RBAC",
-        "error_type": "UNAUTHORIZED_COLUMN",
-        "error_message": "Cột cấm",
-        "actionable_feedback": "Loại bỏ cột cấm",
+        "status": "DB_ERROR",
+        "error_type": "EXECUTION_ERROR",
+        "error_message": "Cột không tồn tại",
+        "actionable_feedback": "Sửa tên cột",
     }
 
     result = run_self_correction_loop(
-        question="Lấy số điện thoại",
+        question="Lấy danh sách khách hàng",
         schema_context="Bảng customer",
         user_context=default_user_context,
         session_id="session_custom_retries",
@@ -325,6 +322,52 @@ def test_self_correction_custom_max_retries(
     assert len(result.history) == 2
     assert mock_generate_sql.call_count == 2
     assert mock_run_pipeline.call_count == 2
+
+
+@pytest.mark.parametrize(
+    ("status", "error_type", "sql"),
+    [
+        ("BLOCKED_AST", "FORBIDDEN_STATEMENT", "DROP TABLE orders;"),
+        ("BLOCKED_RBAC", "UNAUTHORIZED_COLUMN", "SELECT c_phone FROM customer"),
+    ],
+)
+@patch("src.agents.self_correction.generate_sql")
+@patch("src.agents.self_correction.run_control_pipeline")
+def test_self_correction_halts_immediately_on_policy_violation(
+    mock_run_pipeline,
+    mock_generate_sql,
+    default_user_context,
+    status,
+    error_type,
+    sql,
+):
+    """Gate 3 Invariant 4: Policy/RBAC/AST block stops immediately with zero retries."""
+    mock_generate_sql.return_value = SQLGenerationResult(
+        sql=sql,
+        explanation="Policy-blocked SQL",
+    )
+    mock_run_pipeline.return_value = {
+        "is_valid": False,
+        "status": status,
+        "error_type": error_type,
+        "error_message": "Vi phạm chính sách",
+        "actionable_feedback": "Không được phép.",
+    }
+
+    result = run_self_correction_loop(
+        question="Vi phạm bảo mật",
+        schema_context="Bảng customer",
+        user_context=default_user_context,
+        session_id=f"session_policy_{error_type}",
+        max_retries=3,
+    )
+
+    assert result.success is False
+    assert result.retry_count == 0
+    assert result.error_type == error_type
+    assert len(result.history) == 1
+    assert mock_generate_sql.call_count == 1
+    assert mock_run_pipeline.call_count == 1
 
 
 def test_self_correction_with_real_duckdb_control_pipeline(

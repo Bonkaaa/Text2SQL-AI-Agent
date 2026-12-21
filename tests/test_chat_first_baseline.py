@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
-import duckdb
 import jwt
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -259,27 +258,30 @@ async def test_hitl_pending_approval_executes_once_and_task_consumes_result(
     headers = await bind_pending_turn(pending)
     assert (pending.task_id, pending.plan_id) == (task.task_id, task.plan_id)
 
-    with duckdb.connect(get_settings().duckdb_path, read_only=True) as conn:
-        connector = db_connector.DuckDBConnector(connection=conn)
-        execute = Mock(wraps=connector.execute_query)
-        monkeypatch.setattr(connector, "execute_query", execute)
-        monkeypatch.setattr(
-            "src.agents.control_pipeline.nodes.get_duckdb_connector", lambda: connector
+    connector = db_connector.get_duckdb_connector()
+    execute = Mock(wraps=connector.execute_query)
+
+    def execute_on_shared_connector(_self, *args, **kwargs):
+        return execute(*args, **kwargs)
+
+    monkeypatch.setattr(type(connector), "execute_query", execute_on_shared_connector)
+    monkeypatch.setattr(
+        "src.agents.control_pipeline.nodes.get_duckdb_connector", lambda: connector
+    )
+    payload = {
+        "session_id": user.session_id,
+        "approval_id": pending.approval_id,
+        "turn_id": pending.turn_id,
+        "approved": True,
+    }
+    for expected in ("SUCCESS", "SUCCESS"):
+        response = await client.post(
+            "/api/v1/query/approve", json=payload, headers=headers
         )
-        payload = {
-            "session_id": user.session_id,
-            "approval_id": pending.approval_id,
-            "turn_id": pending.turn_id,
-            "approved": True,
-        }
-        for expected in ("SUCCESS", "SUCCESS"):
-            response = await client.post(
-                "/api/v1/query/approve", json=payload, headers=headers
-            )
-            assert response.status_code == 200
-            assert response.json()["status"] == expected
-            assert response.json()["data"] == [{"total": 5}]
-        execute.assert_called_once()
+        assert response.status_code == 200
+        assert response.json()["status"] == expected
+        assert response.json()["data"] == [{"total": 5}]
+    execute.assert_called_once()
     generate.assert_awaited_once()
     pipeline.assert_called_once()
     resume.assert_not_called()
@@ -372,7 +374,11 @@ async def test_resource_approval_stops_and_resumes_one_task_at_a_time(
 
     connector = db_connector.get_duckdb_connector()
     execute = Mock(wraps=connector.execute_query)
-    monkeypatch.setattr(connector, "execute_query", execute)
+
+    def execute_on_shared_connector(_self, *args, **kwargs):
+        return execute(*args, **kwargs)
+
+    monkeypatch.setattr(type(connector), "execute_query", execute_on_shared_connector)
     monkeypatch.setattr(
         "src.agents.control_pipeline.nodes.get_duckdb_connector", lambda: connector
     )

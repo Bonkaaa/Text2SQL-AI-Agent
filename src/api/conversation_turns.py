@@ -2,11 +2,19 @@
 
 import logging
 import time
+from datetime import date
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
+from src.agents.analytics.comparison_period import previous_calendar_period
+from src.agents.analytics.query_budget import (
+    close_query_budget,
+    release_sql_attempt,
+)
 from src.agents.control_pipeline.pending_store import (
     APPROVAL_TTL_SECONDS,
     get_pending_store,
@@ -14,7 +22,11 @@ from src.agents.control_pipeline.pending_store import (
 from src.api.resource_approval import audit_decision, turn_response
 from src.config import get_settings
 from src.database.models import AccountActivity, Conversation, Message
+from src.models.analysis import AnalysisQueryBudget, BudgetTerminalReason
 from src.models.api_schemas import QueryResponse
+from src.models.rbac import UserContext
+from src.utils.numeric_values import assert_canonical_rows_not_downgraded
+from src.utils.response_projection import check_payload_projection_access
 
 logger = logging.getLogger(__name__)
 ACTIVE = ("RUNNING", "PENDING_APPROVAL", "PROCESSING_APPROVAL")
@@ -84,9 +96,179 @@ async def messages_for_turn(
     return {row.sender: row for row in rows}
 
 
+async def eligible_history(
+    db: AsyncSession,
+    conversation_id: str,
+    limit: int = 12,
+    *,
+    user_context: UserContext | None = None,
+) -> tuple[list[dict[str, object]], bool]:
+    """Return only user text belonging to completed turns in this conversation.
+
+    Ownership must already have been checked by the caller. Assistant content,
+    artifacts, SQL and pending/failed turns are deliberately excluded.
+    """
+    assistant = aliased(Message)
+    rows = await db.execute(
+        select(
+            Message.turn_id,
+            Message.content,
+            assistant.metadata_json,
+            assistant.status,
+        )
+        .join(
+            assistant,
+            (assistant.conversation_id == Message.conversation_id)
+            & (assistant.turn_id == Message.turn_id)
+            & (assistant.sender == "assistant"),
+        )
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.sender == "user",
+            Message.turn_id.is_not(None),
+            assistant.status.in_(("COMPLETED", "SUCCESS", "PARTIAL")),
+        )
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(limit + 1)
+    )
+    recent = rows.all()
+    truncated = len(recent) > limit
+    history = []
+    turns = recent[:limit]
+    available_ids: set[str] = set()
+    allowed_turns: list[tuple[str | None, str, dict[str, object] | None]] = []
+    for turn_id, question, metadata, asst_status in turns:
+        if user_context is not None:
+            allowed, _ = check_payload_projection_access(
+                metadata if isinstance(metadata, dict) else {},
+                user_context,
+                status=asst_status,
+            )
+            if not allowed:
+                truncated = True
+                continue
+        if turn_id is not None:
+            available_ids.add(str(turn_id))
+        allowed_turns.append((turn_id, question, metadata))
+    for turn_id, question, metadata in reversed(allowed_turns):
+        resolution = (metadata or {}).get("_resolution")
+        valid = (
+            isinstance(resolution, dict)
+            and resolution.get("schema_version") == 1
+            and resolution.get("original_question") == question
+            and isinstance(resolution.get("resolved_question"), str)
+            and bool(resolution["resolved_question"].strip())
+            and resolution.get("resolution_origin")
+            in {"standalone", "persisted", "inferred_legacy"}
+            and isinstance(resolution.get("source_turn_ids", []), list)
+            and all(
+                isinstance(item, str) for item in resolution.get("source_turn_ids", [])
+            )
+            and set(resolution.get("source_turn_ids", [])).issubset(available_ids)
+            and isinstance(resolution.get("assumptions", []), list)
+            and all(isinstance(item, str) for item in resolution.get("assumptions", []))
+        )
+        assumptions = resolution.get("assumptions", []) if valid else []
+        raw_question = str(question)
+        raw_resolved = resolution.get("resolved_question", "") if valid else ""
+        raw_assumptions = assumptions
+        incomplete = (
+            len(raw_question) > 4000
+            or len(raw_resolved) > 4000
+            or len(raw_assumptions) > 10
+            or any(len(item) > 500 for item in raw_assumptions)
+        )
+        truncated = truncated or incomplete
+        comparison = resolution.get("comparison") if valid else None
+        if isinstance(comparison, dict) and comparison.get("kind") == "previous_period":
+            try:
+                start = date.fromisoformat(comparison["focal_start"])
+                end = date.fromisoformat(comparison["focal_end_exclusive"])
+                prior = previous_calendar_period(start, end, comparison["grain"])
+                valid_comparison = (
+                    prior
+                    == (
+                        date.fromisoformat(comparison["comparison_start"]),
+                        date.fromisoformat(comparison["comparison_end_exclusive"]),
+                    )
+                    and comparison.get("source") == "derived"
+                )
+            except (KeyError, TypeError, ValueError):
+                valid_comparison = False
+            comparison = comparison if valid_comparison else None
+            if not valid_comparison:
+                incomplete = True
+                truncated = True
+        else:
+            comparison = None
+        history.append(
+            {
+                "turn_id": str(turn_id),
+                "question": raw_question[:4000],
+                "resolved_question": raw_resolved if valid and not incomplete else None,
+                "resolution_origin": resolution["resolution_origin"]
+                if valid
+                else "inferred_legacy",
+                "analysis_mode": resolution.get("analysis_mode")
+                if valid and resolution.get("analysis_mode") in {"DIRECT", "MULTI_STEP"}
+                else None,
+                "assumptions": assumptions if valid and not incomplete else [],
+                "comparison": comparison if not incomplete else None,
+                "incomplete": incomplete,
+            }
+        )
+    return history, truncated
+
+
 def save_response(
     db: AsyncSession, conv: Conversation, message: Message, response: QueryResponse
 ) -> None:
+    assert_canonical_rows_not_downgraded(
+        response.data,
+        response.data_schema_version,
+        response.data_encoding,
+        response.column_types,
+    )
+    for artifact in response.artifacts or []:
+        if isinstance(artifact, dict):
+            assert_canonical_rows_not_downgraded(
+                artifact.get("data"),
+                artifact.get("data_schema_version"),
+                artifact.get("data_encoding"),
+                artifact.get("column_types"),
+            )
+        else:
+            assert_canonical_rows_not_downgraded(
+                artifact.data,
+                artifact.data_schema_version,
+                artifact.data_encoding,
+                artifact.column_types,
+            )
+    pkg_artifacts = (
+        response.response_package.get("artifacts")
+        if isinstance(response.response_package, dict)
+        else None
+    )
+    for item in [*(pkg_artifacts or []), *(response.output_artifacts or [])]:
+        item_type = (
+            item.get("type") if isinstance(item, dict) else getattr(item, "type", None)
+        )
+        if item_type != "table":
+            continue
+        if isinstance(item, dict):
+            assert_canonical_rows_not_downgraded(
+                item.get("rows"),
+                item.get("data_schema_version"),
+                item.get("data_encoding"),
+                item.get("column_types"),
+            )
+        else:
+            assert_canonical_rows_not_downgraded(
+                item.rows,
+                item.data_schema_version,
+                item.data_encoding,
+                item.column_types,
+            )
     previous = message.metadata_json or {}
     if response.status != "PROCESSING_APPROVAL" and (
         message.status != response.status
@@ -113,6 +295,37 @@ def save_response(
         **response.model_dump(mode="json", exclude={"session_token"}),
         **{key: value for key, value in previous.items() if key.startswith("_")},
     }
+
+
+def _expire_or_fail_pending_budget(
+    pending: Any,
+    reason_code: str,
+    terminal_reason: BudgetTerminalReason,
+    base_result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    out = dict(base_result or pending.execution_result or {})
+    raw_budget = (pending.snapshot or {}).get("query_budget")
+    if isinstance(raw_budget, dict):
+        try:
+            budget = AnalysisQueryBudget.model_validate(raw_budget)
+            att_id = (pending.snapshot or {}).get("reserved_attempt_id")
+            if att_id:
+                release_sql_attempt(
+                    budget,
+                    str(att_id),
+                    reason=reason_code,
+                    rejected_before_dispatch=False,
+                )
+            close_query_budget(
+                budget,
+                terminal_reason=terminal_reason,
+                detail=reason_code,
+            )
+            out["query_budget"] = budget.model_dump(mode="json")
+            out["budget_terminal_reason"] = terminal_reason
+        except Exception:
+            logger.debug("Could not close pending budget during recovery", exc_info=True)
+    return out
 
 
 async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
@@ -158,7 +371,12 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                     pending.status == "PENDING"
                     and now >= pending.created_at + APPROVAL_TTL_SECONDS
                 ):
-                    if store.transition_chat(pending, "EXPIRED"):
+                    expired_result = _expire_or_fail_pending_budget(
+                        pending, "APPROVAL_EXPIRED", "cancelled"
+                    )
+                    if store.transition_chat(
+                        pending, "EXPIRED", result=expired_result or None
+                    ):
                         audit_decision(pending, "EXPIRED")
                     pending = store.get(approval_id=approval_id)
                 if pending.status == "PROCESSING":
@@ -168,7 +386,8 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                         + get_settings().hitl_lease_timeout_seconds
                     ):
                         save_response(
-                            db, conv,
+                            db,
+                            conv,
                             row,
                             turn_response(
                                 pending, "PROCESSING_APPROVAL", "Đang xử lý truy vấn."
@@ -189,11 +408,17 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                     elif store.transition_chat(
                         pending,
                         "FAILED",
-                        result={
-                            "approved": True,
-                            "status": "FAILED",
-                            "message": "Chưa xác định được kết quả thực thi. Hãy gửi câu hỏi mới.",
-                        },
+                        result=_expire_or_fail_pending_budget(
+                            pending,
+                            "RECOVERY_BUDGET_UNAVAILABLE",
+                            "recovery_budget_unavailable",
+                            {
+                                "approved": True,
+                                "status": "FAILED",
+                                "invalidation_reason": "recovery_budget_unavailable",
+                                "message": "Chưa xác định được kết quả thực thi hoặc thời gian ngân sách còn lại. Hãy gửi câu hỏi mới.",
+                            },
+                        ),
                     ):
                         audit_decision(pending, "FAILED")
                     pending = store.get(approval_id=approval_id)
@@ -212,12 +437,18 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                             pending.status == "PENDING"
                             and now >= pending.created_at + APPROVAL_TTL_SECONDS
                         ):
-                            if store.transition_chat(pending, "EXPIRED"):
+                            expired_next = _expire_or_fail_pending_budget(
+                                pending, "APPROVAL_EXPIRED", "cancelled"
+                            )
+                            if store.transition_chat(
+                                pending, "EXPIRED", result=expired_next or None
+                            ):
                                 audit_decision(pending, "EXPIRED")
                             pending = store.get(approval_id=next_id)
                 if pending.status == "PENDING":
                     save_response(
-                        db, conv,
+                        db,
+                        conv,
                         row,
                         turn_response(
                             pending,
@@ -241,13 +472,16 @@ async def active_turn(db: AsyncSession, conv: Conversation) -> Message | None:
                         status == "ERROR" and result.get("status") != "SUCCESS"
                     ):
                         message = result.get("message") or message
-                    save_response(db, conv, row, turn_response(pending, status, message))
+                    save_response(
+                        db, conv, row, turn_response(pending, status, message)
+                    )
                 continue
         logger.warning(
             "Recovering unfinished turn session_id=%s turn_id=%s", conv.id, row.turn_id
         )
         save_response(
-            db, conv,
+            db,
+            conv,
             row,
             QueryResponse(
                 session_id=conv.id,

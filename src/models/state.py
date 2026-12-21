@@ -209,6 +209,15 @@ class ControlPipelineInput(TypedDict, total=False):
     defer_hitl: bool
     skip_diagnostics: bool
     manual_sql: bool
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    query_budget: Any
+    attempt_id: str | None
+    analysis_plan_id: str | None
+    analysis_task_id: str | None
+    processing_approval_id: str | None
+    processing_owner: str | None
+    skip_semantic_validation: bool
 
 
 class ControlPipelineOutput(TypedDict):
@@ -241,6 +250,14 @@ class ControlPipelineOutput(TypedDict):
     semantic_validation: NotRequired[dict[str, Any]]
     sanitized_sql: NotRequired[str]
     estimated_rows: NotRequired[int | None]
+    data_schema_version: NotRequired[int | None]
+    data_encoding: NotRequired[str | None]
+    column_types: NotRequired[dict[str, dict[str, Any]]]
+    invalidation_reason: NotRequired[str | None]
+    captured_source_identity: NotRequired[dict[str, Any] | None]
+    budget_terminal_reason: NotRequired[str | None]
+    worker_state: NotRequired[str | None]
+    connector_quarantined: NotRequired[bool]
 
 
 class ControlState(TypedDict, total=False):
@@ -284,10 +301,25 @@ class ControlState(TypedDict, total=False):
     defer_hitl: bool
     skip_diagnostics: bool
     manual_sql: bool
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    invalidation_reason: str | None
+    captured_source_identity: dict[str, Any] | None
+    query_budget: Any
+    attempt_id: str | None
+    analysis_plan_id: str | None
+    analysis_task_id: str | None
+    processing_approval_id: str | None
+    processing_owner: str | None
+    skip_semantic_validation: bool
+    budget_terminal_reason: str | None
+    worker_state: str | None
+    connector_quarantined: bool
 
     # Phê duyệt người dùng (HITL interrupt)
     hitl_required: bool
     hitl_approved: bool | None
+    hitl_resumed: bool
     hitl_reason: str | None
 
     # Chẩn đoán lỗi thông minh (Error Diagnostic Agent)
@@ -339,15 +371,29 @@ class AnalyticsState(TypedDict, total=False):
     """Trạng thái luân chuyển bên trong Analytics Subgraph (Kiến trúc v4.1)."""
 
     question: str
+    original_question: str
+    analysis_context: dict[str, Any] | None
+    requirements: list[dict[str, Any]]
+    business_reference_date: str | None
+    analytics_timezone: str | None
+    turn_resolution: dict[str, Any] | None
     analysis_mode: Literal["DIRECT", "MULTI_STEP"] | None
     user_context: UserContext
     session_id: str
     plan: AnalysisPlan | None
     artifacts: list[QueryArtifact]
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    invalidation_reason: str | None
+    query_budget: Any
+    budget_terminal_reason: str | None
     current_evaluation: EvidenceEvaluation | None
     insight: str | None
     visualization: dict[str, Any] | None
     response_package: ResponsePackage | None
+    verification: dict[str, Any] | None
+    response_type: str | None
+    derived_tables: list[Any]
     status: Literal["COMPLETED", "PARTIAL", "FAILED"]
     error_message: str | None
 

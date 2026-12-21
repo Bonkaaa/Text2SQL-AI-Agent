@@ -26,6 +26,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
+from src.agents.analytics.query_budget import get_active_query_budget
 from src.agents.prompts import (
     SQL_GENERATOR_DIRECT_PROMPT,
     SQL_GENERATOR_PROMPT,
@@ -307,7 +308,7 @@ def generate_sql(
 
     if agent is not None:
         active_agent = agent
-    elif tools is None and skills is None and llm is None:
+    elif tools is None and skills is None and llm is None and get_active_query_budget() is None:
         active_agent = get_sql_generator_agent_singleton()
     else:
         active_agent = create_sql_generator_agent(
@@ -366,7 +367,7 @@ async def agenerate_sql(
 
     if agent is not None:
         active_agent = agent
-    elif tools is None and skills is None and llm is None:
+    elif tools is None and skills is None and llm is None and get_active_query_budget() is None:
         active_agent = get_sql_generator_agent_singleton()
     else:
         active_agent = create_sql_generator_agent(

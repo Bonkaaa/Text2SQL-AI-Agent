@@ -118,24 +118,91 @@ def bind_pending_turn(
     from src.services.auth_service import create_access_token
 
     async def bind(pending: PendingApproval) -> dict[str, str]:
+        from src.agents.analytics.query_budget import (
+            create_query_budget,
+            mark_attempt_waiting_approval,
+            pause_for_approval,
+            reserve_sql_attempt,
+            sha256_sql,
+        )
+        from src.utils.db_connector import get_current_source_identity
+
         turn_id = uuid.uuid4()
         pending.turn_id = str(turn_id)
         pending.task_id = pending.task_id or "task_1"
-        pending.snapshot = {
-            "question": "Câu hỏi thử",
-            "analysis_mode": "DIRECT",
-            "plan": AnalysisPlan(
+        pending.plan_id = pending.plan_id or f"plan_{uuid.uuid4().hex}"
+        if pending.user_context is None:
+            pending.user_context = UserContext(
+                user_id=uuid.uuid4().hex, session_id=pending.session_id
+            )
+        pending.user_context = pending.user_context.model_copy(
+            update={"session_id": pending.session_id, "turn_id": str(turn_id)}
+        )
+        if pending.source_identity is None:
+            pending.source_identity = get_current_source_identity().model_dump(
+                mode="json"
+            )
+        if pending.snapshot is None:
+            plan_obj = AnalysisPlan(
+                plan_id=pending.plan_id,
                 goal="Câu hỏi thử",
                 tasks=[
                     AnalysisTask(
                         task_id=pending.task_id,
+                        plan_id=pending.plan_id,
                         description="Câu hỏi thử",
                         status="BLOCKED_HITL",
                     )
                 ],
-            ).model_dump(mode="json"),
-            "artifacts": [],
-        }
+            )
+            role_val = (
+                pending.user_context.role.value
+                if pending.user_context and hasattr(pending.user_context.role, "value")
+                else "analyst"
+            )
+            budget = create_query_budget(
+                session_id=pending.session_id,
+                turn_id=str(turn_id),
+                owner_user_id=pending.user_context.user_id
+                if pending.user_context
+                else None,
+                execution_scope="chat_turn",
+                role=role_val,
+                policy_max_bytes=pending.user_context.max_cost_bytes
+                if pending.user_context
+                else None,
+            )
+            attempt, _ = reserve_sql_attempt(
+                budget,
+                plan_id=pending.plan_id,
+                task_id=pending.task_id,
+                kind="primary",
+                sql=pending.sql,
+            )
+            assert attempt is not None
+            mark_attempt_waiting_approval(
+                budget,
+                attempt.attempt_id,
+                approval_id=pending.approval_id,
+                sanitized_sql=pending.sql,
+            )
+            pause_for_approval(
+                budget,
+                approval_id=pending.approval_id,
+                approved_sql=pending.sql,
+                source_identity=pending.source_identity,
+            )
+            pending.snapshot = {
+                "snapshot_version": 1,
+                "question": "Câu hỏi thử",
+                "analysis_mode": "DIRECT",
+                "source_identity": pending.source_identity,
+                "reserved_attempt_id": attempt.attempt_id,
+                "approved_sql_hash": sha256_sql(pending.sql),
+                "query_budget": budget.model_dump(mode="json"),
+                "plan": plan_obj.model_dump(mode="json"),
+                "artifacts": [],
+            }
         response = QueryResponse(
             session_id=pending.session_id,
             turn_id=turn_id,

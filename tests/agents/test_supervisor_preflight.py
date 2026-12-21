@@ -57,6 +57,9 @@ def test_supervisor_clarification_required():
     mock_structured = MagicMock()
     mock_llm.with_structured_output.return_value = mock_structured
 
+    from src.models.analysis import AnalysisIntentDraft
+
+    draft = AnalysisIntentDraft(missing_user_inputs=["metrics", "period"])
     mock_structured.invoke.return_value = InputPreflightEvaluation(
         is_safe=True,
         safety_category=SafetyCategory.SAFE,
@@ -64,6 +67,7 @@ def test_supervisor_clarification_required():
         clarification_reason="Chưa có mốc thời gian",
         clarification_question="Bạn muốn xem doanh thu theo năm nào?",
         suggested_options=["A. Năm 1994", "B. Năm 1995"],
+        intent_draft=draft,
     )
 
     result = run_supervisor(

@@ -42,6 +42,9 @@ class SQLRunResponse(BaseModel):
     ]
     data: list[dict[str, Any]] = Field(default_factory=list)
     columns: list[str] = Field(default_factory=list)
+    data_schema_version: int | None = None
+    data_encoding: str | None = None
+    column_types: dict[str, dict[str, Any]] | None = None
     row_count: int = 0
     execution_time_ms: float = 0
     estimated_bytes: int = 0
@@ -63,7 +66,13 @@ class QueryHistoryItem(BaseModel):
     sql_run_id: str | None = None
     question: str
     sql: str | None = None
-    status: Literal["SUCCESS", "BLOCKED", "ERROR", "PENDING"]
+    status: Literal["SUCCESS", "PARTIAL", "BLOCKED", "ERROR", "PENDING"]
+    operation_status: str | None = None
+    response_type: (
+        Literal["answer", "partial", "insufficient_data", "clarify", "blocked", "error"]
+        | None
+    ) = None
+    verification: dict[str, Any] | None = None
     row_count: int | None = None
     execution_time_ms: float | None = None
     timestamp: datetime

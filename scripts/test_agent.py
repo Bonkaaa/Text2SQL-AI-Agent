@@ -96,7 +96,6 @@ def execute_test(
     question: str,
     provider: str | None = None,
     role: str = "analyst",
-    skip_clarification: bool = False,
     output_json_path: str | Path | None = None,
     session_id: str | None = None,
 ) -> dict:
@@ -145,14 +144,23 @@ def execute_test(
         question=question,
         user_context=user_context,
         session_id=user_context.session_id,
-        skip_clarification=skip_clarification,
+        execution_scope="cli_turn",
     )
 
     elapsed = round(time.perf_counter() - start_time, 2)
     status = result.get("status", "UNKNOWN")
+    resp_type = result.get("response_type")
 
-    print(f"\n[*] Thời gian hoàn thành: {elapsed}s | Trạng thái: {status}")
+    print(
+        f"\n[*] Thời gian hoàn thành: {elapsed}s | Trạng thái: {status}"
+        + (f" | ResponseType: {resp_type}" if resp_type else "")
+    )
     print("-" * 70)
+    ver_summary = result.get("verification")
+    if isinstance(ver_summary, dict) and ver_summary.get("requirement_verdicts"):
+        rvs = ver_summary["requirement_verdicts"]
+        satisfied_cnt = sum(1 for r in rvs if r.get("verdict") == "satisfied")
+        print(f"[*] Đối soát yêu cầu: {satisfied_cnt}/{len(rvs)} satisfied ({ver_summary.get('overall_verdict')})")
 
     # 1. Trường hợp cần làm rõ (Clarification Required)
     if status == "CLARIFICATION_REQUIRED":
@@ -198,6 +206,13 @@ def execute_test(
         if final_answer:
             print("\n--- PHẢN HỒI AN TOÀN TỪ HỆ THỐNG ---")
             print(final_answer)
+
+    elif status in {"PARTIAL", "TIMEOUT"}:
+        print(
+            f"\n[!] THỰC THI DỪNG THEO NGÂN SÁCH ({status}): {result.get('budget_terminal_reason')}"
+        )
+        if result.get("final_answer"):
+            print(result.get("final_answer"))
 
     # 4. Trường hợp lỗi hệ thống (Error)
     elif status == "ERROR":
@@ -292,7 +307,6 @@ def execute_test(
 def interactive_chat_session(
     provider: str | None = None,
     role: str = "analyst",
-    skip_clarification: bool = False,
 ) -> None:
     """Phiên chat tương tác nhiều lượt (Multi-turn Chat REPL) duy trì context qua Checkpointer."""
     session_id = f"cli_chat_{int(time.time())}"
@@ -320,7 +334,6 @@ def interactive_chat_session(
             question=user_input,
             provider=provider,
             role=role,
-            skip_clarification=skip_clarification,
             session_id=session_id,
         )
         print("\n" + "-" * 70 + "\n")
@@ -427,11 +440,6 @@ def main() -> None:
         default=None,
         help="Đường dẫn file JSON tùy chọn để ghi output cuối cùng (mặc định: outputs/latest_agent_output.json)",
     )
-    parser.add_argument(
-        "--skip-clarification",
-        action="store_true",
-        help="Bỏ qua bước kiểm tra làm rõ câu hỏi mơ hồ (Pre-flight Gatekeeper)",
-    )
     args = parser.parse_args()
 
     # Nếu người dùng chỉ định provider qua CLI, cập nhật vào env và reset settings cache
@@ -461,14 +469,12 @@ def main() -> None:
         interactive_chat_session(
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
         )
     elif args.question:
         execute_test(
             question=args.question,
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
             output_json_path=args.output,
         )
     elif args.sample_id:
@@ -485,7 +491,6 @@ def main() -> None:
             question=target["question"],
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
             output_json_path=args.output,
         )
     elif args.num_questions is not None:
@@ -505,7 +510,6 @@ def main() -> None:
                 question=sample["question"],
                 provider=args.provider,
                 role=args.role,
-                skip_clarification=args.skip_clarification,
                 output_json_path=custom_out,
             )
             summaries.append(res)

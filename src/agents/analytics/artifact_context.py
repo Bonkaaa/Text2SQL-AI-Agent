@@ -3,29 +3,21 @@
 from __future__ import annotations
 
 import json
-import math
-from decimal import Decimal
 from typing import Any
 
 from src.models.artifacts import QueryArtifact
+from src.utils.numeric_values import (
+    format_canonical_decimal,
+    parse_typed_number,
+    serialize_canonical_json,
+)
 
 MAX_CONTEXT_CHARS = 16_000
 
 
-def _json_safe(value: Any) -> Any:
-    """Keep non-finite numbers explicit without emitting invalid JSON constants."""
-    if isinstance(value, float) and not math.isfinite(value):
-        return str(value)
-    if isinstance(value, dict):
-        return {str(k): _json_safe(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_json_safe(v) for v in value]
-    return value
-
-
 def _dump(value: Any) -> str:
     return json.dumps(
-        _json_safe(value), ensure_ascii=False, default=str, allow_nan=False
+        serialize_canonical_json(value), ensure_ascii=False, allow_nan=False
     )
 
 
@@ -48,6 +40,12 @@ def _artifact_record(artifact: QueryArtifact, budget: int | None) -> dict[str, A
         "truncated": False,
         "rows": rows,
     }
+    if artifact.data_schema_version is not None:
+        record["data_schema_version"] = artifact.data_schema_version
+    if artifact.data_encoding is not None:
+        record["data_encoding"] = artifact.data_encoding
+    if artifact.column_types:
+        record["column_types"] = artifact.column_types
     if budget is None or len(_dump(record)) <= budget:
         return record
 
@@ -55,26 +53,40 @@ def _artifact_record(artifact: QueryArtifact, budget: int | None) -> dict[str, A
     numeric: dict[str, dict[str, Any]] = {}
     extrema: list[int] = []
     for column in columns:
-        values = [
-            (i, row.get(column))
-            for i, row in enumerate(rows)
-            if isinstance(row.get(column), (int, float, Decimal))
-            and not isinstance(row.get(column), bool)
-            and (
-                row[column].is_finite()
-                if isinstance(row[column], Decimal)
-                else not isinstance(row[column], float) or math.isfinite(row[column])
-            )
-        ]
+        col_meta = artifact.column_types.get(column) if artifact.column_types else None
+        values = []
+        for i, row in enumerate(rows):
+            parsed = parse_typed_number(row.get(column), col_meta)
+            if parsed is not None:
+                values.append((i, parsed))
         if values:
             low, high = (
                 min(values, key=lambda item: item[1]),
                 max(values, key=lambda item: item[1]),
             )
-            numeric[column] = {"min": low[1], "max": high[1]}
+            low_out = (
+                format_canonical_decimal(low[1])
+                if not isinstance(low[1], (int, float))
+                else low[1]
+            )
+            high_out = (
+                format_canonical_decimal(high[1])
+                if not isinstance(high[1], (int, float))
+                else high[1]
+            )
+            numeric[column] = {"min": low_out, "max": high_out}
             extrema.extend((low[0], high[0]))
 
-    record.update(rows=[], included_rows=0, omitted_rows=len(rows), truncated=True)
+    record.update(
+        rows=[],
+        included_rows=0,
+        omitted_rows=len(rows),
+        truncated=True,
+        preview_only_notice=(
+            f"PREVIEW ONLY: Returned {len(rows)} rows total; showing bounded preview only. "
+            "Do NOT sum totals, extrapolate full distributions, or claim missing rows from preview."
+        ),
+    )
     # Metadata must not crowd out other tasks. Every shortening is marked explicitly.
     for limit in (1024, 512, 256, 128, 64, 32, 16):
         record.update(

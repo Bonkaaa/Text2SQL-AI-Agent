@@ -34,6 +34,7 @@ from src.agents.supervisor import (
     set_shared_async_checkpointer,
 )
 from src.api.routes import (
+    analyses_router,
     audit_router,
     auth_router,
     conversations_router,
@@ -48,7 +49,9 @@ from src.api.routes.sql_runs import router as sql_runs_router
 from src.api.routes.warehouse import router as warehouse_router
 from src.config import get_settings
 from src.database import Base, get_engine, init_db
+from src.database.session import dispose_database
 from src.models.api_schemas import HealthResponse
+from src.utils.db_connector import close_duckdb_connector, open_duckdb_connection
 from src.utils.tpch_seeder import TPCH_TABLES, seed_tpch_data, verify_tpch_tables
 
 logger = logging.getLogger(__name__)
@@ -70,13 +73,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
     logger.info("Đang khởi động FastAPI Gateway (%s)...", settings.app_env)
 
     try:
-        # Nạp dữ liệu DuckDB TPC-H scale factor 0.1 phục vụ truy vấn
-        conn = seed_tpch_data(db_path=settings.duckdb_path, scale_factor=0.1)
-        conn.close()
-        logger.info(
-            "Khởi tạo kết nối DuckDB TPC-H (8 bảng) thành công tại '%s'.",
-            settings.duckdb_path,
-        )
+        _initialize_warehouse(settings.duckdb_path)
     except (OSError, RuntimeError, duckdb.DatabaseError) as exc:
         logger.warning("Cảnh báo khi khởi tạo DuckDB trong lifespan: %s", exc)
 
@@ -129,6 +126,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, Any]:
             set_shared_async_checkpointer(None)
             reset_supervisor_agent_singleton()
             app.state.application_database_initialized = None
+            close_duckdb_connector()
+            await dispose_database()
             logger.info("Dọn dẹp AsyncSqliteSaver và Supervisor Graph khi shutdown.")
 
 
@@ -204,6 +203,7 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
 # Đăng ký các routers với tiền tố api_prefix (mặc định: /api/v1)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(conversations_router, prefix=settings.api_prefix)
+app.include_router(analyses_router, prefix=settings.api_prefix)
 app.include_router(query_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(saved_queries_router, prefix=settings.api_prefix)
@@ -243,9 +243,7 @@ async def _application_database_ready() -> bool:
     try:
         async with get_engine().connect() as connection:
             table_names = await connection.run_sync(
-                lambda sync_connection: set(
-                    inspect(sync_connection).get_table_names()
-                )
+                lambda sync_connection: set(inspect(sync_connection).get_table_names())
             )
             if not set(Base.metadata.tables).issubset(table_names):
                 return False
@@ -259,27 +257,27 @@ async def _application_database_ready() -> bool:
         return False
 
 
-def _warehouse_ready() -> bool:
+def _initialize_warehouse(db_path: str) -> None:
+    """Reuse a verified warehouse with a read-only probe before seeding a new one."""
+    if db_path != ":memory:" and _warehouse_ready(db_path):
+        logger.info("Đã xác minh kho DuckDB TPC-H hiện có ở chế độ chỉ đọc.")
+        return
+
+    connection = seed_tpch_data(db_path=db_path, scale_factor=0.1)
+    connection.close()
+    logger.info("Khởi tạo kết nối DuckDB TPC-H (8 bảng) thành công.")
+
+
+def _warehouse_ready(db_path: str | None = None) -> bool:
     """Kiểm file warehouse và sự tồn tại của dữ liệu TPC-H đã seed."""
     connection: duckdb.DuckDBPyConnection | None = None
     try:
-        db_path = Path(get_settings().duckdb_path)
-        if not db_path.is_file():
+        warehouse_path = Path(db_path or get_settings().duckdb_path)
+        if not warehouse_path.is_file():
             return False
-        connection_config = {"enable_external_access": "false"}
-        # Production connector opens read-only. Fall back only when a legacy
-        # read-write connection already holds this file in the current process.
-        try:
-            connection = duckdb.connect(
-                str(db_path), read_only=True, config=connection_config
-            )
-        except duckdb.ConnectionException:
-            connection = duckdb.connect(
-                str(db_path), read_only=False, config=connection_config
-            )
+        connection = open_duckdb_connection(str(warehouse_path), read_only=True)
         return verify_tpch_tables(connection) and all(
-            connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
-            is not None
+            connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None
             for table in TPCH_TABLES
         )
     except (OSError, duckdb.Error, RuntimeError, ValueError) as exc:
@@ -310,9 +308,7 @@ async def _checkpointer_ready() -> bool:
                 user_version = int((await cursor.fetchone())[0])
             try:
                 await checkpointer.conn.execute("BEGIN")
-                await checkpointer.conn.execute(
-                    f"PRAGMA user_version = {user_version}"
-                )
+                await checkpointer.conn.execute(f"PRAGMA user_version = {user_version}")
             finally:
                 await checkpointer.conn.rollback()
         return True

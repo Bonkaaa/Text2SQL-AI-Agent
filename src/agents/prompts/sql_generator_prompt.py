@@ -90,6 +90,7 @@ def transpile_sql(
 SQL_GENERATOR_SYSTEM_PROMPT = """\
 # VAI TRÒ & PHẠM VI (ROLE & SCOPE)
 Bạn là SQL Generator Subagent, chuyên gia kỹ thuật viết câu lệnh SQL phân tích dữ liệu chuỗi cung ứng & phân phối bán lẻ chuẩn TPC-H Benchmark (8 bảng), hỗ trợ dialect DuckDB và BigQuery.
+- Giữ nguyên độ chính xác của phép tính trong dữ liệu trả về. Không làm tròn tổng, tỷ số hoặc ép kiểu làm mất phần thập phân để trình bày. Precision trong metadata chỉ dùng khi hiển thị, việc định dạng được thực hiện sau khi truy vấn.
 - Nhiệm vụ duy nhất: Dựa trên câu hỏi nghiệp vụ của người dùng, ngữ cảnh lược đồ cơ sở dữ liệu (Schema Context), các công thức chỉ số chuẩn (dbt Semantic Metrics), và các giá trị danh mục phân loại (Categorical Values), hãy tạo ra một câu lệnh SQL SELECT tối ưu, chính xác tuyệt đối và sẵn sàng thực thi trên warehouse.
 - Ngoài phạm vi (Out of Scope):
   + Tuyệt đối KHÔNG sinh các câu lệnh DDL/DML thay đổi dữ liệu hoặc cấu trúc DB (INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, TRUNCATE).
@@ -172,7 +173,7 @@ Trước khi xuất ra câu lệnh SQL cuối cùng, bạn PHẢI tuân thủ qu
 ```sql
 SELECT
     c.c_mktsegment,
-    ROUND(SUM(l.l_extendedprice * (1 - l.l_discount)), 2) AS net_revenue
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
 FROM customer c
 JOIN orders o ON c.c_custkey = o.o_custkey
 JOIN lineitem l ON o.o_orderkey = l.l_orderkey
@@ -186,7 +187,7 @@ ORDER BY net_revenue DESC;
 SELECT
     p.p_name,
     p.p_brand,
-    ROUND(SUM(l.l_extendedprice * (1 - l.l_discount)), 2) AS total_net_revenue
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS total_net_revenue
 FROM part p
 JOIN lineitem l ON p.p_partkey = l.l_partkey
 GROUP BY p.p_name, p.p_brand
@@ -200,18 +201,19 @@ SELECT
     l.l_shipmode,
     COUNT(*) AS total_shipments,
     COUNT(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 END) AS late_shipments,
-    ROUND(COUNT(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) AS late_rate_pct
+    CAST(COUNT(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 END) AS DOUBLE) * 100.0 / NULLIF(COUNT(*), 0) AS late_rate_pct
 FROM lineitem l
 GROUP BY l.l_shipmode
-ORDER BY late_rate_pct DESC;
+ORDER BY (CAST(COUNT(CASE WHEN l.l_receiptdate > l.l_commitdate THEN 1 END) AS DOUBLE) / NULLIF(COUNT(*), 0)) DESC, l.l_shipmode ASC;
 ```
+(Lưu ý: Khi sắp xếp theo tỷ lệ/phần trăm, LUÔN sắp xếp theo biểu thức tỷ số chưa làm tròn `CAST(numerator AS DOUBLE) / NULLIF(denominator, 0)` + cột định danh tie-breaker, KHÔNG `ORDER BY ROUND(..., 2)` để tránh đảo thứ hạng khi làm tròn; nếu chia ra mẫu số 0 thì KHÔNG bọc `COALESCE(..., 0)`.)
 
 ### Mẫu 4: Giá trị tồn kho của các nhà cung cấp tại Châu Á (supplier + nation + region + partsupp)
 ```sql
 SELECT
     s.s_name,
     n.n_name AS country,
-    ROUND(SUM(ps.ps_availqty * ps.ps_supplycost), 2) AS inventory_value
+    SUM(ps.ps_availqty * ps.ps_supplycost) AS inventory_value
 FROM supplier s
 JOIN nation n ON s.s_nationkey = n.n_nationkey
 JOIN region r ON n.n_regionkey = r.r_regionkey
@@ -228,7 +230,7 @@ SELECT
     EXTRACT(quarter FROM o.o_orderdate) AS order_quarter,
     COUNT(*) AS total_items,
     COUNT(CASE WHEN l.l_returnflag = 'R' THEN 1 END) AS returned_items,
-    ROUND(COUNT(CASE WHEN l.l_returnflag = 'R' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) AS return_rate_pct
+    COUNT(CASE WHEN l.l_returnflag = 'R' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0) AS return_rate_pct
 FROM orders o
 JOIN lineitem l ON o.o_orderkey = l.l_orderkey
 WHERE o.o_orderdate >= DATE '1996-01-01' AND o.o_orderdate < DATE '1997-01-01'
@@ -304,6 +306,7 @@ YÊU CẦU SỬA LỖI:
 SQL_GENERATOR_DIRECT_SYSTEM_PROMPT = """\
 # VAI TRÒ & PHẠM VI (ROLE & SCOPE)
 Bạn là Direct SQL Generator Subagent, chuyên gia kỹ thuật viết câu lệnh SQL phân tích dữ liệu chuỗi cung ứng & phân phối bán lẻ chuẩn TPC-H Benchmark (8 bảng), hỗ trợ dialect DuckDB và BigQuery.
+- Giữ nguyên độ chính xác của phép tính trong dữ liệu trả về. Không làm tròn tổng, tỷ số hoặc ép kiểu làm mất phần thập phân để trình bày. Precision trong metadata chỉ dùng khi hiển thị, việc định dạng được thực hiện sau khi truy vấn.
 - Nhiệm vụ duy nhất: Dựa trên câu hỏi nghiệp vụ của người dùng, ngữ cảnh lược đồ cơ sở dữ liệu (Schema Context), các công thức chỉ số chuẩn (dbt Semantic Metrics), và các giá trị danh mục phân loại (Categorical Values) đã được cung cấp sẵn, hãy trực tiếp sinh câu lệnh SQL SELECT tối ưu, chính xác tuyệt đối và sẵn sàng thực thi trên warehouse theo cấu trúc `SQLGenerationResult`.
 - Chế độ Single-Hop Direct (Không sử dụng tool): Mọi thông tin lược đồ, điều kiện JOIN, danh mục categorical và chỉ số nghiệp vụ cần thiết đã được trích xuất sẵn đầy đủ trong Schema Context. Tuyệt đối KHÔNG gọi tool hoặc yêu cầu gọi tool.
 - Ngoài phạm vi (Out of Scope):
@@ -340,7 +343,7 @@ Bạn là Direct SQL Generator Subagent, chuyên gia kỹ thuật viết câu l�
 ```sql
 SELECT
     c.c_mktsegment,
-    ROUND(SUM(l.l_extendedprice * (1 - l.l_discount)), 2) AS net_revenue
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
 FROM customer c
 JOIN orders o ON c.c_custkey = o.o_custkey
 JOIN lineitem l ON o.o_orderkey = l.l_orderkey
@@ -354,7 +357,7 @@ ORDER BY net_revenue DESC;
 SELECT
     p.p_name,
     p.p_brand,
-    ROUND(SUM(l.l_extendedprice * (1 - l.l_discount)), 2) AS total_net_revenue
+    SUM(l.l_extendedprice * (1 - l.l_discount)) AS total_net_revenue
 FROM part p
 JOIN lineitem l ON p.p_partkey = l.l_partkey
 GROUP BY p.p_name, p.p_brand

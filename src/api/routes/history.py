@@ -7,11 +7,11 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import (
+    JSON,
     Float,
     Integer,
     Select,
     String,
-    Subquery,
     case,
     cast,
     func,
@@ -32,6 +32,10 @@ from src.models.sql_schemas import (
     QueryHistoryItem,
     QueryHistoryResponse,
 )
+from src.utils.response_projection import (
+    RESTRICTED_PROJECTION_MESSAGE,
+    project_stored_payload_for_user,
+)
 
 router = APIRouter(tags=["Query History"])
 
@@ -50,6 +54,9 @@ def _chat_rows(user_id: str | None, include_actor: bool = False) -> Select[Any]:
     )
     response_status = func.upper(
         func.coalesce(metadata["status"].as_string(), Message.status, "")
+    )
+    response_type = func.nullif(
+        func.lower(func.coalesce(metadata["response_type"].as_string(), "")), ""
     )
     artifact_status = func.upper(
         func.coalesce(metadata["artifacts"][0]["status"].as_string(), "")
@@ -105,7 +112,14 @@ def _chat_rows(user_id: str | None, include_actor: bool = False) -> Select[Any]:
         ),
         (
             or_(
-                raw_status.in_(["ERROR", "FAILED", "DB_ERROR", "TIMEOUT", "PARTIAL"]),
+                raw_status == "PARTIAL",
+                response_type.in_(["partial", "insufficient_data"]),
+            ),
+            "PARTIAL",
+        ),
+        (
+            or_(
+                raw_status.in_(["ERROR", "FAILED", "DB_ERROR", "TIMEOUT"]),
                 artifact_status.in_(
                     ["ERROR", "FAILED", "DB_ERROR", "TIMEOUT", "SEMANTIC_ERROR"]
                 ),
@@ -143,6 +157,9 @@ def _chat_rows(user_id: str | None, include_actor: bool = False) -> Select[Any]:
         question.label("question"),
         sql.label("sql"),
         status.label("status"),
+        raw_status.label("operation_status"),
+        response_type.label("response_type"),
+        metadata["verification"].as_json().label("verification"),
         row_count.label("row_count"),
         execution_time.label("execution_time_ms"),
         Message.created_at.label("timestamp"),
@@ -181,6 +198,7 @@ def _chat_rows(user_id: str | None, include_actor: bool = False) -> Select[Any]:
             ),
             response_status.in_(
                 [
+                    "PARTIAL",
                     "RUNNING",
                     "PENDING_APPROVAL",
                     "PROCESSING_APPROVAL",
@@ -188,6 +206,7 @@ def _chat_rows(user_id: str | None, include_actor: bool = False) -> Select[Any]:
                     "DB_ERROR",
                 ]
             ),
+            response_type.in_(["partial", "insufficient_data"]),
         ),
         question.is_not(None),
         question != "",
@@ -221,6 +240,9 @@ def _sql_run_rows(user_id: str | None, include_actor: bool = False) -> Select[An
         SQLRun.sql.label("question"),
         SQLRun.sql.label("sql"),
         status.label("status"),
+        SQLRun.status.label("operation_status"),
+        cast(literal(None), String).label("response_type"),
+        cast(literal(None), JSON).label("verification"),
         case((SQLRun.status == "SUCCESS", SQLRun.row_count), else_=None).label(
             "row_count"
         ),
@@ -243,65 +265,135 @@ def _sql_run_rows(user_id: str | None, include_actor: bool = False) -> Select[An
     return query
 
 
-def _filtered_rows(rows: Subquery, q: str, status: str) -> Select[Any]:
-    conditions = []
-    if status != "ALL":
-        conditions.append(rows.c.status == status)
-    term = q.strip()
-    if term:
-        escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        conditions.append(
-            or_(
-                rows.c.question.ilike(pattern, escape="\\"),
-                rows.c.sql.ilike(pattern, escape="\\"),
-            )
-        )
-    return select(rows).where(*conditions)
-
-
 @router.get("/query-history", response_model=QueryHistoryResponse)
 async def list_query_history(
     user_context: Annotated[UserContext, Depends(get_current_user_context)],
     q: Annotated[str, Query(max_length=200)] = "",
-    status: Literal["ALL", "SUCCESS", "BLOCKED", "ERROR", "PENDING"] = "ALL",
+    status: Literal["ALL", "SUCCESS", "PARTIAL", "BLOCKED", "ERROR", "PENDING"] = "ALL",
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> QueryHistoryResponse:
     combined = union_all(
         _chat_rows(user_context.user_id), _sql_run_rows(user_context.user_id)
     ).subquery()
-    filtered = _filtered_rows(combined, q, status).subquery()
-
-    async with get_session_factory()() as db:
-        total = await db.scalar(select(func.count()).select_from(filtered)) or 0
-        grouped_counts = (
-            await db.execute(
-                select(combined.c.status, func.count()).group_by(combined.c.status)
-            )
-        ).all()
-        page = (
-            (
-                await db.execute(
-                    select(filtered)
-                    .order_by(filtered.c.timestamp.desc(), filtered.c.id.desc())
-                    .offset(offset)
-                    .limit(limit)
-                )
-            )
-            .mappings()
-            .all()
-        )
-
-    counts = {key: 0 for key in ("SUCCESS", "BLOCKED", "ERROR", "PENDING")}
-    counts.update(
-        {str(row[0]): int(row[1]) for row in grouped_counts if row[0] in counts}
+    counts = {key: 0 for key in ("SUCCESS", "PARTIAL", "BLOCKED", "ERROR", "PENDING")}
+    items: list[QueryHistoryItem] = []
+    total = 0
+    search_term = q.strip().casefold()
+    statement = select(combined).order_by(
+        combined.c.timestamp.desc(), combined.c.id.desc()
     )
-    items = []
-    for row in page:
-        item = dict(row)
-        item["timestamp"] = _utc_timestamp(item["timestamp"])
-        items.append(QueryHistoryItem(**item))
+    async with get_session_factory()() as db:
+        result = await db.stream(statement)
+        async for batch in result.mappings().partitions(500):
+            batch_rows = list(batch)
+            chat_refs = {
+                (str(row["conversation_id"]), str(row["turn_id"]))
+                for row in batch_rows
+                if row["source"] == "chat" and row["conversation_id"] and row["turn_id"]
+            }
+            run_ids = {
+                str(row["sql_run_id"]) for row in batch_rows if row["sql_run_id"]
+            }
+            chat_messages: dict[tuple[str, str], Message] = {}
+            sql_runs: dict[str, SQLRun] = {}
+            async with get_session_factory()() as projection_db:
+                if chat_refs:
+                    conversations = {
+                        conversation_id for conversation_id, _ in chat_refs
+                    }
+                    turns = {turn_id for _, turn_id in chat_refs}
+                    messages = await projection_db.scalars(
+                        select(Message).where(
+                            Message.conversation_id.in_(conversations),
+                            Message.sender == "assistant",
+                            or_(Message.turn_id.in_(turns), Message.id.in_(turns)),
+                        )
+                    )
+                    chat_messages = {
+                        (
+                            message.conversation_id,
+                            message.turn_id or message.id,
+                        ): message
+                        for message in messages
+                    }
+                if run_ids:
+                    records = await projection_db.scalars(
+                        select(SQLRun).where(SQLRun.id.in_(run_ids))
+                    )
+                    sql_runs = {record.id: record for record in records}
+
+            for row in batch_rows:
+                item = dict(row)
+                item["timestamp"] = _utc_timestamp(item["timestamp"])
+                if item["source"] == "chat":
+                    message = chat_messages.get(
+                        (str(item["conversation_id"]), str(item["turn_id"]))
+                    )
+                    payload = message.metadata_json if message is not None else None
+                    projected, restricted = project_stored_payload_for_user(
+                        payload,
+                        user_context,
+                        status=(
+                            message.status
+                            if message is not None
+                            else item["operation_status"]
+                        ),
+                    )
+                    if restricted or projected is None:
+                        item["question"] = RESTRICTED_PROJECTION_MESSAGE
+                        item["sql"] = None
+                        item["row_count"] = None
+                        item["status"] = "BLOCKED"
+                        item["response_type"] = "blocked"
+                        item["verification"] = None
+                    else:
+                        item["question"] = projected.get("question") or item["question"]
+                        item["sql"] = projected.get("sql") or item["sql"]
+                        item["response_type"] = projected.get("response_type")
+                        verification = projected.get("verification")
+                        item["verification"] = (
+                            verification if isinstance(verification, dict) else None
+                        )
+                else:
+                    run = sql_runs.get(str(item["sql_run_id"]))
+                    projected, restricted = project_stored_payload_for_user(
+                        {
+                            "status": run.status,
+                            "sql": run.sql,
+                            "data": run.result_json or [],
+                            "columns": run.columns_json or [],
+                        }
+                        if run is not None
+                        else None,
+                        user_context,
+                        status=(
+                            run.status if run is not None else item["operation_status"]
+                        ),
+                    )
+                    if restricted or projected is None:
+                        item["question"] = RESTRICTED_PROJECTION_MESSAGE
+                        item["sql"] = None
+                        item["row_count"] = None
+                        item["status"] = "BLOCKED"
+                        item["response_type"] = "blocked"
+                    elif run is not None and run.status == "SUCCESS":
+                        item["response_type"] = "answer"
+                    elif run is not None and run.status.startswith("BLOCKED"):
+                        item["response_type"] = "blocked"
+                    elif run is not None and run.status in {"DB_ERROR", "TIMEOUT"}:
+                        item["response_type"] = "error"
+
+                counts[item["status"]] += 1
+                matches_status = status == "ALL" or item["status"] == status
+                matches_search = not search_term or any(
+                    search_term in str(item.get(field) or "").casefold()
+                    for field in ("question", "sql")
+                )
+                if matches_status and matches_search:
+                    if offset <= total < offset + limit:
+                        items.append(QueryHistoryItem(**item))
+                    total += 1
     return QueryHistoryResponse(
         items=items,
         total=total,
@@ -317,7 +409,7 @@ async def list_admin_query_history(
     actor: Annotated[str, Query(max_length=200)] = "",
     q: Annotated[str, Query(max_length=200)] = "",
     source: Literal["ALL", "chat", "sql"] = "ALL",
-    status: Literal["ALL", "SUCCESS", "BLOCKED", "ERROR", "PENDING"] = "ALL",
+    status: Literal["ALL", "SUCCESS", "PARTIAL", "BLOCKED", "ERROR", "PENDING"] = "ALL",
     from_ts: datetime | None = None,
     to_ts: datetime | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -393,7 +485,7 @@ async def list_admin_query_history(
             .all()
         )
 
-    counts = {key: 0 for key in ("SUCCESS", "BLOCKED", "ERROR", "PENDING")}
+    counts = {key: 0 for key in ("SUCCESS", "PARTIAL", "BLOCKED", "ERROR", "PENDING")}
     counts.update(
         {str(row[0]): int(row[1]) for row in grouped_counts if row[0] in counts}
     )

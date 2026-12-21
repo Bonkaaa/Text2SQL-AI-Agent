@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from typing import Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dotenv import load_dotenv
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Tự động nạp các biến môi trường vào os.environ cho LangChain/LangSmith
@@ -248,8 +250,8 @@ class Settings(BaseSettings):
         description="Tỷ lệ dung lượng quét so với max_bytes_scanned kích hoạt HITL (mặc định: 0.4 = 40%)",
     )
     hitl_rows_threshold: int = Field(
-        default=500_000,
-        gt=0,
+        default=1_500_000,
+        ge=0,
         description="Số lượng dòng quét ước tính tối đa cho phép chạy tự động mà không cần duyệt HITL",
     )
     hitl_heavy_tables: str = Field(
@@ -276,6 +278,44 @@ class Settings(BaseSettings):
         }
 
     # --- Analytics Subagent & Multi-Query Budget (Architecture v4.0) ---
+    llm_call_timeout_seconds: float = Field(
+        default=45.0,
+        gt=0.0,
+        le=120.0,
+        description="Giới hạn timeout mỗi lần gọi provider LLM (giây)",
+    )
+    warehouse_cleanup_grace_seconds: float = Field(
+        default=2.0,
+        gt=0.0,
+        le=30.0,
+        description="Thời gian chờ cleanup/join worker local sau khi interrupt query warehouse (giây)",
+    )
+    warehouse_explain_timeout_seconds: float = Field(
+        default=5.0,
+        gt=0.0,
+        le=30.0,
+        description="Giới hạn timeout cho lệnh EXPLAIN/dry-run (giây)",
+    )
+    duckdb_max_bytes_scanned: int | None = Field(
+        default=None,
+        gt=0,
+        description="Ghi đè hard byte cap riêng cho DuckDB (nếu None dùng max_bytes_scanned)",
+    )
+    duckdb_hitl_rows_threshold: int | None = Field(
+        default=None,
+        ge=0,
+        description="Ghi đè ngưỡng số dòng kích hoạt HITL riêng cho DuckDB (nếu None dùng hitl_rows_threshold)",
+    )
+    bigquery_max_bytes_scanned: int | None = Field(
+        default=None,
+        gt=0,
+        description="Ghi đè hard byte cap riêng cho BigQuery (nếu None dùng max_bytes_scanned)",
+    )
+    bigquery_hitl_rows_threshold: int | None = Field(
+        default=None,
+        ge=0,
+        description="Ghi đè ngưỡng số dòng kích hoạt HITL riêng cho BigQuery (nếu None dùng hitl_rows_threshold)",
+    )
     max_analysis_tasks: int = Field(
         default=3,
         ge=1,
@@ -293,6 +333,22 @@ class Settings(BaseSettings):
         description="Thời gian tối đa (giây) cho toàn bộ phiên phân tích dữ liệu đa truy vấn",
     )
 
+    def effective_max_bytes(self, engine_kind: str = "duckdb") -> int:
+        kind = (engine_kind or "duckdb").strip().lower()
+        if kind == "bigquery" and self.bigquery_max_bytes_scanned is not None:
+            return self.bigquery_max_bytes_scanned
+        if kind == "duckdb" and self.duckdb_max_bytes_scanned is not None:
+            return self.duckdb_max_bytes_scanned
+        return self.max_bytes_scanned
+
+    def effective_hitl_rows_threshold(self, engine_kind: str = "duckdb") -> int:
+        kind = (engine_kind or "duckdb").strip().lower()
+        if kind == "bigquery" and self.bigquery_hitl_rows_threshold is not None:
+            return self.bigquery_hitl_rows_threshold
+        if kind == "duckdb" and self.duckdb_hitl_rows_threshold is not None:
+            return self.duckdb_hitl_rows_threshold
+        return self.hitl_rows_threshold
+
     # --- Observability & Execution Traces ---
     enable_trace_logging: bool = Field(
         default=True,
@@ -302,6 +358,35 @@ class Settings(BaseSettings):
         default="outputs",
         description="Đường dẫn thư mục lưu vết thực thi phiên truy vấn",
     )
+
+    # --- Analytics Business Clock ---
+    analytics_reference_date: date | None = Field(
+        default=None,
+        description="Ngày tham chiếu nghiệp vụ cố định cho kỳ tương đối (YYYY-MM-DD); None sẽ lấy theo analytics_timezone",
+    )
+    analytics_timezone: str = Field(
+        default="UTC",
+        description="Múi giờ IANA chuẩn dùng khi suy diễn ngày hiện tại (mặc định UTC)",
+    )
+
+    @field_validator("analytics_timezone")
+    @classmethod
+    def validate_analytics_timezone(cls, value: str) -> str:
+        tz = value.strip()
+        if not tz:
+            raise ValueError(
+                "ANALYTICS_TIMEZONE không được để trống; hãy cấu hình 'UTC' hoặc múi giờ IANA hợp lệ."
+            )
+        if tz.upper() == "UTC":
+            return "UTC"
+        try:
+            ZoneInfo(tz)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(
+                f"Múi giờ ANALYTICS_TIMEZONE '{tz}' không hợp lệ hoặc thiếu tzdata; "
+                "hãy dùng 'UTC' hoặc cài tzdata và khai báo tên IANA hợp lệ."
+            ) from exc
+        return tz
 
     # --- LangSmith Tracing & Observability ---
     langchain_tracing_v2: bool = Field(
@@ -317,6 +402,18 @@ class Settings(BaseSettings):
         default="https://api.smith.langchain.com",
         description="Endpoint của LangSmith API",
     )
+
+
+def resolve_business_reference_clock(
+    settings: Settings | None = None,
+) -> tuple[date, str]:
+    """Chốt một lần ngày tham chiếu nghiệp vụ và múi giờ cấu hình cho mỗi turn."""
+    cfg = settings or get_settings()
+    tz = cfg.analytics_timezone
+    if cfg.analytics_reference_date is not None:
+        return cfg.analytics_reference_date, tz
+    tzinfo = UTC if tz == "UTC" else ZoneInfo(tz)
+    return datetime.now(tzinfo).date(), tz
 
 
 @lru_cache
