@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Cài đặt dependencies vào thư mục người dùng
-COPY requirements.txt .
+COPY requirements.txt constraints-c06.txt ./
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 
