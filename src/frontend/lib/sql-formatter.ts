@@ -27,8 +27,18 @@ const SQL_FUNCTIONS = new Set([
 export function formatSql(sql: string): string {
   if (!sql || !sql.trim()) return "";
 
-  // 1. Clean extra spaces while preserving quotes
-  let cleaned = sql.trim().replace(/\s+/g, " ");
+  // Keep literals, quoted identifiers and comments opaque while formatting.
+  const protectedParts: string[] = [];
+  let marker = "__SQL_PROTECTED_";
+  while (sql.includes(marker)) marker += "_";
+  const protectedSql = sql.replace(
+    /[eE]'(?:''|\\[\s\S]|[^'\\])*'|'(?:''|[^'])*'|"(?:""|[^"])*"|(\$(?:[A-Za-z_][A-Za-z_0-9]*)?\$)[\s\S]*?\1|--[^\r\n]*(?:\r?\n|$)|\/\*[\s\S]*?\*\//g,
+    (part) => {
+      const index = protectedParts.push(part) - 1;
+      return marker + index + "__";
+    }
+  );
+  let cleaned = protectedSql.trim().replace(/\s+/g, " ");
 
   // 2. Normalize and uppercase known multi-word & single-word clauses
   const majorClauses = [
@@ -91,7 +101,10 @@ export function formatSql(sql: string): string {
     }
   }
 
-  return formattedLines.join("\n");
+  return formattedLines.join("\n").replace(
+    new RegExp(marker + "(\\d+)__", "g"),
+    (_, index: string) => protectedParts[Number(index)]
+  );
 }
 
 /**
@@ -99,7 +112,7 @@ export function formatSql(sql: string): string {
  */
 export function tokenizeSqlLine(line: string): SqlToken[] {
   const tokens: SqlToken[] = [];
-  const regex = /(\s+)|(--[^\n]*)|('(?:''|[^'])*')|(\d+(?:\.\d+)?)|([a-zA-Z_][a-zA-Z0-9_]*)|([,;()=<>!+*\/%]+)/g;
+  const regex = /(\s+)|(--[^\n]*|\/\*[\s\S]*?\*\/)|([eE]'(?:''|\\[\s\S]|[^'\\])*'|'(?:''|[^'])*'|"(?:""|[^"])*")|(\d+(?:\.\d+)?)|([a-zA-Z_][a-zA-Z0-9_$]*)|(::|[=<>!+*\/%|:-]+|[\s\S])/g;
 
   let match: RegExpExecArray | null;
   while ((match = regex.exec(line)) !== null) {
@@ -116,9 +129,9 @@ export function tokenizeSqlLine(line: string): SqlToken[] {
     } else if (word) {
       const upper = word.toUpperCase();
       if (SQL_KEYWORDS.has(upper)) {
-        tokens.push({ type: "keyword", value: upper });
+        tokens.push({ type: "keyword", value: word });
       } else if (SQL_FUNCTIONS.has(upper)) {
-        tokens.push({ type: "function", value: upper });
+        tokens.push({ type: "function", value: word });
       } else {
         tokens.push({ type: "identifier", value: word });
       }

@@ -14,6 +14,7 @@ interface ConversationPanelProps {
   isLoading: boolean;
   isApproving: boolean;
   onSubmitQuery: (question: string) => void | Promise<boolean>;
+  onFollowUp?: (question: string, referenceTurnId: string) => void;
   activeTurn?: boolean;
   conversationId?: string | null;
   onApproveHitl: (preview: ApprovalPreview, approved: boolean) => void;
@@ -42,6 +43,7 @@ export function ConversationPanel({
   isLoading,
   isApproving,
   onSubmitQuery,
+  onFollowUp,
   activeTurn = false,
   onApproveHitl,
   conversationId,
@@ -82,7 +84,7 @@ export function ConversationPanel({
   return (
     <section className="bg-surface border border-line flex min-h-0 flex-1 flex-col">
       {/* Message Feed Scroll Area */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-4 pb-8 scroll-pb-8 md:p-6 space-y-6">
         {messages.length === 0 ? (
           <div className="h-full flex flex-col justify-center py-6 space-y-4">
             <div className="text-center space-y-2">
@@ -118,7 +120,7 @@ export function ConversationPanel({
           <>
             {messages.map((msg) => (
               <MessageItem key={msg.id} message={msg} conversationId={conversationId}
-                onApprove={onApproveHitl} isApproving={isApproving || isLoading} />
+                onApprove={onApproveHitl} onFollowUp={onFollowUp} isApproving={isApproving || isLoading} />
             ))}
 
             {isClarificationNeeded && (

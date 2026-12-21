@@ -138,7 +138,7 @@ export default function LoginPage() {
         {/* Center Pitch & Trust Badges */}
         <div className="relative z-10 space-y-6 my-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>{t("login.benchmarkBadge")}</span>
           </div>
 
@@ -160,7 +160,7 @@ export default function LoginPage() {
               </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-              <span className="text-xl font-extrabold text-emerald font-mono block">
+              <span className="text-xl font-extrabold text-emerald-400 font-mono block">
                 DuckDB
               </span>
               <span className="text-[11px] text-slate-400 block mt-0.5">
@@ -173,7 +173,7 @@ export default function LoginPage() {
         {/* Bottom Quote */}
         <div className="relative z-10 p-3.5 rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
           <span>{t("login.versionLabel")}</span>
-          <span className="font-mono text-[10px] text-slate-500">TPC-H</span>
+          <span className="font-mono text-[10px] text-slate-400">TPC-H</span>
         </div>
       </div>
 

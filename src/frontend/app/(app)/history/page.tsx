@@ -83,6 +83,7 @@ export default function HistoryPage() {
   const statusTabs: { id: StatusFilter; label: string; count: number }[] = [
     { id: "ALL", label: t("history.allRuns"), count: allCount },
     { id: "SUCCESS", label: t("history.statusSuccess"), count: history.counts.SUCCESS },
+    { id: "PARTIAL", label: t("history.partial"), count: history.counts.PARTIAL },
     { id: "BLOCKED", label: t("history.blocked"), count: history.counts.BLOCKED },
     { id: "ERROR", label: t("history.errors"), count: history.counts.ERROR },
     { id: "PENDING", label: t("history.pending"), count: history.counts.PENDING },
@@ -157,6 +158,7 @@ export default function HistoryPage() {
 
   const statusLabel = (status: QueryHistoryStatus) => {
     if (status === "SUCCESS") return t("history.statusSuccess");
+    if (status === "PARTIAL") return t("history.partial");
     if (status === "BLOCKED") return t("history.blocked");
     if (status === "ERROR") return t("history.errors");
     return t("history.pending");
@@ -310,7 +312,7 @@ export default function HistoryPage() {
                   </td>
                   {systemMode && <td className="p-3 text-muted">{t(item.source === "sql" ? "history.sourceSql" : "history.sourceChat")}</td>}
                   <td className="p-3">
-                    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${item.status === "SUCCESS" ? "border-emerald/20 bg-emerald-soft text-emerald" : item.status === "PENDING" ? "border-amber/20 bg-amber-soft text-amber" : "border-rose/20 bg-rose-soft text-rose"}`}>
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${item.status === "SUCCESS" ? "border-emerald/20 bg-emerald-soft text-emerald" : item.status === "PENDING" || item.status === "PARTIAL" ? "border-amber/20 bg-amber-soft text-amber" : item.status === "BLOCKED" ? "border-line bg-surface-2 text-muted" : "border-rose/20 bg-rose-soft text-rose"}`}>
                       {item.status === "SUCCESS" ? <Check className="size-3" aria-hidden /> : item.status === "BLOCKED" ? <ShieldAlert className="size-3" aria-hidden /> : item.status === "PENDING" ? <Clock className="size-3" aria-hidden /> : <AlertTriangle className="size-3" aria-hidden />}
                       {statusLabel(item.status)}
                     </span>

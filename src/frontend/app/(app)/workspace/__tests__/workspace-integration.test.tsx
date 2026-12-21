@@ -4,9 +4,24 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import WorkspacePage from "../page";
 import * as apiClient from "@/lib/api-client";
 import { QueryResponse } from "@/types/api";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 vi.mock("@/lib/api-client");
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: (href: string) => window.history.pushState({}, "", href),
+    replace: (href: string) => window.history.replaceState({}, "", href),
+  }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => "/workspace",
+}));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Analyst" }, logout: vi.fn() }) }));
+
+const renderWorkspace = () => render(
+  <LanguageProvider initialLocale="en">
+    <WorkspacePage />
+  </LanguageProvider>,
+);
 
 const mockResponse: QueryResponse = {
   session_id: "sess_integration_1",
@@ -68,6 +83,9 @@ const mockResponse: QueryResponse = {
 describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState({}, "", "/workspace");
+    vi.mocked(apiClient.onSessionChanged).mockReturnValue(() => {});
+    vi.mocked(apiClient.onAccountTokenChanged).mockReturnValue(() => {});
     vi.mocked(apiClient.fetchConversations).mockResolvedValue([]);
     vi.mocked(apiClient.createConversation).mockResolvedValue({
       id: mockResponse.session_id, title: "", created_at: "", updated_at: "", message_count: 0,
@@ -77,7 +95,7 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
   it("should execute full query lifecycle, update messages, and render result tabs", async () => {
     vi.mocked(apiClient.askQuery).mockResolvedValueOnce(mockResponse);
 
-    render(<WorkspacePage />);
+    renderWorkspace();
 
     // 1. Initial State Checks
     expect(screen.getByPlaceholderText(/Ask a question about your data/i)).toBeInTheDocument();
@@ -110,6 +128,7 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
     const details = summary.closest("details")!;
     details.open = true;
     fireEvent(details, new Event("toggle"));
+    fireEvent.click(screen.getByRole("tab", { name: "SQL" }));
     expect(await screen.findByText(/store_sales/i)).toBeInTheDocument();
   });
 
@@ -134,7 +153,7 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
     HTMLDialogElement.prototype.close = vi.fn();
 
-    render(<WorkspacePage />);
+    renderWorkspace();
     fireEvent.click(await screen.findByRole("button", { name: "Sensitive first question" }));
     await screen.findByPlaceholderText(/Ask a question about your data/i);
     fireEvent.change(screen.getByPlaceholderText(/Ask a question about your data/i), { target: { value: "Sensitive first question" } });
@@ -169,5 +188,31 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
       expect(target).toHaveFocus();
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
     });
+  });
+
+  it("clearly reports when a saved analysis reference is stale", async () => {
+    vi.mocked(apiClient.askQuery).mockRejectedValueOnce(
+      Object.assign(
+        new Error("Warehouse source content changed since this analysis was saved."),
+        { status: 409, code: "ANALYSIS_SOURCE_STALE" },
+      ),
+    );
+    const turnId = "55555555-5555-4555-8555-555555555555";
+    window.history.replaceState(
+      {},
+      "",
+      `/workspace?q=Rerun%20saved%20analysis&reference_analysis_id=sa-current&turn_id=${turnId}`,
+    );
+    renderWorkspace();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The data source or metric definition changed since this analysis was saved.",
+    );
+    expect(apiClient.askQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reference_analysis_id: "sa-current",
+        turn_id: turnId,
+      }),
+    );
   });
 });

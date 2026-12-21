@@ -8,6 +8,7 @@ import { ConversationPanel } from "@/components/workspace/ConversationPanel";
 import { ConversationDrawer } from "@/components/workspace/ConversationDrawer";
 import { WorkspaceNotifications } from "@/components/workspace/WorkspaceNotifications";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import { WorkspaceNotification } from "@/hooks/useWorkspace";
 
 function WorkspaceInner() {
@@ -17,8 +18,11 @@ function WorkspaceInner() {
   const initialDraft = searchParams?.get("draft") || null;
   const requestedConversationId = searchParams?.get("conversation") || null;
   const requestedTurnId = searchParams?.get("turn") || null;
+  const requestedAnalysisId = searchParams?.get("reference_analysis_id") || null;
+  const requestedRequestTurnId = searchParams?.get("turn_id") || null;
   const triggeredRef = useRef(false);
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [navigationTarget, setNavigationTarget] = useState<WorkspaceNotification | null>(null);
   const [missingTurnConversationId, setMissingTurnConversationId] = useState<string | null>(null);
@@ -33,6 +37,8 @@ function WorkspaceInner() {
     operationError,
     loadingDetail,
     retryQuestion,
+    retryReferenceTurnId,
+    retryReferenceAnalysisId,
     isApproving,
     conversations,
     listError,
@@ -53,7 +59,7 @@ function WorkspaceInner() {
     submitQuery,
     approveHitl,
     selectClarificationOption,
-  } = useWorkspace();
+  } = useWorkspace(user.id || null);
 
   const clearNavigationTarget = useCallback((conversationId: string, turnId: string) => {
     setNavigationTarget((current) => current?.conversationId === conversationId && current.turnId === turnId ? null : current);
@@ -70,6 +76,9 @@ function WorkspaceInner() {
     const attempt = ++navigationAttempt.current;
     setNavigationTarget(null);
     setMissingTurnConversationId(null);
+    // loadConversation updates the selected conversation and URL before its read finishes.
+    // Mark that interim URL handled so the URL effect does not issue a duplicate read.
+    handledUrlNavigation.current = `${notification.conversationId}|`;
     const loaded = await loadConversation(notification.conversationId);
     if (navigationAttempt.current !== attempt) return;
     if (loaded) {
@@ -113,10 +122,23 @@ function WorkspaceInner() {
   useEffect(() => {
     if (!activeConversationId) return;
     const currentId = new URL(window.location.href).searchParams.get("conversation");
+    if (
+      initialQuery && requestedAnalysisId && requestedRequestTurnId
+      && currentId !== activeConversationId
+    ) {
+      const params = new URLSearchParams({
+        conversation: activeConversationId,
+        q: initialQuery,
+        reference_analysis_id: requestedAnalysisId,
+        turn_id: requestedRequestTurnId,
+      });
+      router.replace(`/workspace?${params.toString()}`, { scroll: false });
+      return;
+    }
     if (currentId === activeConversationId) return;
     handledUrlNavigation.current = `${activeConversationId}|`;
     router.replace(`/workspace?conversation=${encodeURIComponent(activeConversationId)}`, { scroll: false });
-  }, [activeConversationId, router]);
+  }, [activeConversationId, initialQuery, requestedAnalysisId, requestedRequestTurnId, router]);
 
   useEffect(() => {
     if (!initialDraft) return;
@@ -131,11 +153,20 @@ function WorkspaceInner() {
     if (initialQuery && !triggeredRef.current) {
       triggeredRef.current = true;
       setDrafts((previous) => ({ ...previous, "": initialQuery }));
-      void submitQuery(initialQuery).then((sent) => {
-        if (sent) setDrafts((previous) => previous[""] === initialQuery ? { ...previous, "": "" } : previous);
+      void submitQuery(initialQuery, {
+        referenceAnalysisId: requestedAnalysisId,
+        turnId: requestedRequestTurnId,
+      }).then((sent) => {
+        if (sent) {
+          setDrafts((previous) => previous[""] === initialQuery ? { ...previous, "": "" } : previous);
+          const conversationId = new URL(window.location.href).searchParams.get("conversation");
+          if (conversationId && requestedAnalysisId && requestedRequestTurnId) {
+            router.replace(`/workspace?conversation=${encodeURIComponent(conversationId)}`, { scroll: false });
+          }
+        }
       });
     }
-  }, [initialQuery, submitQuery]);
+  }, [initialQuery, requestedAnalysisId, requestedRequestTurnId, router, submitQuery]);
 
   const mobileDrawer = useRef<HTMLDialogElement>(null);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
@@ -178,6 +209,10 @@ function WorkspaceInner() {
     ? operationError.status : null;
   const errorLabel = errorKey === "TURN_ACTIVE" ? "workspace.turnBusy"
     : errorKey === "TURN_PERSISTENCE_FAILED" ? "workspace.turnPersistence"
+    : errorKey === "TURN_ID_CONFLICT" ? "workspace.turnConflict"
+    : errorKey === "INVALID_REFERENCE_TURN" ? "workspace.invalidReference"
+    : errorKey === "ANALYSIS_SOURCE_STALE" ? "workspace.analysisSourceStale"
+    : errorKey === "APPROVAL_INVALIDATED" ? "workspace.approvalInvalidated"
     : errorStatus === 403 ? "workspace.requestForbidden"
     : errorStatus === 404 ? "workspace.requestNotFound"
     : "workspace.requestFailed";
@@ -210,7 +245,7 @@ function WorkspaceInner() {
               <div className="flex items-center gap-2 px-3 py-2 text-xs">
                 <p role="alert" className="text-rose">{t(errorLabel)}</p>
                 {retryQuestion && !activeTurn && !isLoading && (
-                  <button type="button" className="text-primary underline" onClick={() => submitQuery(retryQuestion)}>
+                  <button type="button" className="text-primary underline" onClick={() => submitQuery(retryQuestion, { referenceTurnId: retryReferenceTurnId, referenceAnalysisId: retryReferenceAnalysisId })}>
                     {t("workspace.retrySend")}
                   </button>
                 )}
@@ -238,6 +273,7 @@ function WorkspaceInner() {
                 activeTurn={activeTurn}
                 isApproving={isApproving}
                 onSubmitQuery={submitQuery}
+                onFollowUp={(question, referenceTurnId) => submitQuery(question, { referenceTurnId })}
                 conversationId={activeConversationId}
                 onApproveHitl={approveHitl}
                 onSelectOption={selectClarificationOption}

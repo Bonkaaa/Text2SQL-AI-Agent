@@ -7,9 +7,9 @@ describe("useSavedQueries Hook (TDD Suite 2)", () => {
     localStorage.clear();
   });
 
-  it("should initialize with list of saved queries", () => {
+  it("should initialize with the empty owner list", () => {
     const { result } = renderHook(() => useSavedQueries());
-    expect(result.current.savedQueries.length).toBeGreaterThan(0);
+    expect(result.current.savedQueries).toEqual([]);
   });
 
   it("should add a new saved query and update list", () => {

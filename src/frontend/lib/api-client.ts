@@ -6,6 +6,10 @@ import {
   QueryHistoryResponse,
   QueryHistoryStatus,
   QueryResponse,
+  SavedAnalysis,
+  SavedAnalysisCreateRequest,
+  SavedAnalysisListResponse,
+  SavedAnalysisUpdateRequest,
   SQLRunResponse,
   TraceEvent,
   UserRole,
@@ -15,6 +19,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const tokenKey = "querypilot_access_token";
 const sessionChangedEvent = "querypilot-session-changed";
+const accountTokenChangedEvent = "querypilot-account-token-changed";
 const logoutEventKey = "querypilot_logout_event";
 let sessionVersion = 0;
 let activeToken: string | null = null;
@@ -38,6 +43,7 @@ export function getAuthToken(): string | null {
 }
 
 export function setAuthToken(token: string): void {
+  const prev = getAuthToken();
   try {
     localStorage.removeItem(logoutEventKey);
   } catch {
@@ -45,6 +51,9 @@ export function setAuthToken(token: string): void {
   }
   localStorage.setItem(tokenKey, token);
   bindAuthToken(token);
+  if (typeof window !== "undefined" && prev !== token) {
+    window.dispatchEvent(new Event(accountTokenChangedEvent));
+  }
 }
 
 export function broadcastLogout(): void {
@@ -61,6 +70,7 @@ export function bindAuthToken(token: string): void {
 }
 
 export function clearAuthToken(): void {
+  const hadToken = activeToken !== null || getAuthToken() !== null;
   activeToken = null;
   sessionVersion += 1;
   if (typeof window === "undefined") return;
@@ -70,6 +80,9 @@ export function clearAuthToken(): void {
     // Browser storage may be unavailable.
   }
   clearLegacyAuth();
+  if (hadToken) {
+    window.dispatchEvent(new Event(accountTokenChangedEvent));
+  }
 }
 
 export function onSessionChanged(listener: (reason: "changed" | "logout") => void): () => void {
@@ -96,6 +109,14 @@ export function onSessionChanged(listener: (reason: "changed" | "logout") => voi
   };
 }
 
+export function onAccountTokenChanged(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(accountTokenChangedEvent, listener);
+  return () => {
+    window.removeEventListener(accountTokenChangedEvent, listener);
+  };
+}
+
 async function protectedFetch(
   url: string,
   options: RequestInit,
@@ -112,6 +133,9 @@ async function protectedFetch(
   };
   if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch(url, { ...options, headers });
+  if (version !== sessionVersion || token !== getAuthToken()) {
+    throw new ApiError(401, "Authentication session changed");
+  }
   if (response.status === 401 && token && version === sessionVersion && token === getAuthToken()) {
     clearAuthToken();
     window.dispatchEvent(new Event(sessionChangedEvent));
@@ -531,6 +555,95 @@ export async function deleteSavedQuery(queryId: string): Promise<{ status: strin
     method: "DELETE",
   });
   return handleResponse(response, "Failed to delete saved query");
+}
+
+export async function createSavedAnalysis(
+  payload: SavedAnalysisCreateRequest,
+): Promise<SavedAnalysis> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/analyses`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<SavedAnalysis>(response, "Failed to save analysis");
+}
+
+export async function fetchSavedAnalyses(params: {
+  offset?: number;
+  limit?: number;
+  pinned?: boolean;
+} = {}, signal?: AbortSignal): Promise<SavedAnalysisListResponse> {
+  const search = new URLSearchParams();
+  search.set("offset", String(params.offset ?? 0));
+  search.set("limit", String(params.limit ?? 50));
+  if (params.pinned !== undefined) search.set("pinned", String(params.pinned));
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/analyses?${search.toString()}`, {
+    method: "GET",
+    signal,
+  });
+  return handleResponse<SavedAnalysisListResponse>(response, "Failed to load analyses");
+}
+
+export async function fetchSavedAnalysis(id: string, signal?: AbortSignal): Promise<SavedAnalysis> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/analyses/${encodeURIComponent(id)}`, {
+    method: "GET",
+    signal,
+  });
+  return handleResponse<SavedAnalysis>(response, "Failed to load analysis");
+}
+
+export async function downloadSavedAnalysisExport(
+  id: string,
+  format: "csv" | "html",
+  artifactKey?: string,
+  signal?: AbortSignal,
+  locale?: "vi" | "en",
+): Promise<void> {
+  const search = new URLSearchParams({ format });
+  if (locale) search.set("locale", locale);
+  if (artifactKey) search.set("artifact_key", artifactKey);
+  const response = await protectedFetch(
+    `${API_BASE_URL}/api/v1/analyses/${encodeURIComponent(id)}/export?${search.toString()}`,
+    { method: "GET", headers: { Accept: format === "csv" ? "text/csv" : "text/html" }, signal },
+  );
+  if (signal?.aborted) return;
+  if (!response.ok) {
+    await handleResponse<never>(response, "Failed to export analysis");
+    return;
+  }
+  const blob = await response.blob();
+  if (signal?.aborted) return;
+  const rawFilename = response.headers.get("Content-Disposition")?.match(/filename\*?=(?:UTF-8''|\")?([^\";]+)/i)?.[1];
+  const filename = rawFilename && /^[\w.-]+$/.test(rawFilename)
+    ? rawFilename
+    : format === "csv" ? "analysis.csv" : "analysis.html";
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.hidden = true;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function updateSavedAnalysis(
+  id: string,
+  payload: SavedAnalysisUpdateRequest,
+): Promise<SavedAnalysis> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/analyses/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+  return handleResponse<SavedAnalysis>(response, "Failed to update analysis");
+}
+
+export async function deleteSavedAnalysis(id: string): Promise<void> {
+  const response = await protectedFetch(`${API_BASE_URL}/api/v1/analyses/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (response.status === 204) return;
+  await handleResponse(response, "Failed to delete analysis");
 }
 
 export interface DailyActivity {

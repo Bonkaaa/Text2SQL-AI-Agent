@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { ConversationDrawer } from "../ConversationDrawer";
 import { ConversationItem } from "@/lib/api-client";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -25,7 +25,7 @@ const mockConversations: ConversationItem[] = [
 describe("ConversationDrawer Component", () => {
   it("should render conversations list when open", () => {
     render(
-      <LanguageProvider>
+      <LanguageProvider initialLocale="en">
         <ConversationDrawer
           isOpen={true}
           onToggle={vi.fn()}
@@ -46,13 +46,13 @@ describe("ConversationDrawer Component", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
   });
 
-  it("should trigger callbacks for select, new, and delete", () => {
+  it("should trigger callbacks for select, new, and delete", async () => {
     const onSelect = vi.fn();
     const onNew = vi.fn();
     const onDelete = vi.fn();
 
     render(
-      <LanguageProvider>
+      <LanguageProvider initialLocale="en">
         <ConversationDrawer
           isOpen={true}
           onToggle={vi.fn()}
@@ -84,14 +84,14 @@ describe("ConversationDrawer Component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(deleteBtns[0]);
-    fireEvent.click(dialog.querySelectorAll("button")[1]);
+    await act(async () => { fireEvent.click(dialog.querySelectorAll("button")[1]); });
     expect(onDelete).toHaveBeenCalledWith("conv_1");
   });
 
   it("should show collapse icon and hide list when isOpen is false", () => {
     const onToggle = vi.fn();
     render(
-      <LanguageProvider>
+      <LanguageProvider initialLocale="en">
         <ConversationDrawer
           isOpen={false}
           onToggle={onToggle}

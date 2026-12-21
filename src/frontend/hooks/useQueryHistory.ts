@@ -10,6 +10,7 @@ import { QueryHistoryItem, QueryHistoryStatus } from "@/types/api";
 
 const emptyCounts: Record<QueryHistoryStatus, number> = {
   SUCCESS: 0,
+  PARTIAL: 0,
   BLOCKED: 0,
   ERROR: 0,
   PENDING: 0,

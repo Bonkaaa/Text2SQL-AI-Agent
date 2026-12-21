@@ -61,4 +61,20 @@ describe("Login and registration", () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(getAuthToken()).toBeNull();
   });
+
+  it("uses high-contrast tokens on the dark login showcase panel while keeping form controls intact", () => {
+    render(<AuthProvider><LoginPage /></AuthProvider>);
+
+    const duckdbLabel = screen.getByText("DuckDB");
+    expect(duckdbLabel).toHaveClass("text-emerald-400");
+    expect(duckdbLabel).not.toHaveClass("text-emerald");
+
+    const tpchLabel = screen.getByText("TPC-H");
+    expect(tpchLabel).toHaveClass("text-slate-400");
+    expect(tpchLabel).not.toHaveClass("text-slate-500");
+
+    expect(screen.getByLabelText("Địa chỉ Email")).toBeRequired();
+    expect(screen.getByLabelText("Mật khẩu")).toBeRequired();
+    expect(screen.getByRole("button", { name: /đăng nhập vào không gian làm việc/i })).toBeInTheDocument();
+  });
 });

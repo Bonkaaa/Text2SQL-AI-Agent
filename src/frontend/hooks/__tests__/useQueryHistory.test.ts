@@ -20,7 +20,7 @@ function response(items: QueryHistoryItem[], total: number): QueryHistoryRespons
     total,
     offset: 0,
     limit: 100,
-    counts: { SUCCESS: total, BLOCKED: 0, ERROR: 0, PENDING: 0 },
+    counts: { SUCCESS: total, PARTIAL: 0, BLOCKED: 0, ERROR: 0, PENDING: 0 },
   };
 }
 

@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Download,
   Copy,
   Check,
   ChevronUp,
@@ -12,23 +11,43 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { formatNumber } from "@/lib/formatters";
+import { compareDecimalStrings, formatNumber } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
+import { ColumnTypeMeta } from "@/types/api";
 
 interface DataTableViewProps {
   data: Record<string, any>[];
   columns: string[];
   totalRowCount?: number;
+  columnTypes?: Record<string, ColumnTypeMeta> | null;
+  printAllRows?: boolean;
+  showLoadedRowsNote?: boolean;
+  regionLabel?: string;
 }
 
 type SortDirection = "asc" | "desc" | null;
+
+function isNumericColumn(
+  data: Record<string, any>[],
+  columnTypes: Record<string, ColumnTypeMeta> | null | undefined,
+  column: string
+): boolean {
+  const type = columnTypes?.[column]?.type?.toUpperCase();
+  return Boolean(
+    type && ["DECIMAL", "NUMERIC", "INTEGER", "BIGINT", "SMALLINT", "TINYINT", "HUGEINT", "FLOAT", "DOUBLE", "REAL"].includes(type)
+  ) || data.some((row) => typeof row[column] === "number");
+}
 
 export function DataTableView({
   data = [],
   columns = [],
   totalRowCount,
+  columnTypes,
+  printAllRows = false,
+  showLoadedRowsNote = false,
+  regionLabel,
 }: DataTableViewProps) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -72,8 +91,9 @@ export function DataTableView({
       if (aVal === null || aVal === undefined) return 1;
       if (bVal === null || bVal === undefined) return -1;
 
-      if (typeof aVal === "number" && typeof bVal === "number") {
-        return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
+      if (isNumericColumn(data, columnTypes, sortColumn)) {
+        const compared = compareDecimalStrings(String(aVal), String(bVal));
+        if (compared !== null) return sortDirection === "asc" ? compared : -compared;
       }
 
       const aStr = String(aVal);
@@ -82,39 +102,14 @@ export function DataTableView({
         ? aStr.localeCompare(bStr)
         : bStr.localeCompare(aStr);
     });
-  }, [filteredData, sortColumn, sortDirection]);
+  }, [data, filteredData, sortColumn, sortDirection, columnTypes]);
 
   const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return sortedData.slice(start, start + pageSize);
   }, [sortedData, currentPage, pageSize]);
-
-  const exportCSV = () => {
-    if (!data.length || !columns.length) return;
-
-    const headerRow = columns.map((col) => `"${col.replace(/"/g, '""')}"`).join(",");
-    const rows = sortedData.map((row) =>
-      columns
-        .map((col) => {
-          const val = row[col];
-          if (val === null || val === undefined) return '""';
-          return `"${String(val).replace(/"/g, '""')}"`;
-        })
-        .join(",")
-    );
-
-    const csvContent = [headerRow, ...rows].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `query_export_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  const displayedData = printAllRows ? sortedData : paginatedData;
 
   const copyToClipboard = async () => {
     if (!data.length || !columns.length) return;
@@ -133,10 +128,6 @@ export function DataTableView({
     }
   };
 
-  const isNumericColumn = (col: string) => {
-    return data.some((r) => typeof r[col] === "number");
-  };
-
   if (!data || data.length === 0) {
     return (
       <div className="bg-surface border border-line rounded-xl p-8 text-center text-muted text-xs">
@@ -148,29 +139,33 @@ export function DataTableView({
   return (
     <div className="space-y-3">
       {/* Table Toolbar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 text-xs text-muted">
+      <div data-print-hide="true" className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="font-semibold text-foreground">
             {totalRowCount || data.length} {t("common.rows")}
           </span>
           {searchTerm && <span>({sortedData.length} {t("common.rows")})</span>}
           <span>•</span>
           <span>{columns.length} {t("sources.cols")}</span>
+          {showLoadedRowsNote && (
+            <span className="text-[11px] text-muted">· {t("analyses.tableLoadedRowsOnlyNote")}</span>
+          )}
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {/* Quick search */}
           <div className="relative flex-1 sm:w-48">
-            <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
+              aria-label={t("workspace.filterRowsPlaceholder")}
               placeholder={t("workspace.filterRowsPlaceholder")}
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-line bg-surface text-foreground placeholder:text-muted focus:outline-none focus:border-primary"
+              className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-line bg-surface text-foreground placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus:border-primary"
             />
           </div>
 
@@ -194,43 +189,49 @@ export function DataTableView({
             )}
           </button>
 
-          {/* Export CSV */}
-          <button
-            type="button"
-            onClick={exportCSV}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:bg-surface-2 text-foreground transition-colors"
-          >
-            <Download className="w-3.5 h-3.5 text-primary" />
-            <span>{t("workspace.exportCsv")}</span>
-          </button>
         </div>
       </div>
 
+      {/* Print Filter Disclosure Banner */}
+      {printAllRows && searchTerm.trim().length > 0 && (
+        <div className="rounded-lg border border-amber/30 bg-amber-soft px-3 py-2 text-[11px] font-medium text-foreground">
+          {t("analyses.tablePrintFilterApplied")
+            .replace("{query}", searchTerm.trim())
+            .replace("{shown}", String(sortedData.length))
+            .replace("{total}", String(data.length))}
+        </div>
+      )}
+
       {/* Table Canvas with Sticky Header */}
-      <div className="border border-line rounded-xl bg-surface overflow-hidden shadow-card">
-        <div className="overflow-x-auto max-h-[520px]">
+      <div className="border border-line rounded-xl bg-surface overflow-hidden shadow-card print:overflow-visible">
+        <div
+          data-briefing-table-scroll="true"
+          role={regionLabel ? "region" : undefined}
+          aria-label={regionLabel}
+          tabIndex={regionLabel && !printAllRows ? 0 : undefined}
+          className="overflow-x-auto max-h-[520px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
           <table className="w-full text-xs border-collapse">
-            <thead className="bg-surface-2 border-b border-line sticky top-0 z-10">
+            <thead className="bg-surface-2 border-b border-line sticky top-0 z-10 print:static">
               <tr>
-                <th className="w-10 px-3 py-2 text-[10px] font-bold text-muted text-center border-r border-line/60">
+                <th scope="col" className="w-10 px-3 py-2 text-[10px] font-bold text-muted text-center border-r border-line/60">
                   #
                 </th>
                 {columns.map((col) => {
-                  const isNum = isNumericColumn(col);
+                  const isNum = isNumericColumn(data, columnTypes, col);
                   const isSorted = sortColumn === col;
 
                   return (
                     <th
                       key={col}
-                      onClick={() => handleSort(col)}
-                      className={`px-3 py-2 font-bold text-foreground cursor-pointer select-none hover:bg-surface-3 transition-colors ${
-                        isNum ? "text-right" : "text-left"
-                      }`}
+                      scope="col"
+                      aria-sort={isSorted ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
+                      className={`px-3 py-2 font-bold text-foreground ${isNum ? "text-right" : "text-left"}`}
                     >
-                      <div
-                        className={`inline-flex items-center gap-1 ${
-                          isNum ? "justify-end" : "justify-start"
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => handleSort(col)}
+                        className={`group inline-flex items-center gap-1 rounded-sm hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${isNum ? "justify-end" : "justify-start"}`}
                       >
                         <span>{col}</span>
                         {isSorted ? (
@@ -242,15 +243,17 @@ export function DataTableView({
                         ) : (
                           <ChevronsUpDown className="w-3 h-3 text-muted/60 opacity-0 group-hover:opacity-100" />
                         )}
-                      </div>
+                      </button>
                     </th>
                   );
                 })}
               </tr>
             </thead>
             <tbody className="divide-y divide-line/70">
-              {paginatedData.map((row, rowIdx) => {
-                const actualIndex = (currentPage - 1) * pageSize + rowIdx + 1;
+              {displayedData.map((row, rowIdx) => {
+                const actualIndex = printAllRows
+                  ? rowIdx + 1
+                  : (currentPage - 1) * pageSize + rowIdx + 1;
                 return (
                   <tr
                     key={rowIdx}
@@ -261,7 +264,7 @@ export function DataTableView({
                     </td>
                     {columns.map((col) => {
                       const val = row[col];
-                      const isNum = typeof val === "number";
+                      const isNum = isNumericColumn(data, columnTypes, col);
 
                       return (
                         <td
@@ -273,9 +276,9 @@ export function DataTableView({
                           }`}
                         >
                           {val === null || val === undefined ? (
-                            <span className="text-muted/60 italic">-</span>
+                            <span className="text-muted italic">-</span>
                           ) : isNum ? (
-                            formatNumber(val)
+                            formatNumber(val, locale)
                           ) : (
                             String(val)
                           )}
@@ -290,8 +293,8 @@ export function DataTableView({
         </div>
 
         {/* Pagination footer */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-3 py-2 border-t border-line bg-surface-2/60 text-xs text-muted">
+        {!printAllRows && totalPages > 1 && (
+          <div data-print-hide="true" className="flex items-center justify-between px-3 py-2 border-t border-line bg-surface-2/60 text-xs text-muted">
             <span>
               {t("workspace.pageOf")} {currentPage} {t("workspace.of")} {totalPages}
             </span>
@@ -300,19 +303,19 @@ export function DataTableView({
                 type="button"
                 disabled={currentPage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1 rounded hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Previous page"
+                className="p-1 rounded hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                aria-label={t("analyses.previousPage")}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1 rounded hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Next page"
+                className="p-1 rounded hover:bg-surface-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                aria-label={t("analyses.nextPage")}
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>

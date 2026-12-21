@@ -2,19 +2,35 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
+import { formatNumber } from "@/lib/formatters";
 import { ChartArtifact, QueryResponse, TableArtifact } from "@/types/api";
 import { ChartView } from "./views/ChartView";
 import { DataTableView } from "./views/DataTableView";
 import { SQLViewer } from "./views/SQLViewer";
 import { TraceView } from "./views/TraceView";
+import { AnalysisScopeBar } from "./AnalysisScopeBar";
+import { VerificationSummary } from "./VerificationSummary";
+import {
+  EvidenceRefPayload,
+  findQueryArtifactForEvidence,
+  normalizeVerification,
+} from "@/components/analyses/analysis-contract";
+import { QueryArtifact } from "@/types/api";
+import { taskDisplayDescription } from "@/lib/task-display";
 
-export function TurnResult({ response }: { response: QueryResponse }) {
-  const { t } = useLanguage();
+interface TurnResultProps {
+  response: QueryResponse;
+  onFollowUp?: (question: string, referenceTurnId: string) => void;
+}
+
+export function TurnResult({ response, onFollowUp }: TurnResultProps) {
+  const { t, locale } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [tableIndex, setTableIndex] = useState(0);
   const [chartIndex, setChartIndex] = useState(0);
   const [detailTab, setDetailTab] = useState("table");
   const [selectedStep, setSelectedStep] = useState("");
+  const [selectedEvidenceArtifactId, setSelectedEvidenceArtifactId] = useState<string | null>(null);
   const completed = (response.artifacts || []).filter((item) => item.status === "SUCCESS");
   const tasks = response.tasks || [];
   const artifacts = response.artifacts || [];
@@ -40,12 +56,23 @@ export function TurnResult({ response }: { response: QueryResponse }) {
     if (!artifact.data || !artifact.columns) continue;
     tables.push({
       type: "table", task_id: artifact.task_id, rows: artifact.data, columns: artifact.columns,
-      title: response.tasks?.find((task) => task.task_id === artifact.task_id)?.description || artifact.task_id,
+      title: taskDisplayDescription(response.tasks?.find((task) => task.task_id === artifact.task_id)?.description) || artifact.task_id,
       total_row_count: artifact.row_count,
+      data_schema_version: artifact.data_schema_version,
+      data_encoding: artifact.data_encoding,
+      column_types: artifact.column_types,
     });
   }
   if (!tables.length && !step && legacyResult && response.data && response.columns) {
-    tables.push({ type: "table", title: t("workspace.turnResult"), rows: response.data, columns: response.columns });
+    tables.push({
+      type: "table",
+      title: t("workspace.turnResult"),
+      rows: response.data,
+      columns: response.columns,
+      data_schema_version: response.data_schema_version,
+      data_encoding: response.data_encoding,
+      column_types: response.column_types,
+    });
   }
   const charts = packaged.filter((item): item is ChartArtifact => item.type === "chart" && include(item));
   if (!charts.length) charts.push(...outputs.filter((item): item is ChartArtifact => item.type === "chart" && include(item)));
@@ -65,6 +92,31 @@ export function TurnResult({ response }: { response: QueryResponse }) {
     || Boolean(hasChart && !chart));
   const hasTrace = Boolean(response.trace_events?.length || tasks.length || artifacts.length);
   const hasDetails = table || hasChart || legacySql || sqlArtifacts.length || hasTrace;
+  const verification = normalizeVerification({
+    verification: response.verification,
+    responseStatus: response.status,
+    responseType: response.response_type,
+    isPartial: response.is_partial,
+    metadata: response.metadata,
+    executedQueries: response.response_package?.executed_queries,
+  });
+  const queryArtifacts = artifacts.filter(
+    (item): item is QueryArtifact => item.status === "SUCCESS" && typeof item.sql === "string"
+  );
+  const evidenceArtifact = verification.primaryEvidenceRef
+    ? findQueryArtifactForEvidence(verification.primaryEvidenceRef, queryArtifacts)
+    : null;
+  const canFollowUp = Boolean(!response.metadata?.projection_restricted && onFollowUp && response.turn_id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(response.turn_id));
+  const handleInspectEvidence = (ref: EvidenceRefPayload) => {
+    const exact = findQueryArtifactForEvidence(ref, queryArtifacts);
+    if (!exact) return;
+    setSelectedEvidenceArtifactId(exact.artifact_id);
+    setDetailTab("sql");
+    setExpanded(true);
+  };
+  const selectedEvidence = selectedEvidenceArtifactId
+    ? queryArtifacts.find((item) => item.artifact_id === selectedEvidenceArtifactId)
+    : null;
   const activeDetailTab = [
     table && "table",
     hasChart && "chart",
@@ -73,6 +125,41 @@ export function TurnResult({ response }: { response: QueryResponse }) {
   ].filter(Boolean).includes(detailTab) ? detailTab : table ? "table" : hasChart ? "chart" : (legacySql || sqlArtifacts.length > 0) ? "sql" : "trace";
   return (
     <>
+      <AnalysisScopeBar
+        analysisContext={response.analysis_context}
+        verification={response.verification}
+        responseMetadata={response.metadata}
+        evidenceRef={verification.primaryEvidenceRef}
+        onInspectEvidence={evidenceArtifact ? handleInspectEvidence : undefined}
+        evidenceDisabledReason={evidenceArtifact ? undefined : t("analysis.evidenceUnavailable")}
+      />
+      <VerificationSummary
+        verification={response.verification}
+        responseStatus={response.status}
+        responseType={response.response_type}
+        isPartial={response.is_partial}
+        metadata={response.metadata}
+        fallbackError={response.error}
+        executedQueries={response.response_package?.executed_queries}
+        onInspectEvidence={evidenceArtifact ? handleInspectEvidence : undefined}
+        evidenceDisabledReason={evidenceArtifact ? undefined : t("analysis.evidenceUnavailable")}
+      />
+      {canFollowUp && (
+        <nav aria-label={t("analysis.followUpActions")} className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => onFollowUp?.(t("analysis.followUpChangePeriodPrompt"), response.turn_id!)}
+            className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {t("analysis.followUpChangePeriod")}
+          </button>
+          <button type="button" onClick={() => onFollowUp?.(t("analysis.followUpAddFilterPrompt"), response.turn_id!)}
+            className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {t("analysis.followUpAddFilter")}
+          </button>
+          <button type="button" onClick={() => onFollowUp?.(t("analysis.followUpBreakdownPrompt"), response.turn_id!)}
+            className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            {t("analysis.followUpBreakdown")}
+          </button>
+        </nav>
+      )}
       {showSteps && (
         <section aria-label={t("workspace.hitlSteps")} className="space-y-2">
           <h3 className="font-semibold">{t("workspace.hitlSteps")}</h3>
@@ -88,7 +175,7 @@ export function TurnResult({ response }: { response: QueryResponse }) {
                 : "notRun";
               return (
                 <li key={task.task_id} className="break-words">
-                  {task.description} <strong className="text-muted">({t("workspace.stepState." + state)})</strong>
+                  {taskDisplayDescription(task.description) || task.task_id} <strong className="text-muted">({t("workspace.stepState." + state)})</strong>
                   {reason && <p className="text-muted">{reason}</p>}
                 </li>
               );
@@ -102,14 +189,19 @@ export function TurnResult({ response }: { response: QueryResponse }) {
           <table className="w-full text-left text-sm">
             <thead><tr>{table.columns.map((column) => <th key={column} scope="col" className="border-b border-line p-2">{column}</th>)}</tr></thead>
             <tbody>{table.rows.slice(0, 3).map((row, index) => (
-              <tr key={index}>{table.columns.map((column) => <td key={column} className="border-b border-line p-2">{String(row[column] ?? "")}</td>)}</tr>
+              <tr key={index}>{table.columns.map((column) => <td key={column} className="border-b border-line p-2">{
+                /^(DECIMAL|NUMERIC|DOUBLE|FLOAT|REAL|BIGINT|INTEGER|SMALLINT|HUGEINT)/i.test(table.column_types?.[column]?.type ?? "") &&
+                (typeof row[column] === "number" || typeof row[column] === "string")
+                  ? formatNumber(row[column] as number | string, locale)
+                  : String(row[column] ?? "")
+              }</td>)}</tr>
             ))}</tbody>
           </table>
         </div>
       )}
       {!noRows && !table && hasChart && <ChartView response={response} artifact={chart} />}
       {Boolean(hasDetails) && (
-        <details className="min-w-0 border-t border-line pt-2" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+        <details open={expanded} className="min-w-0 border-t border-line pt-2" onToggle={(event) => setExpanded(event.currentTarget.open)}>
           <summary className="w-fit cursor-pointer py-1 font-semibold text-primary">{t("workspace.details")}</summary>
           {expanded && <div className="space-y-4 py-2">
             {showSteps && tasks.some((task) => executedIds.has(task.task_id)) && (
@@ -122,7 +214,7 @@ export function TurnResult({ response }: { response: QueryResponse }) {
                 }}>
                   <option value="">{t("workspace.hitlAllResults")}</option>
                   {tasks.filter((task) => executedIds.has(task.task_id)).map((task) =>
-                    <option key={task.task_id} value={task.task_id}>{task.description}</option>)}
+                    <option key={task.task_id} value={task.task_id}>{taskDisplayDescription(task.description) || task.task_id}</option>)}
                 </select>
               </label>
             )}
@@ -154,7 +246,7 @@ export function TurnResult({ response }: { response: QueryResponse }) {
                     {tables.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
                   </select>
                 </label>}
-                <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} totalRowCount={table.total_row_count ?? table.rows.length} />
+                <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} columnTypes={table.column_types} totalRowCount={table.total_row_count ?? table.rows.length} />
               </section>}
               {activeDetailTab === "chart" && hasChart && <section aria-label={t("workspace.tabChart")}>
                 {charts.length > 1 && <label className="flex flex-wrap items-center gap-2">
@@ -166,7 +258,13 @@ export function TurnResult({ response }: { response: QueryResponse }) {
                 <ChartView key={step + ":" + chartIndex} response={response} artifact={chart} />
               </section>}
               {activeDetailTab === "sql" && (legacySql || sqlArtifacts.length > 0) && (
-                <SQLViewer sql={legacySql || ""} artifacts={sqlArtifacts} tasks={response.tasks} />
+                <SQLViewer
+                  key={selectedEvidence?.artifact_id || "all-queries"}
+                  sql={selectedEvidence ? undefined : legacySql || ""}
+                  artifacts={selectedEvidence ? [selectedEvidence] : sqlArtifacts}
+                  tasks={response.tasks}
+                  initialArtifactId={selectedEvidence?.artifact_id}
+                />
               )}
               {activeDetailTab === "trace" && hasTrace && <TraceView response={response} />}
             </div>

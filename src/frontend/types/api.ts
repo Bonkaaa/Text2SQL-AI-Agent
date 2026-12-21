@@ -4,6 +4,8 @@ export interface AskQueryRequest {
   question: string;
   session_id: string;
   turn_id: string;
+  reference_turn_id?: string | null;
+  reference_analysis_id?: string | null;
 }
 
 export interface ApprovalPreview {
@@ -58,6 +60,8 @@ export interface TraceEvent {
 
 export interface KpiArtifact {
   type: "kpi";
+  task_id?: string | null;
+  fact_id?: string | null;
   title: string;
   value: number | string;
   unit?: string;
@@ -76,6 +80,13 @@ export interface ChartArtifact {
   data: Record<string, any>[];
 }
 
+export interface ColumnTypeMeta {
+  type: string;
+  precision?: number;
+  scale?: number;
+  raw_type?: string;
+}
+
 export interface TableArtifact {
   task_id?: string | null;
   type: "table";
@@ -84,6 +95,9 @@ export interface TableArtifact {
   column_formats?: Record<string, string>;
   rows: Record<string, any>[];
   total_row_count?: number;
+  data_schema_version?: number | null;
+  data_encoding?: string | null;
+  column_types?: Record<string, ColumnTypeMeta> | null;
 }
 
 export interface EvidenceArtifact {
@@ -117,6 +131,7 @@ export type ArtifactItem =
 
 export interface ResponsePackage {
   status?: "COMPLETED" | "PARTIAL" | "FAILED";
+  response_type?: "answer" | "partial" | "insufficient_data" | "clarify" | "blocked" | "error" | null;
   session_id?: string;
   direct_answer?: string;
   detailed_insight?: string[];
@@ -124,11 +139,14 @@ export interface ResponsePackage {
   artifacts: ArtifactItem[];
   executed_queries?: { task_id: string; sql: string }[];
   total_execution_time_ms?: number;
+  verification?: Record<string, unknown> | null;
 }
 
 export interface QueryArtifact {
   artifact_id: string;
   task_id: string;
+  attempt_id?: string | null;
+  sql_hash?: string | null;
   sql: string;
   dialect: string;
   explanation?: string;
@@ -137,6 +155,9 @@ export interface QueryArtifact {
   status: string;
   data?: Record<string, any>[];
   columns?: string[];
+  data_schema_version?: number | null;
+  data_encoding?: string | null;
+  column_types?: Record<string, ColumnTypeMeta> | null;
   row_count?: number;
   execution_time_ms?: number;
   error_message?: string;
@@ -176,6 +197,9 @@ export interface QueryResponse {
   sql?: string;
   data?: Record<string, any>[];
   columns?: string[];
+  data_schema_version?: number | null;
+  data_encoding?: string | null;
+  column_types?: Record<string, ColumnTypeMeta> | null;
   recharts_config?: any;
   insight?: any;
   visualization?: any;
@@ -192,10 +216,116 @@ export interface QueryResponse {
   estimated_cost_bytes?: number;
   execution_time_ms?: number;
   error?: string;
+  analysis_context?: Record<string, unknown> | null;
+  response_type?: "answer" | "partial" | "insufficient_data" | "clarify" | "blocked" | "error" | null;
+  verification?: Record<string, unknown> | null;
+  metadata?: Record<string, unknown>;
   session_token?: string;
 }
 
-export type QueryHistoryStatus = "SUCCESS" | "BLOCKED" | "ERROR" | "PENDING";
+export interface SavedAnalysisCreateRequest {
+  conversation_id: string;
+  turn_id: string;
+  title: string;
+}
+
+export interface SavedAnalysisUpdateRequest {
+  title?: string;
+  pinned?: boolean;
+}
+
+export interface SavedAnalysisSnapshot {
+  schema_version: 1;
+  source_conversation_id: string;
+  source_turn_id: string;
+  source_title?: string | null;
+  source_created_at: string;
+  response: SavedAnalysisTurnResponse;
+}
+
+export type SavedAnalysisTurnResponse = Omit<
+  Partial<QueryResponse>,
+  | "session_id"
+  | "turn_id"
+  | "status"
+  | "question"
+  | "final_answer"
+  | "sql"
+  | "data"
+  | "columns"
+  | "data_schema_version"
+  | "data_encoding"
+  | "column_types"
+  | "response_package"
+  | "output_artifacts"
+  | "artifacts"
+  | "verification"
+  | "analysis_context"
+  | "estimated_cost_bytes"
+  | "execution_time_ms"
+  | "error"
+  | "is_partial"
+  | "requires_hitl"
+  | "metadata"
+> & {
+  session_id?: string | null;
+  turn_id?: string | null;
+  status?: QueryResponse["status"] | null;
+  question?: string | null;
+  final_answer?: string | null;
+  sql?: string | null;
+  data?: Record<string, any>[] | null;
+  columns?: string[] | null;
+  data_schema_version?: number | null;
+  data_encoding?: string | null;
+  column_types?: Record<string, ColumnTypeMeta> | null;
+  response_package?: Record<string, unknown> | null;
+  output_artifacts?: Record<string, unknown>[] | null;
+  artifacts?: Record<string, unknown>[] | null;
+  verification?: Record<string, unknown> | null;
+  analysis_context?: Record<string, unknown> | null;
+  estimated_cost_bytes?: number | null;
+  execution_time_ms?: number | null;
+  error?: string | null;
+  is_partial?: boolean | null;
+  requires_hitl?: boolean | null;
+  metadata?: Record<string, unknown> | null;
+  [key: string]: unknown;
+};
+
+export interface SavedAnalysis {
+  id: string;
+  title: string;
+  source_conversation_id?: string | null;
+  source_turn_id?: string | null;
+  schema_version: number;
+  snapshot?: SavedAnalysisSnapshot | null;
+  export_artifacts?: SavedAnalysisExportArtifact[];
+  pinned: boolean;
+  restricted: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedAnalysisExportArtifact {
+  artifact_key: string;
+  task_id: string;
+  title: string;
+  columns: string[];
+  row_count: number;
+  total_row_count: number;
+  truncated: boolean;
+}
+
+export interface SavedAnalysisListResponse {
+  items: SavedAnalysis[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+export type QueryHistoryStatus = "SUCCESS" | "PARTIAL" | "BLOCKED" | "ERROR" | "PENDING";
+export type QueryResponseType = "answer" | "partial" | "insufficient_data" | "clarify" | "blocked" | "error";
 
 export interface QueryHistoryItem {
   id: string;
@@ -206,6 +336,9 @@ export interface QueryHistoryItem {
   question: string;
   sql?: string | null;
   status: QueryHistoryStatus;
+  operation_status?: string | null;
+  response_type?: QueryResponseType | null;
+  verification?: Record<string, unknown> | null;
   row_count?: number | null;
   execution_time_ms?: number | null;
   timestamp: string;
@@ -249,6 +382,9 @@ export interface SQLRunResponse {
   status: SQLRunStatus;
   data: Record<string, unknown>[];
   columns: string[];
+  data_schema_version?: number | null;
+  data_encoding?: string | null;
+  column_types?: Record<string, ColumnTypeMeta> | null;
   row_count: number;
   execution_time_ms: number;
   estimated_bytes: number;

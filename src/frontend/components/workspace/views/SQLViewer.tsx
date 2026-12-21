@@ -5,6 +5,7 @@ import { Check, Copy, ShieldCheck, Database, Clock, Table } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { QueryArtifact, AnalysisTask } from "@/types/api";
 import { formatSql, tokenizeSqlLine } from "@/lib/sql-formatter";
+import { taskDisplayDescription } from "@/lib/task-display";
 import clsx from "clsx";
 
 export interface SQLViewerProps {
@@ -13,6 +14,7 @@ export interface SQLViewerProps {
   tasks?: AnalysisTask[];
   dialect?: string;
   isAstVerified?: boolean;
+  initialArtifactId?: string;
 }
 
 interface QueryItem {
@@ -32,6 +34,7 @@ export function SQLViewer({
   tasks,
   dialect = "duckdb",
   isAstVerified,
+  initialArtifactId,
 }: SQLViewerProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
@@ -44,7 +47,8 @@ export function SQLViewer({
       artifacts.forEach((art, idx) => {
         if (!art.sql) return;
         const matchedTask = tasks?.find((task) => task.task_id === art.task_id);
-        const label = matchedTask?.description || `Query ${idx + 1}`;
+        const description = taskDisplayDescription(matchedTask?.description);
+        const label = description || `Query ${idx + 1}`;
         list.push({
           id: art.artifact_id || art.task_id || `q_${idx}`,
           label,
@@ -70,10 +74,13 @@ export function SQLViewer({
     return list;
   }, [artifacts, tasks, sql, dialect]);
 
-  const [activeQueryId, setActiveQueryId] = useState<string>(() => queries[0]?.id || "primary");
+  const [activeQueryId, setActiveQueryId] = useState<string>(
+    () => initialArtifactId || queries[0]?.id || "primary"
+  );
 
   // Keep activeQuery pointing to valid item
   const activeQuery = queries.find((q) => q.id === activeQueryId) || queries[0];
+  const queryNumber = Math.max(0, queries.findIndex((q) => q.id === activeQuery?.id)) + 1;
   const astVerified = isAstVerified ?? activeQuery?.status === "SUCCESS";
   const activeRawSql = activeQuery?.sql || sql || "";
 
@@ -84,7 +91,7 @@ export function SQLViewer({
   const handleCopy = async () => {
     if (!activeRawSql) return;
     try {
-      await navigator.clipboard.writeText(formattedSql || activeRawSql);
+      await navigator.clipboard.writeText(activeRawSql);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -166,8 +173,9 @@ export function SQLViewer({
         {/* Copy SQL Button */}
         <button
           type="button"
+          data-print-hide="true"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-line bg-surface hover:bg-surface-2 text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-line bg-surface hover:bg-surface-2 text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         >
           {copied ? (
             <>
@@ -184,10 +192,13 @@ export function SQLViewer({
       </div>
 
       {/* Code Display Canvas */}
-      <div className="border border-line rounded-xl bg-slate-900 text-slate-100 overflow-hidden shadow-card font-mono text-xs">
-        <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-800 bg-slate-950/60 text-[10px] text-slate-400">
-          <span className="font-medium text-slate-300">
-            {activeQuery?.label ? `${activeQuery.label}.sql` : "query.sql"}
+      <div
+        data-sql-canvas="true"
+        className="border border-line rounded-xl bg-slate-900 text-slate-100 overflow-hidden shadow-card font-mono text-xs print:overflow-visible"
+      >
+        <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-800 bg-slate-950/60 text-[10px] text-slate-300 print:bg-white print:text-black print:border-slate-400">
+          <span className="font-medium text-slate-200 print:text-black">
+            {`query_${queryNumber}.sql`}
           </span>
           <span>
             {lines.length} {t("workspace.lines")}
@@ -199,10 +210,10 @@ export function SQLViewer({
               const tokens = tokenizeSqlLine(line);
               return (
                 <React.Fragment key={idx}>
-                  <span className="text-slate-600 text-right select-none tabular-nums text-[11px] pr-1">
+                  <span className="text-slate-400 text-right select-none tabular-nums text-[11px] pr-1">
                     {idx + 1}
                   </span>
-                  <span className="whitespace-pre">
+                  <span className="whitespace-pre print:whitespace-pre-wrap print:break-words">
                     {tokens.length === 0 ? (
                       <span className="text-slate-200">{line}</span>
                     ) : (
@@ -212,7 +223,7 @@ export function SQLViewer({
                         else if (tok.type === "function") color = "text-amber-300 font-semibold";
                         else if (tok.type === "string") color = "text-emerald-400";
                         else if (tok.type === "number") color = "text-purple-400";
-                        else if (tok.type === "comment") color = "text-slate-500 italic";
+                        else if (tok.type === "comment") color = "text-slate-400 italic";
                         else if (tok.type === "operator") color = "text-cyan-300";
                         return (
                           <span key={tIdx} className={color}>

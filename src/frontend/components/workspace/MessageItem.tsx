@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Sparkles, Clock, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { Sparkles, Clock, Loader2, BookmarkCheck } from "lucide-react";
 import { WorkspaceMessage } from "@/hooks/useWorkspace";
 import type { ApprovalPreview } from "@/types/api";
 import { HITLApprovalBanner } from "./HITLApprovalBanner";
@@ -9,16 +9,19 @@ import { TurnResult } from "./TurnResult";
 import { TraceView } from "./views/TraceView";
 import { formatDuration } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
+import { SaveAnalysisDialog } from "@/components/analyses/SaveAnalysisDialog";
 
 interface MessageItemProps {
   message: WorkspaceMessage;
   conversationId?: string | null;
   onApprove?: (preview: ApprovalPreview, approved: boolean) => void;
+  onFollowUp?: (question: string, referenceTurnId: string) => void;
   isApproving?: boolean;
 }
 
-export function MessageItem({ message, conversationId, onApprove, isApproving = false }: MessageItemProps) {
+export function MessageItem({ message, conversationId, onApprove, onFollowUp, isApproving = false }: MessageItemProps) {
   const { t } = useLanguage();
+  const [saveOpen, setSaveOpen] = useState(false);
 
   if (message.role === "user") {
     return (
@@ -51,6 +54,25 @@ export function MessageItem({ message, conversationId, onApprove, isApproving = 
   const content = status === "CLARIFICATION_REQUIRED" ? queryResponse?.clarification_question || message.content
     : status === "SECURITY_BLOCKED" ? queryResponse?.refusal_reason || message.content
     : complete || status === "PARTIAL" ? queryResponse?.response_package?.direct_answer || message.content : message.content;
+  const serverTurnId = queryResponse?.turn_id;
+  const hasSaveableRows = Boolean(
+    queryResponse?.data?.some((row) => Object.values(row).some((value) => value !== null))
+    || queryResponse?.artifacts?.some((artifact) => artifact.status === "SUCCESS" && artifact.data?.length)
+    || queryResponse?.response_package?.artifacts.some((artifact) =>
+      (artifact.type === "table" && artifact.rows.length > 0)
+      || (artifact.type === "kpi" && artifact.value !== null && artifact.value !== undefined)
+    )
+  );
+  const canSaveAnalysis = Boolean(
+    conversationId
+    && queryResponse?.session_id === conversationId
+    && serverTurnId
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serverTurnId)
+    && ["COMPLETED", "SUCCESS", "PARTIAL"].includes(status || "")
+    && (queryResponse?.response_type == null
+      || ["answer", "partial", "insufficient_data"].includes(queryResponse.response_type))
+    && hasSaveableRows
+  );
 
   return (
     <div data-turn-id={message.turnId || undefined} tabIndex={message.turnId ? -1 : undefined} className="space-y-2">
@@ -115,10 +137,30 @@ export function MessageItem({ message, conversationId, onApprove, isApproving = 
           <p>{t("workspace.hitlNarrowQuestion")}</p>
         )}
         {status === "EXPIRED" && <p>{t("workspace.hitlAskAgain")}</p>}
-        {queryResponse && (complete || partial || Boolean(queryResponse.tasks?.length) || Boolean(queryResponse.trace_events?.length)) && <TurnResult response={queryResponse} />}
+        {canSaveAnalysis && conversationId && serverTurnId && (
+          <div className="flex justify-end border-t border-line pt-2">
+            <button type="button" onClick={() => setSaveOpen(true)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <BookmarkCheck className="size-3.5" aria-hidden="true" />
+              <span>{t("analysis.saveSnapshotAction")}</span>
+            </button>
+          </div>
+        )}
+        {queryResponse && (complete || partial || Boolean(queryResponse.tasks?.length) || Boolean(queryResponse.trace_events?.length)) && (
+          <TurnResult response={queryResponse} onFollowUp={onFollowUp} />
+        )}
       </div>}
       {actionable && preview && (
         <HITLApprovalBanner preview={preview} onApprove={actionable} isApproving={isApproving} />
+      )}
+      {canSaveAnalysis && conversationId && serverTurnId && (
+        <SaveAnalysisDialog
+          open={saveOpen}
+          conversationId={conversationId}
+          turnId={serverTurnId}
+          defaultTitle={queryResponse?.question}
+          onClose={() => setSaveOpen(false)}
+        />
       )}
     </div>
   );

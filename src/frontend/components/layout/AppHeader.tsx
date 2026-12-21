@@ -16,12 +16,20 @@ const links = [
 ] as const;
 
 const titles: Record<string, string> = {
+  "/overview": "nav.overview",
+  "/analyses": "nav.analyses",
   "/dashboard": "nav.dashboard",
   "/data-sources": "nav.dataSources",
   "/settings": "nav.settings",
   "/history": "nav.history",
   "/sql": "nav.sql",
 };
+
+function resolveHeaderTitleKey(pathname: string): string {
+  if (titles[pathname]) return titles[pathname];
+  if (pathname.startsWith("/analyses/")) return "nav.analyses";
+  return "nav.workspace";
+}
 
 export function AppHeader({ chat = false, leading, onOpenConversation }: {
   chat?: boolean;
@@ -42,7 +50,7 @@ export function AppHeader({ chat = false, leading, onOpenConversation }: {
           <>
             <Link href="/workspace" className="text-xs font-semibold text-muted hover:text-primary">QueryPilot</Link>
             <span aria-hidden className="text-faint">›</span>
-            <strong className="truncate text-xs">{t(titles[pathname] || "nav.workspace")}</strong>
+            <strong className="truncate text-xs">{t(resolveHeaderTitleKey(pathname))}</strong>
           </>
         )}
       </div>

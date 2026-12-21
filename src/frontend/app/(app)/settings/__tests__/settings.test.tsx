@@ -41,56 +41,30 @@ describe("Workspace Settings Page (TDD Suite 4)", () => {
     }
   });
 
-  it("should toggle governance safety settings and developer telemetry", () => {
+  it("should expose the appearance choices listed in the frontend specification", () => {
     renderSettings(<SettingsPage />);
 
-    const readOnlyToggle = screen.getByRole("switch", {
-      name: /Strict Read-Only SELECT Mode/i,
-    });
-    expect(readOnlyToggle).toHaveAttribute("aria-checked", "true");
-
-    fireEvent.click(readOnlyToggle);
-    expect(readOnlyToggle).toHaveAttribute("aria-checked", "false");
-
-    const hitlToggle = screen.getByRole("switch", {
-      name: /Require HITL Review/i,
-    });
-    // Default is true in useSettings
-    expect(hitlToggle).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(hitlToggle);
-    expect(hitlToggle).toHaveAttribute("aria-checked", "false");
-
-    const traceToggle = screen.getByRole("switch", {
-      name: /Show Agent Execution Trace/i,
-    });
-    expect(traceToggle).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(traceToggle);
-    expect(traceToggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Use system setting" })).toBeInTheDocument();
   });
 
-  it("should allow changing default row limit via dropdown", () => {
+  it("should show the password change form specified for account settings", () => {
     renderSettings(<SettingsPage />);
 
-    const rowLimitSelect = screen.getByLabelText(/Default Row Limit/i);
-    expect(rowLimitSelect).toHaveValue("100");
-
-    fireEvent.change(rowLimitSelect, { target: { value: "250" } });
-    expect(rowLimitSelect).toHaveValue("250");
+    expect(screen.getByLabelText("Current password")).toHaveAttribute("type", "password");
+    expect(screen.getByLabelText("New password")).toHaveAttribute("minLength", "6");
+    expect(screen.getByLabelText("Confirm new password")).toBeRequired();
   });
 
-  it("should clear cache and reset demo data when reset button is clicked", () => {
-    // Populate some data first
-    localStorage.setItem("querypilot_custom_key", "custom_val");
-
+  it("should reject mismatched password confirmation before submitting", () => {
     renderSettings(<SettingsPage />);
 
-    const resetBtn = screen.getByRole("button", {
-      name: /Reset Demo Data|Clear Cache/i,
-    });
-    fireEvent.click(resetBtn);
+    fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "old-secret" } });
+    fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new-secret" } });
+    fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: "different" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
 
-    expect(
-      screen.getByText(/Data & Cache Reset Successfully|Demo data reset/i)
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("The new passwords do not match.");
   });
 });

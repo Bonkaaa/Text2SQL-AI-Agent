@@ -168,6 +168,7 @@ export function ResultCanvas({
           <DataTableView
             data={response.data || []}
             columns={response.columns || []}
+            columnTypes={response.column_types}
             totalRowCount={response.data?.length}
           />
         )}

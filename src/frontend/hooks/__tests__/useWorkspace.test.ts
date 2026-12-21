@@ -16,8 +16,9 @@ describe("useWorkspace Hook (TDD Suite 2)", () => {
     });
   });
 
-  it("should initialize with default states and empty messages", () => {
+  it("should initialize with default states and empty messages", async () => {
     const { result } = renderHook(() => useWorkspace());
+    await act(async () => { await Promise.resolve(); });
 
     expect(result.current.messages).toHaveLength(0);
     expect(result.current.isLoading).toBe(false);

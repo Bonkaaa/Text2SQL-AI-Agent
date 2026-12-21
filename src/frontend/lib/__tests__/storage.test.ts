@@ -14,10 +14,9 @@ describe("Client Storage Repository Layer (TDD Suite 1)", () => {
   });
 
   describe("Saved Queries Storage", () => {
-    it("should return preset queries if storage is empty", () => {
+    it("should start empty instead of inventing account-owned saved queries", () => {
       const initial = getSavedQueries();
-      expect(initial.length).toBeGreaterThanOrEqual(1);
-      expect(initial.some((q) => q.question.includes("revenue"))).toBe(true);
+      expect(initial).toEqual([]);
     });
 
     it("should save a new query and avoid duplicate questions", () => {
@@ -55,7 +54,7 @@ describe("Client Storage Repository Layer (TDD Suite 1)", () => {
   });
 
   describe("Query History Storage", () => {
-    it("should record a history execution item", () => {
+    it("should create the legacy history value without persisting account history in browser storage", () => {
       const historyItem = addHistoryItem({
         question: "Store sales quarterly 2002",
         sql: "SELECT * FROM store_sales LIMIT 5;",
@@ -66,8 +65,7 @@ describe("Client Storage Repository Layer (TDD Suite 1)", () => {
       });
 
       expect(historyItem.id).toBeDefined();
-      const allHistory = getHistoryItems();
-      expect(allHistory.some((h) => h.id === historyItem.id)).toBe(true);
+      expect(getHistoryItems()).toEqual([]);
     });
   });
 });

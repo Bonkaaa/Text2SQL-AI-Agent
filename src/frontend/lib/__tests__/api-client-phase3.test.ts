@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import {
+  ApiError,
   setAuthToken,
   getAuthToken,
   clearAuthToken,
@@ -16,6 +17,7 @@ import {
   createSavedQuery,
   deleteSavedQuery,
   fetchDashboardStats,
+  downloadSavedAnalysisExport,
 } from "../api-client";
 
 describe("API Client Phase 3 Extensions", () => {
@@ -25,7 +27,68 @@ describe("API Client Phase 3 Extensions", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("downloads a protected server export for the selected artifact", async () => {
+    setAuthToken("jwt_saved_export");
+    const blob = new Blob(["saved export"], { type: "text/csv" });
+    const createObjectURL = vi.fn(() => "blob:saved-export");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const fetchMock = global.fetch as any;
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      headers: new Headers({ "Content-Disposition": 'attachment; filename="analysis.csv"' }),
+      blob: async () => blob,
+    });
+    vi.useFakeTimers();
+
+    await downloadSavedAnalysisExport("analysis/1", "csv", "task-1:attempt-2");
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toContain("/api/v1/analyses/analysis%2F1/export?");
+    expect(url).toContain("artifact_key=task-1%3Aattempt-2");
+    expect(options.headers.Authorization).toBe("Bearer jwt_saved_export");
+    expect(options.headers.Accept).toBe("text/csv");
+    expect(createObjectURL).toHaveBeenCalledWith(blob);
+    expect(click).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:saved-export");
+  });
+
+  it("does not start a browser download when an export is aborted while its blob is loading", async () => {
+    setAuthToken("jwt_saved_export_abort");
+    const createObjectURL = vi.fn(() => "blob:aborted-export");
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const controller = new AbortController();
+    let markBlobStarted!: () => void;
+    let resolveBlob!: (value: Blob) => void;
+    const blobStarted = new Promise<void>((resolve) => { markBlobStarted = resolve; });
+    const blobPromise = new Promise<Blob>((resolve) => { resolveBlob = resolve; });
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      headers: new Headers({ "Content-Disposition": 'attachment; filename="analysis.html"' }),
+      blob: () => {
+        markBlobStarted();
+        return blobPromise;
+      },
+    });
+
+    const pending = downloadSavedAnalysisExport("analysis-1", "html", undefined, controller.signal);
+    await blobStarted;
+    const [, options] = (global.fetch as any).mock.calls[0];
+    expect(options.signal).toBe(controller.signal);
+    controller.abort();
+    resolveBlob(new Blob(["ignored"]));
+    await pending;
+
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
   });
 
   it("should manage and attach Bearer token in headers", async () => {
@@ -127,5 +190,21 @@ describe("API Client Phase 3 Extensions", () => {
     });
     const stats = await fetchDashboardStats();
     expect(stats.total_queries).toBe(10);
+  });
+
+  it("rejects in-flight protectedFetch responses if auth token switches mid-flight", async () => {
+    setAuthToken("token_account_a");
+    let resolveFetch!: (resp: Response) => void;
+    (global.fetch as any).mockImplementationOnce(
+      () => new Promise<Response>((done) => { resolveFetch = done; }),
+    );
+    const pending = fetchConversationDetail("conv_shared");
+    setAuthToken("token_account_b");
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "conv_shared", messages: [{ content: "SECRET_A" }] }),
+    } as Response);
+    await expect(pending).rejects.toThrow(ApiError);
   });
 });

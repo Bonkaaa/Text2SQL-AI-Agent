@@ -40,6 +40,33 @@ describe("SQL Formatter & Highlighter (TDD)", () => {
     expect(types).toContain("identifier"); // ss_net_paid, total_paid
   });
 
+  it("preserves alias dots and arithmetic punctuation when rebuilding tokenized SQL", () => {
+    const line = "r.r_name + 1.25 - l_discount * 2";
+    const tokens = tokenizeSqlLine(line);
+
+    expect(tokens.map((token) => token.value).join("")).toBe(line);
+    expect(tokens).toContainEqual({ type: "punctuation", value: "." });
+    expect(tokens).toContainEqual({ type: "operator", value: "-" });
+    expect(tokens).toContainEqual({ type: "number", value: "1.25" });
+  });
+
+  it.each([
+    "SELECT 'north  and south' AS label FROM region",
+    'SELECT o_orderdate::DATE AS "Ngày" FROM orders',
+    "SELECT 'a' || 'b' AS joined FROM region",
+    "SELECT 'it''s and stays' AS label -- from here\nFROM region",
+    'SELECT "order by" FROM region /* where and */',
+  ])("preserves SQL literals, quoted names and operators in %s", (sql) => {
+    const formatted = formatSql(sql);
+    const originalProtected = sql.match(/'(?:(?:'')|[^'])*'|"(?:""|[^"])*"|--[^\n]*|\/\*[\s\S]*?\*\//g) ?? [];
+    for (const value of originalProtected) expect(formatted).toContain(value);
+    for (const line of formatted.split("\n")) {
+      expect(tokenizeSqlLine(line).map((token) => token.value).join("")).toBe(line);
+    }
+    if (sql.includes("::")) expect(formatted).toContain("::DATE");
+    if (sql.includes("||")) expect(formatted).toContain("||");
+  });
+
   it("should handle empty or whitespace sql gracefully", () => {
     expect(formatSql("")).toBe("");
     expect(formatSql("   ")).toBe("");

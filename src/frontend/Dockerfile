@@ -12,6 +12,11 @@ ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+RUN npm prune --omit=dev --ignore-scripts --offline && \
+    test -d node_modules/next && \
+    test ! -d node_modules/vitest && \
+    test ! -d node_modules/vite && \
+    test ! -d node_modules/eslint
 
 FROM node:20-alpine AS runner
 WORKDIR /app

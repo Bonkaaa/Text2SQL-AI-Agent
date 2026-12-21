@@ -165,8 +165,10 @@ describe("cross-tab authentication changes", () => {
       }));
     });
 
-    await waitFor(() => expect(screen.getByTestId("auth-state")).toHaveTextContent("authenticated:u2:false"));
-    expect(window.location.pathname).toBe("/workspace");
-    expect(window.location.search).toBe("");
+    await waitFor(() => {
+      expect(screen.getByTestId("auth-state")).toHaveTextContent("authenticated:u2:false");
+      expect(window.location.pathname).toBe("/workspace");
+      expect(window.location.search).toBe("");
+    });
   });
 });

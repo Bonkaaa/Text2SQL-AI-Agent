@@ -4,8 +4,19 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Check, Code2, Loader2, Play, Shield, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { createSQLRun, decideSQLRun, fetchSQLRun } from "@/lib/api-client";
+import { ApiError, createSQLRun, decideSQLRun, fetchSQLRun } from "@/lib/api-client";
 import { SQLRunResponse } from "@/types/api";
+
+function sqlErrorKey(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 403) return "sql.permissionError";
+    if (error.status === 404) return "sql.runNotFound";
+    if (error.status === 409) return "sql.conflictError";
+    if (error.status === 422) return "sql.validationError";
+    if (error.status >= 500) return "sql.serverError";
+  }
+  return "sql.requestError";
+}
 
 function SQLPageContent() {
   const searchParams = useSearchParams();
@@ -17,7 +28,7 @@ function SQLPageContent() {
   const [sql, setSQL] = useState("");
   const [run, setRun] = useState<SQLRunResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const requestGeneration = useRef(0);
   const loadedRunId = useRef<string | null>(null);
   const loadedActiveRunId = useRef<string | null>(null);
@@ -36,15 +47,15 @@ function SQLPageContent() {
     if (!runFromHistory || activeRunId || loadedRunId.current === runFromHistory) return;
     loadedRunId.current = runFromHistory;
     const controller = new AbortController();
-    setLoadError(false);
+    setLoadError(null);
     void fetchSQLRun(runFromHistory, controller.signal)
       .then((previousRun) => {
         if (controller.signal.aborted) return;
         setSQL(previousRun.sql);
         setRun(null);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoadError(true);
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setLoadError(sqlErrorKey(error));
       });
     return () => {
       controller.abort();
@@ -60,7 +71,7 @@ function SQLPageContent() {
     if (busy || run?.id === activeRunId || loadedActiveRunId.current === activeRunId) return;
     loadedActiveRunId.current = activeRunId;
     const controller = new AbortController();
-    setLoadError(false);
+    setLoadError(null);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
     const restore = async () => {
@@ -69,11 +80,11 @@ function SQLPageContent() {
         if (controller.signal.aborted) return;
         setSQL(activeRun.sql);
         setRun(activeRun);
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) return;
         attempts += 1;
         if (attempts < 6) timer = setTimeout(() => void restore(), 1000);
-        else setLoadError(true);
+        else setLoadError(sqlErrorKey(error));
       }
     };
     void restore();
@@ -94,8 +105,8 @@ function SQLPageContent() {
         if (controller.signal.aborted) return;
         setRun(current);
         if (current.status === "RUNNING") timer = setTimeout(() => void poll(), 1000);
-      } catch {
-        if (!controller.signal.aborted) setLoadError(true);
+      } catch (error) {
+        if (!controller.signal.aborted) setLoadError(sqlErrorKey(error));
       }
     };
     timer = setTimeout(() => void poll(), 1000);
@@ -109,7 +120,7 @@ function SQLPageContent() {
     if (busy || !sql.trim()) return;
     setBusy(true);
     setRun(null);
-    setLoadError(false);
+    setLoadError(null);
     if (!pendingRequest.current || pendingRequest.current.sql !== sql) {
       pendingRequest.current = { id: globalThis.crypto.randomUUID(), sql };
     }
@@ -122,10 +133,10 @@ function SQLPageContent() {
         pendingRequest.current = null;
         setRun(result);
         updateActiveRun(result.id);
-        setLoadError(false);
+        setLoadError(null);
       }
-    } catch {
-      if (generation === requestGeneration.current) setLoadError(true);
+    } catch (error) {
+      if (generation === requestGeneration.current) setLoadError(sqlErrorKey(error));
     } finally {
       if (generation === requestGeneration.current) setBusy(false);
     }
@@ -134,11 +145,11 @@ function SQLPageContent() {
   const decide = async (approved: boolean) => {
     if (!run || busy) return;
     setBusy(true);
-    setLoadError(false);
+    setLoadError(null);
     try {
       setRun(await decideSQLRun(run.id, approved));
-    } catch {
-      setLoadError(true);
+    } catch (error) {
+      setLoadError(sqlErrorKey(error));
     } finally {
       setBusy(false);
     }
@@ -149,7 +160,7 @@ function SQLPageContent() {
     pendingRequest.current = null;
     setRun(null);
     if (activeRunId) updateActiveRun(null);
-    setLoadError(false);
+    setLoadError(null);
   };
 
   const isPending = run?.status === "PENDING_APPROVAL";
@@ -186,7 +197,7 @@ function SQLPageContent() {
           value={sql}
           onChange={(event) => handleSQLChange(event.target.value)}
           placeholder={t("sql.placeholder")}
-          className="min-h-72 w-full resize-y bg-[#101522] p-4 font-mono text-[13px] leading-6 text-slate-100 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-inset focus:ring-primary/60"
+          className="min-h-40 sm:min-h-72 w-full resize-y bg-[#101522] p-4 font-mono text-[13px] leading-6 text-slate-100 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-inset focus:ring-primary/60"
         />
         <div className="flex flex-col justify-between gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center">
           <p className="max-w-2xl text-[11px] leading-relaxed text-muted">{t("sql.safetyHint")}</p>
@@ -200,7 +211,7 @@ function SQLPageContent() {
 
       {loadError && (
         <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose/30 bg-rose-soft/40 p-3 text-xs text-rose">
-          <AlertTriangle className="size-4 shrink-0" aria-hidden />{t("sql.requestError")}
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />{t(loadError)}
         </div>
       )}
 

@@ -16,6 +16,8 @@ import {
   Code2,
   PanelLeftClose,
   PanelLeftOpen,
+  Gauge,
+  BookmarkCheck,
 } from "lucide-react";
 import { DatabaseSwitcher } from "./DatabaseSwitcher";
 import { cn } from "@/lib/utils";
@@ -30,6 +32,8 @@ export function AppSidebar() {
 
   const workspaceNavItems = [
     { name: t("nav.workspace"), href: "/workspace", icon: Sparkles },
+    { name: t("nav.overview"), href: "/overview", icon: Gauge },
+    { name: t("nav.analyses"), href: "/analyses", icon: BookmarkCheck },
     ...(user.role === "Admin" ? [{ name: t("nav.dashboard"), href: "/dashboard", icon: LayoutGrid }] : []),
     { name: t("nav.history"), href: "/history", icon: History },
     { name: t("nav.sql"), href: "/sql", icon: Code2 },
@@ -107,14 +111,17 @@ export function AppSidebar() {
           </div>
           <nav className="grid gap-1" aria-label="Workspace navigation">
             {workspaceNavItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/workspace" && pathname.startsWith(`${item.href}/`));
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg py-2.5 text-xs font-semibold transition-colors duration-150 justify-center",
+                    "flex items-center gap-3 rounded-lg py-2.5 text-xs font-semibold transition-colors duration-150 justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 motion-reduce:transition-none",
                     collapsed ? "md:px-2" : "md:justify-start md:px-3",
                     isActive
                       ? "bg-primary-soft text-primary font-bold shadow-sm"
@@ -122,7 +129,7 @@ export function AppSidebar() {
                   )}
                   title={item.name}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className={collapsed ? "sr-only" : "hidden md:inline truncate"}>{item.name}</span>
                 </Link>
               );
@@ -216,39 +223,36 @@ function SidebarProfile({ collapsed }: { collapsed: boolean }) {
       "relative flex items-center gap-2 border-t border-line pt-3",
       collapsed ? "justify-center" : "justify-center md:justify-start",
     )}>
-      {collapsed ? (
-        <button
-          type="button"
-          onClick={toggleProfile}
-          className="grid size-[31px] shrink-0 place-items-center rounded-full bg-[#dcdcff] text-[10px] font-bold text-[#4242a9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          aria-label={t("nav.accountMenu")}
-          aria-expanded={profileOpen}
-          aria-controls="app-sidebar-profile-menu"
-          title={user.name}
-        >
+      <button
+        type="button"
+        onClick={toggleProfile}
+        className={cn(
+          "group flex items-center rounded-lg text-left transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+          collapsed
+            ? "size-[34px] justify-center"
+            : "size-[34px] justify-center md:h-auto md:w-full md:justify-start md:gap-2 md:p-1",
+        )}
+        aria-label={`${t("nav.accountMenu")} — ${user.name} — Role: ${user.role}`}
+        aria-expanded={profileOpen}
+        aria-controls="app-sidebar-profile-menu"
+        title={user.name}
+      >
+        <span className="grid size-[31px] shrink-0 place-items-center rounded-full bg-[#dcdcff] text-[10px] font-bold text-[#4242a9]">
           {initials}
-        </button>
-      ) : (
-        <>
-          <div className="grid size-[31px] shrink-0 place-items-center rounded-full bg-[#dcdcff] text-[10px] font-bold text-[#4242a9]">
-            {initials}
-          </div>
-          <div className="hidden min-w-0 flex-1 leading-tight md:block">
-            <div className="truncate text-[11px] font-bold text-foreground">{user.name}</div>
-            <div className="truncate text-[10px] text-muted">Role: {user.role}</div>
-          </div>
-          <button
-            type="button"
-            onClick={toggleProfile}
-            className="ml-auto hidden rounded p-1 text-muted transition-colors hover:bg-surface-2 hover:text-foreground md:block"
-            aria-label={t("nav.accountMenu")}
-            aria-expanded={profileOpen}
-            aria-controls="app-sidebar-profile-menu"
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
-        </>
-      )}
+        </span>
+        {!collapsed && (
+          <>
+            <span className="hidden min-w-0 flex-1 leading-tight md:block">
+              <span className="block truncate text-[11px] font-bold text-foreground">{user.name}</span>
+              <span className="block truncate text-[10px] text-muted">Role: {user.role}</span>
+            </span>
+            <MoreHorizontal
+              aria-hidden="true"
+              className="ml-auto hidden h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-foreground md:block"
+            />
+          </>
+        )}
+      </button>
 
       {/* Profile Dropdown */}
       {profileOpen && (

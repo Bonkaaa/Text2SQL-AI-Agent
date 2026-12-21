@@ -53,7 +53,7 @@ const systemItems = [
 function historyResult(items: typeof systemItems | typeof personalItem[] = []) {
   return {
     historyItems: items,
-    counts: { SUCCESS: items.length, BLOCKED: 0, ERROR: 0, PENDING: 0 },
+    counts: { SUCCESS: items.length, PARTIAL: 0, BLOCKED: 0, ERROR: 0, PENDING: 0 },
     total: items.length,
     loading: false,
     loadingMore: false,

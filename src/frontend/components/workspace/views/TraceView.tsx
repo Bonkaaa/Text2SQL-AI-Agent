@@ -4,6 +4,7 @@ import React from "react";
 import { CheckCircle2, Clock, Database, Layers, Loader2, Timer, XCircle } from "lucide-react";
 import { QueryResponse, TraceEvent } from "@/types/api";
 import { formatDuration } from "@/lib/formatters";
+import { taskDisplayDescription } from "@/lib/task-display";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface TraceViewProps {
@@ -107,8 +108,8 @@ export function TraceView({ response, events, isLive = false }: TraceViewProps) 
           : latest?.status || "running");
         const taskSucceeded = taskStatus === "completed";
         const retryCount = taskSucceeded ? Math.max(0, attemptNumbers.length - 1) : 0;
-        const title = task?.description
-          || taskEvents.find((event) => event.task_description)?.task_description
+        const title = taskDisplayDescription(task?.description
+          || taskEvents.find((event) => event.task_description)?.task_description)
           || taskId;
         const expanded = !taskSucceeded && (
           taskStatus === "failed"
@@ -207,7 +208,7 @@ export function TraceView({ response, events, isLive = false }: TraceViewProps) 
                     <span className={`mt-0.5 rounded-full p-1 ${color}`}>{icon}</span>
                     <div>
                       <span className="text-[10px] font-bold text-muted">{t(`workspace.traceStatus.${status}`)}</span>
-                      <p className="mt-0.5 text-xs font-semibold leading-snug text-foreground">{task.description}</p>
+                      <p className="mt-0.5 text-xs font-semibold leading-snug text-foreground">{taskDisplayDescription(task.description) || task.task_id}</p>
                     </div>
                   </div>
                   {linkedArtifact?.execution_time_ms !== undefined && (

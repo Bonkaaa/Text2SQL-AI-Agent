@@ -59,7 +59,7 @@ export function QueryComposer({
   };
 
   return (
-    <div className="p-3 border-t border-line bg-surface">
+    <div className="shrink-0 p-3 border-t border-line bg-surface">
       <form
         onSubmit={handleFormSubmit}
         className="border border-line-strong rounded-xl p-2.5 bg-surface focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition shadow-card"

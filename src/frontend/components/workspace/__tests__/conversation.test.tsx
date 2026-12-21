@@ -1,14 +1,19 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryComposer } from "../QueryComposer";
 import { ClarificationChips } from "../ClarificationChips";
 import { HITLApprovalBanner } from "../HITLApprovalBanner";
 import { MessageItem } from "../MessageItem";
 import { ConversationPanel } from "../ConversationPanel";
 import { WorkspaceMessage } from "@/hooks/useWorkspace";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Admin" } }) }));
+
+function renderEnglish(ui: React.ReactNode) {
+  return render(<LanguageProvider initialLocale="en">{ui}</LanguageProvider>);
+}
 
 describe("Conversation Panel Components (TDD Suite 3)", () => {
   it("scrolls to and focuses the requested assistant turn", () => {
@@ -20,7 +25,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
       { id: "a1", turnId: "turn-1", role: "assistant", content: "Answer", timestamp: "", status: "SUCCESS" },
     ];
 
-    render(
+    renderEnglish(
       <ConversationPanel
         messages={messages}
         isLoading={false}
@@ -41,20 +46,20 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
   });
 
   describe("QueryComposer", () => {
-    it("should call onSubmit on Enter without Shift", () => {
+    it("should call onSubmit on Enter without Shift", async () => {
       const handleSubmit = vi.fn();
-      render(<QueryComposer onSubmit={handleSubmit} isLoading={false} />);
+      renderEnglish(<QueryComposer onSubmit={handleSubmit} isLoading={false} />);
 
       const textarea = screen.getByPlaceholderText(/Ask a question about your data/i);
       fireEvent.change(textarea, { target: { value: "Show store sales 2003" } });
-      fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false });
+      await act(async () => { fireEvent.keyDown(textarea, { key: "Enter", shiftKey: false }); });
 
       expect(handleSubmit).toHaveBeenCalledWith("Show store sales 2003");
     });
 
     it("should not call onSubmit on Shift+Enter", () => {
       const handleSubmit = vi.fn();
-      render(<QueryComposer onSubmit={handleSubmit} isLoading={false} />);
+      renderEnglish(<QueryComposer onSubmit={handleSubmit} isLoading={false} />);
 
       const textarea = screen.getByPlaceholderText(/Ask a question about your data/i);
       fireEvent.change(textarea, { target: { value: "Line 1" } });
@@ -64,7 +69,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
     });
 
     it("should disable button when loading", () => {
-      render(<QueryComposer onSubmit={vi.fn()} isLoading={true} />);
+      renderEnglish(<QueryComposer onSubmit={vi.fn()} isLoading={true} />);
       const button = screen.getByRole("button", { name: /send question/i });
       expect(button).toBeDisabled();
     });
@@ -73,7 +78,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
   describe("ClarificationChips", () => {
     it("should render question and clickable options", () => {
       const handleSelect = vi.fn();
-      render(
+      renderEnglish(
         <ClarificationChips
           question="Bạn muốn lọc theo năm nào?"
           options={["Năm 2002", "Năm 2003"]}
@@ -103,7 +108,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
       );
 
       expect(screen.getByText(/^0 B$/)).toBeInTheDocument();
-      const approveBtn = screen.getByRole("button", { name: /^Continue$/ });
+      const approveBtn = screen.getByRole("button", { name: /^Tiếp tục$/ });
       fireEvent.click(approveBtn);
 
       expect(handleApprove).toHaveBeenCalledWith(preview, true);
@@ -118,7 +123,7 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
         content: "Top 10 products",
         timestamp: "10:00 AM",
       };
-      render(<MessageItem message={msg} />);
+      renderEnglish(<MessageItem message={msg} />);
       expect(screen.getByText("Top 10 products")).toBeInTheDocument();
     });
 
@@ -136,14 +141,14 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
         },
       };
       msg.queryResponse!.status = "PARTIAL";
-      render(<MessageItem message={msg} />);
+      renderEnglish(<MessageItem message={msg} />);
       expect(screen.getByRole("status")).toHaveTextContent("Results may be incomplete");
       expect(screen.getByText("Result summarized.")).toBeInTheDocument();
       expect(screen.getByText("1.25s total")).toBeInTheDocument();
     });
   });
   it("keeps executed steps in a cancelled turn and excludes unexecuted SQL", () => {
-    render(<MessageItem message={{
+    renderEnglish(<MessageItem message={{
       id: "assistant-t1", turnId: "t1", role: "assistant", timestamp: "", content: "",
       queryResponse: {
         session_id: "c1", status: "CANCELLED", question: "Regions", is_partial: true,
@@ -166,13 +171,19 @@ describe("Conversation Panel Components (TDD Suite 3)", () => {
     const details = screen.getByText("View details").closest("details")!;
     details.open = true;
     fireEvent(details, new Event("toggle", { bubbles: true }));
-    expect(screen.getAllByText("r_name").length).toBeGreaterThan(0);
-    expect(screen.queryByText("n_name")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "SQL" }));
+    const sqlPanel = screen.getByRole("tabpanel");
+    const displayedSql = Array.from(sqlPanel.querySelectorAll("pre > span:nth-child(even)"))
+      .map((line) => line.textContent)
+      .join("\n");
+    expect(displayedSql).toContain("SELECT r_name");
+    expect(displayedSql).toContain("FROM region");
+    expect(displayedSql).not.toContain("SELECT n_name");
   });
 
   it.each(["EXPIRED", "SECURITY_BLOCKED"] as const)("shows %s without a decision action", (status) => {
     const approve = vi.fn();
-    render(<MessageItem conversationId="c1" onApprove={approve} message={{
+    renderEnglish(<MessageItem conversationId="c1" onApprove={approve} message={{
       id: "assistant-t1", turnId: "t1", role: "assistant", timestamp: "", content: "",
       queryResponse: {
         session_id: "c1", status, question: "Regions",

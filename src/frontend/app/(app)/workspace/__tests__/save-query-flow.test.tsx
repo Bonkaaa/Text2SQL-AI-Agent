@@ -5,8 +5,16 @@ import WorkspacePage from "../page";
 import * as apiClient from "@/lib/api-client";
 import { getSavedQueries } from "@/lib/storage";
 import { QueryResponse } from "@/types/api";
+import { LanguageProvider } from "@/context/LanguageContext";
+
+const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("@/lib/api-client");
+vi.mock("next/navigation", () => ({
+  useRouter: () => navigation,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  usePathname: () => "/workspace",
+}));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { role: "Analyst" }, logout: vi.fn() }) }));
 
 const mockResponse: QueryResponse = {
@@ -22,6 +30,8 @@ const mockResponse: QueryResponse = {
 describe("Save Query Flow from Workspace (TDD Suite 5)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiClient.onSessionChanged).mockReturnValue(() => {});
+    vi.mocked(apiClient.onAccountTokenChanged).mockReturnValue(() => {});
     vi.mocked(apiClient.fetchConversations).mockResolvedValue([]);
     vi.mocked(apiClient.createConversation).mockResolvedValue({
       id: mockResponse.session_id, title: "", created_at: "", updated_at: "", message_count: 0,
@@ -32,7 +42,11 @@ describe("Save Query Flow from Workspace (TDD Suite 5)", () => {
   it("keeps the bookmark action out of chat", async () => {
     vi.mocked(apiClient.askQuery).mockResolvedValueOnce(mockResponse);
 
-    render(<WorkspacePage />);
+    render(
+      <LanguageProvider initialLocale="en">
+        <WorkspacePage />
+      </LanguageProvider>,
+    );
 
     // 1. Submit query
     const input = screen.getByPlaceholderText(/Ask a question about your data/i);

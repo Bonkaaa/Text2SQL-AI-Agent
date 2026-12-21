@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import DataSourcesPage from "../page";
 import { TPCH_TABLES } from "@/data/tpchCatalog";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -36,10 +37,14 @@ describe("Data Sources Full Integration Flow (TDD Suite 5)", () => {
   });
 
   it("renders the live TPC-H schema and opens a reviewable chat draft", async () => {
-    render(<DataSourcesPage />);
+    render(
+      <LanguageProvider initialLocale="en">
+        <DataSourcesPage />
+      </LanguageProvider>,
+    );
 
-    expect(await screen.findByText(/Nguồn dữ liệu & Khám phá Schema/i)).toBeInTheDocument();
-    expect(screen.getByText(/DuckDB TPC-H Benchmark/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Data sources & Schema/i)).toBeInTheDocument();
+    expect(screen.getByText(/DuckDB TPC-H warehouse/i)).toBeInTheDocument();
     expect(screen.getByText(/Connected|Đã kết nối/i)).toBeInTheDocument();
 
     expect(screen.getAllByText("orders").length).toBeGreaterThan(0);
