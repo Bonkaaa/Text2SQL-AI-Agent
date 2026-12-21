@@ -3,9 +3,8 @@
 import json
 from pathlib import Path
 
-import duckdb
-
 from src.config import get_settings
+from src.utils.db_connector import open_duckdb_connection
 
 settings = get_settings()
 
@@ -88,7 +87,7 @@ def test_all_ground_truth_sqls_executable():
         from src.utils.tpch_seeder import seed_tpch_data
 
         seed_tpch_data(db_path=db_path, scale_factor=0.01)
-    con = duckdb.connect(db_path, read_only=True)
+    con = open_duckdb_connection(db_path, read_only=True)
     failures = []
     try:
         for item in data:

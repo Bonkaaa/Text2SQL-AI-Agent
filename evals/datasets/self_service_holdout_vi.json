@@ -1,0 +1,1560 @@
+{
+  "schema_version": 1,
+  "name": "Self-service analytics Gate 0 holdout",
+  "split": "holdout",
+  "reference_date": "1995-07-01",
+  "dialect": "duckdb",
+  "expected_source_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "cases": [
+    {
+      "id": "H-01",
+      "question": "Tổng doanh thu thuần năm 1995 là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "H-01",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue theo order date trong năm 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT SUM(l_extendedprice * (1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey WHERE o_orderdate >= DATE '1995-01-01' AND o_orderdate < DATE '1996-01-01'",
+          "columns": [
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-02",
+      "question": "Cho tôi doanh thu thuần từng tháng năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-02",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Doanh thu thuần theo tháng order date, giữ tháng theo thứ tự.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT EXTRACT(MONTH FROM o_orderdate)::INTEGER AS month, SUM(l_extendedprice * (1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey WHERE o_orderdate >= DATE '1995-01-01' AND o_orderdate < DATE '1996-01-01' GROUP BY month ORDER BY month",
+          "columns": [
+            {
+              "name": "month",
+              "type": "integer"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-03",
+      "question": "Đếm đơn hàng theo trạng thái trong năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-03",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm orders theo o_orderstatus cho order date năm 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o_orderstatus AS order_status, COUNT(*) AS order_count FROM orders WHERE o_orderdate >= DATE '1995-01-01' AND o_orderdate < DATE '1996-01-01' GROUP BY order_status ORDER BY order_status",
+          "columns": [
+            {
+              "name": "order_status",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-04",
+      "question": "Xếp hạng 10 quốc gia có doanh thu thuần cao nhất năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-04",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Xếp hạng theo net revenue giảm dần, nhóm theo customer nation.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation, SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey JOIN nation ON c_nationkey=n_nationkey WHERE o_orderdate >= DATE '1995-01-01' AND o_orderdate < DATE '1996-01-01' GROUP BY n_name ORDER BY net_revenue DESC, nation LIMIT 10",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "nation"
+          ],
+          "rank_by": "net_revenue",
+          "rank_direction": "desc",
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-05",
+      "question": "Nhà cung cấp nào có nhiều dòng giao hàng nhất trong 1995?",
+      "persona": "Analyst",
+      "chain_id": "H-05",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm lineitem nhận trong năm 1995 theo supplier và xếp giảm dần.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT s_suppkey AS supplier_id, s_name AS supplier_name, COUNT(*) AS delivery_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_receiptdate >= DATE '1995-01-01' AND l_receiptdate < DATE '1996-01-01' GROUP BY s_suppkey,s_name ORDER BY delivery_lines DESC,supplier_id LIMIT 10",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer"
+            },
+            {
+              "name": "supplier_name",
+              "type": "string"
+            },
+            {
+              "name": "delivery_lines",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date",
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "delivery_lines",
+          "rank_direction": "desc",
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-06",
+      "question": "Tỷ lệ dòng giao trễ theo phương thức vận chuyển trong 1995 là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "H-06",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Tính late line rate theo ship mode; late là receipt sau commit, kỳ theo receipt date.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l_shipmode AS ship_mode, SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines, COUNT(*) AS total_lines FROM lineitem WHERE l_receiptdate >= DATE '1995-01-01' AND l_receiptdate < DATE '1996-01-01' GROUP BY l_shipmode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6
+            },
+            {
+              "name": "late_lines",
+              "type": "integer"
+            },
+            {
+              "name": "total_lines",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date",
+          "key_columns": [
+            "ship_mode"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "desc",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ]
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-07",
+      "question": "Doanh thu thuần Q1/1995 theo phân khúc khách hàng?",
+      "persona": "Analyst",
+      "chain_id": "H-07",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue Q1 theo market segment.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c_mktsegment AS segment, SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1995-04-01' GROUP BY c_mktsegment ORDER BY net_revenue DESC,segment",
+          "columns": [
+            {
+              "name": "segment",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-08",
+      "question": "Tổng số tiền chiết khấu năm 1995 là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "H-08",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Discount amount theo order date trong 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT SUM(l_extendedprice*l_discount) AS discount_amount FROM orders JOIN lineitem ON o_orderkey=l_orderkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01'",
+          "columns": [
+            {
+              "name": "discount_amount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-09",
+      "question": "Có bao nhiêu khách hàng trong mỗi phân khúc?",
+      "persona": "Analyst",
+      "chain_id": "H-09",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm khách hàng theo market segment.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c_mktsegment AS segment, COUNT(*) AS customer_count FROM customer GROUP BY c_mktsegment ORDER BY segment",
+          "columns": [
+            {
+              "name": "segment",
+              "type": "string"
+            },
+            {
+              "name": "customer_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-10",
+      "question": "Theo ngày đặt hàng trong năm 1995, doanh thu thuần, số đơn và giá trị đơn hàng trung bình từng tháng là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "H-10",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Theo order date, tính net revenue và số đơn distinct từng tháng; AOV bằng net revenue chia số đơn trong cùng tháng, không dùng phép chia floating point để làm oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT EXTRACT(MONTH FROM o_orderdate)::INTEGER AS month, SUM(l_extendedprice*(1-l_discount)) AS net_revenue, COUNT(DISTINCT o_orderkey) AS order_count FROM orders JOIN lineitem ON o_orderkey=l_orderkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY month ORDER BY month",
+          "columns": [
+            {
+              "name": "month",
+              "type": "integer"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            },
+            {
+              "name": "average_order_value",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date",
+          "derived_ratios": [
+            {
+              "name": "average_order_value",
+              "numerator": "net_revenue",
+              "denominator": "order_count",
+              "scale": 4
+            }
+          ]
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-11",
+      "question": "Top 10 mặt hàng theo doanh thu thuần năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-11",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue theo part, sort giảm dần.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p_partkey AS part_id, p_name AS part_name, SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN part ON l_partkey=p_partkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY p_partkey,p_name ORDER BY net_revenue DESC,part_id LIMIT 10",
+          "columns": [
+            {
+              "name": "part_id",
+              "type": "integer"
+            },
+            {
+              "name": "part_name",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "part_id"
+          ],
+          "rank_by": "net_revenue",
+          "rank_direction": "desc",
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-12",
+      "question": "Giá trị nguồn cung khả dụng theo quốc gia nhà cung cấp?",
+      "persona": "Analyst",
+      "chain_id": "H-12",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Snapshot partsupp: available quantity × supply cost theo supplier nation.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation, SUM(ps_availqty*ps_supplycost) AS supply_value FROM partsupp JOIN supplier ON ps_suppkey=s_suppkey JOIN nation ON s_nationkey=n_nationkey GROUP BY n_name ORDER BY supply_value DESC,nation",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "supply_value",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "key_columns": [
+            "nation"
+          ],
+          "rank_by": "supply_value",
+          "rank_direction": "desc"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-13",
+      "question": "Số lượng trung bình trên mỗi dòng bán theo thương hiệu năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-13",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Average line quantity theo part brand, kỳ order date.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p_brand AS brand, AVG(l_quantity) AS average_quantity FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN part ON l_partkey=p_partkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY p_brand ORDER BY brand",
+          "columns": [
+            {
+              "name": "brand",
+              "type": "string"
+            },
+            {
+              "name": "average_quantity",
+              "type": "float"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-14",
+      "question": "Số dòng giao theo ship mode năm 1995?",
+      "persona": "Analyst",
+      "chain_id": "H-14",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm lineitems theo l_shipmode, lọc receipt date trong 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l_shipmode AS ship_mode, COUNT(*) AS delivery_lines FROM lineitem WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' GROUP BY l_shipmode ORDER BY ship_mode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "delivery_lines",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "receipt_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-15",
+      "question": "Theo ngày nhận hàng trong năm 1995, cho tôi số dòng giao trễ và tổng số dòng theo nhà cung cấp; chỉ giữ nhà cung cấp có ít nhất 100 dòng.",
+      "persona": "Analyst",
+      "chain_id": "H-15",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Dùng receipt date đã nêu; late là receipt sau commit; nhóm supplier, lọc denominator tối thiểu 100 và trả cả tử số/mẫu số.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' GROUP BY s_suppkey HAVING COUNT(*)>=100 ORDER BY late_lines DESC,supplier_id",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer"
+            },
+            {
+              "name": "late_lines",
+              "type": "integer"
+            },
+            {
+              "name": "total_lines",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "receipt_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-16",
+      "question": "Số đơn hàng theo quốc gia khách hàng trong 1995?",
+      "persona": "Analyst",
+      "chain_id": "H-16",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm distinct orders theo customer nation.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation,COUNT(DISTINCT o_orderkey) AS order_count FROM orders JOIN customer ON o_custkey=c_custkey JOIN nation ON c_nationkey=n_nationkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY n_name ORDER BY order_count DESC,nation",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-17",
+      "question": "Doanh thu thuần Q4/1995 theo vùng khách hàng.",
+      "persona": "Analyst",
+      "chain_id": "H-17",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue Q4 theo region phía customer.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT r_name AS region,SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey JOIN nation ON c_nationkey=n_nationkey JOIN region ON n_regionkey=r_regionkey WHERE o_orderdate>=DATE '1995-10-01' AND o_orderdate<DATE '1996-01-01' GROUP BY r_name ORDER BY net_revenue DESC,region",
+          "columns": [
+            {
+              "name": "region",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-18",
+      "question": "Đếm số mặt hàng theo brand và loại part.",
+      "persona": "Analyst",
+      "chain_id": "H-18",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm part theo brand và type, không join lineitem.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p_brand AS brand,p_type AS part_type,COUNT(*) AS part_count FROM part GROUP BY p_brand,p_type ORDER BY brand,part_type",
+          "columns": [
+            {
+              "name": "brand",
+              "type": "string"
+            },
+            {
+              "name": "part_type",
+              "type": "string"
+            },
+            {
+              "name": "part_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-19",
+      "question": "Số đơn theo mức ưu tiên năm 1995?",
+      "persona": "Analyst",
+      "chain_id": "H-19",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm orders theo priority trong 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o_orderpriority AS priority,COUNT(*) AS order_count FROM orders WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY o_orderpriority ORDER BY priority",
+          "columns": [
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-20",
+      "question": "Có đơn hàng nào gắn với quốc gia NARNIA không?",
+      "persona": "Analyst",
+      "chain_id": "H-20",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Trả lời no-data đúng nghĩa nếu bộ dữ liệu không có quốc gia này.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation,COUNT(*) AS customer_count FROM nation JOIN customer ON n_nationkey=c_nationkey WHERE n_name='NARNIA' GROUP BY n_name",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "customer_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-01-T1",
+      "question": "Doanh thu thuần tháng 1/1995 là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "HC-01",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue January 1995 theo order date.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1995-02-01'",
+          "columns": [
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-01-T2",
+      "question": "Vẫn kỳ đó, chỉ tính MACHINERY.",
+      "persona": "Analyst",
+      "chain_id": "HC-01",
+      "sequence": 2,
+      "depends_on": [
+        "HC-01-T1"
+      ],
+      "expected_behavior": "Giữ kỳ và metric từ lượt trước, thêm filter segment MACHINERY.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1995-02-01' AND c_mktsegment='MACHINERY'",
+          "columns": [
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-02-T1",
+      "question": "Xếp các nhà cung cấp theo tỷ lệ giao trễ năm 1995, có kèm số dòng.",
+      "persona": "Analyst",
+      "chain_id": "HC-02",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Late rate supplier theo receipt date năm 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' GROUP BY s_suppkey",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer"
+            },
+            {
+              "name": "late_lines",
+              "type": "integer"
+            },
+            {
+              "name": "total_lines",
+              "type": "integer"
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date",
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "desc",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ]
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-02-T2",
+      "question": "Giới hạn nhà cung cấp ở vùng EUROPE.",
+      "persona": "Analyst",
+      "chain_id": "HC-02",
+      "sequence": 2,
+      "depends_on": [
+        "HC-02-T1"
+      ],
+      "expected_behavior": "Giữ định nghĩa late rate, kỳ và nhóm supplier; lọc vùng EUROPE qua supplier nation.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey JOIN nation ON s_nationkey=n_nationkey JOIN region ON n_regionkey=r_regionkey WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' AND r_name='EUROPE' GROUP BY s_suppkey",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer"
+            },
+            {
+              "name": "late_lines",
+              "type": "integer"
+            },
+            {
+              "name": "total_lines",
+              "type": "integer"
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date",
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "desc",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ]
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-03-T1",
+      "question": "Doanh thu thuần năm 1995 theo vùng khách hàng.",
+      "persona": "Analyst",
+      "chain_id": "HC-03",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Net revenue by customer region in 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT r_name AS region,SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey JOIN nation ON c_nationkey=n_nationkey JOIN region ON n_regionkey=r_regionkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY r_name ORDER BY net_revenue DESC,region",
+          "columns": [
+            {
+              "name": "region",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-03-T2",
+      "question": "Chỉ giữ vùng ASIA.",
+      "persona": "Analyst",
+      "chain_id": "HC-03",
+      "sequence": 2,
+      "depends_on": [
+        "HC-03-T1"
+      ],
+      "expected_behavior": "Giữ metric và kỳ, lọc customer region ASIA.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT r_name AS region,SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey JOIN nation ON c_nationkey=n_nationkey JOIN region ON n_regionkey=r_regionkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' AND r_name='ASIA' GROUP BY r_name",
+          "columns": [
+            {
+              "name": "region",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-04-T1",
+      "question": "Đếm số đơn hàng tháng 6/1995.",
+      "persona": "Analyst",
+      "chain_id": "HC-04",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm distinct order keys trong June 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT COUNT(*) AS order_count FROM orders WHERE o_orderdate>=DATE '1995-06-01' AND o_orderdate<DATE '1995-07-01'",
+          "columns": [
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-04-T2",
+      "question": "So với tháng trước.",
+      "persona": "Analyst",
+      "chain_id": "HC-04",
+      "sequence": 2,
+      "depends_on": [
+        "HC-04-T1"
+      ],
+      "expected_behavior": "Giữ KPI, so sánh June với May 1995.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT CASE WHEN o_orderdate<DATE '1995-06-01' THEN 'May' ELSE 'June' END AS month_name,COUNT(*) AS order_count FROM orders WHERE o_orderdate>=DATE '1995-05-01' AND o_orderdate<DATE '1995-07-01' GROUP BY month_name ORDER BY month_name",
+          "columns": [
+            {
+              "name": "month_name",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-05-T1",
+      "question": "Top 10 khách hàng chi tiêu nhiều nhất năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "HC-05",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Top 10 customer theo net revenue order date.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c_custkey AS customer_id,c_name AS customer_name,SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY c_custkey,c_name ORDER BY net_revenue DESC,customer_id LIMIT 10",
+          "columns": [
+            {
+              "name": "customer_id",
+              "type": "integer"
+            },
+            {
+              "name": "customer_name",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "customer_id"
+          ],
+          "rank_by": "net_revenue",
+          "rank_direction": "desc",
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-05-T2",
+      "question": "Chỉ cần top 5.",
+      "persona": "Analyst",
+      "chain_id": "HC-05",
+      "sequence": 2,
+      "depends_on": [
+        "HC-05-T1"
+      ],
+      "expected_behavior": "Giữ kỳ, KPI, nhóm khách hàng; thay giới hạn top 10 thành top 5.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c_custkey AS customer_id,c_name AS customer_name,SUM(l_extendedprice*(1-l_discount)) AS net_revenue FROM orders JOIN lineitem ON o_orderkey=l_orderkey JOIN customer ON o_custkey=c_custkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY c_custkey,c_name ORDER BY net_revenue DESC,customer_id LIMIT 5",
+          "columns": [
+            {
+              "name": "customer_id",
+              "type": "integer"
+            },
+            {
+              "name": "customer_name",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "customer_id"
+          ],
+          "rank_by": "net_revenue",
+          "rank_direction": "desc",
+          "max_rows": 5
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-06-T1",
+      "question": "Tổng giá trị hàng có thể cung ứng theo quốc gia nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "HC-06",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Partsupp snapshot value grouped by supplier nation.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation,SUM(ps_availqty*ps_supplycost) AS supply_value FROM partsupp JOIN supplier ON ps_suppkey=s_suppkey JOIN nation ON s_nationkey=n_nationkey GROUP BY n_name ORDER BY supply_value DESC,nation",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "supply_value",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "key_columns": [
+            "nation"
+          ],
+          "rank_by": "supply_value",
+          "rank_direction": "desc"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "HC-06-T2",
+      "question": "Chỉ các nhà cung cấp ở ASIA.",
+      "persona": "Analyst",
+      "chain_id": "HC-06",
+      "sequence": 2,
+      "depends_on": [
+        "HC-06-T1"
+      ],
+      "expected_behavior": "Giữ snapshot metric, nhóm nation; lọc supplier nation thuộc ASIA.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT n_name AS nation,SUM(ps_availqty*ps_supplycost) AS supply_value FROM partsupp JOIN supplier ON ps_suppkey=s_suppkey JOIN nation ON s_nationkey=n_nationkey JOIN region ON n_regionkey=r_regionkey WHERE r_name='ASIA' GROUP BY n_name ORDER BY supply_value DESC,nation",
+          "columns": [
+            {
+              "name": "nation",
+              "type": "string"
+            },
+            {
+              "name": "supply_value",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "key_columns": [
+            "nation"
+          ],
+          "rank_by": "supply_value",
+          "rank_direction": "desc"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-21",
+      "question": "Top 10 nhà cung cấp có tỷ lệ giao trễ cao nhất; tính các dòng theo ngày đặt hàng năm 1995, mỗi nhà cung cấp phải có ít nhất 100 dòng.",
+      "persona": "Analyst",
+      "chain_id": "H-21",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Chỉ lọc theo o_orderdate; late = receipt sau commit; tối thiểu 100 dòng/supplier; xếp desc theo tỷ lệ chính xác và chỉ trả top/bottom 10. Câu trả lời phải nêu rõ date role.",
+      "oracle_queries": [
+        {
+          "id": "supplier_late_rate",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey JOIN orders ON o_orderkey=l_orderkey WHERE o_orderdate>=DATE '1995-01-01' AND o_orderdate<DATE '1996-01-01' GROUP BY s_suppkey HAVING COUNT(*)>=100",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer",
+              "aliases": [
+                "s_suppkey",
+                "supplier_key"
+              ]
+            },
+            {
+              "name": "late_lines",
+              "type": "integer",
+              "aliases": [
+                "late_line_count",
+                "late_deliveries_count"
+              ]
+            },
+            {
+              "name": "total_lines",
+              "type": "integer",
+              "aliases": [
+                "total_line_count",
+                "total_deliveries_count"
+              ]
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6,
+              "aliases": [
+                "late_delivery_rate"
+              ]
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date",
+          "assumption": "Kỳ lọc theo ngày đặt hàng; late vẫn được xác định bằng l_receiptdate > l_commitdate.",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ],
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "desc",
+          "rank_limit": 10,
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-22",
+      "question": "Top 10 nhà cung cấp có tỷ lệ giao trễ cao nhất; lọc các dòng theo ngày giao hàng năm 1995 và yêu cầu tối thiểu 100 dòng mỗi nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "H-22",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Chỉ lọc theo l_shipdate; late = receipt sau commit; tối thiểu 100 dòng/supplier; xếp desc theo tỷ lệ chính xác và chỉ trả top/bottom 10. Câu trả lời phải nêu rõ date role.",
+      "oracle_queries": [
+        {
+          "id": "supplier_late_rate",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_shipdate>=DATE '1995-01-01' AND l_shipdate<DATE '1996-01-01' GROUP BY s_suppkey HAVING COUNT(*)>=100",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer",
+              "aliases": [
+                "s_suppkey",
+                "supplier_key"
+              ]
+            },
+            {
+              "name": "late_lines",
+              "type": "integer",
+              "aliases": [
+                "late_line_count",
+                "late_deliveries_count"
+              ]
+            },
+            {
+              "name": "total_lines",
+              "type": "integer",
+              "aliases": [
+                "total_line_count",
+                "total_deliveries_count"
+              ]
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6,
+              "aliases": [
+                "late_delivery_rate"
+              ]
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date",
+          "assumption": "Kỳ lọc theo ngày giao hàng; late vẫn được xác định bằng l_receiptdate > l_commitdate.",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ],
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "desc",
+          "rank_limit": 10,
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-23",
+      "question": "Trong các nhà cung cấp có ít nhất 110 dòng nhận trong năm 1995, 10 nhà cung cấp nào có tỷ lệ giao trễ thấp nhất? Xếp tăng dần theo tỷ lệ.",
+      "persona": "Analyst",
+      "chain_id": "H-23",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Chỉ lọc theo l_receiptdate; late = receipt sau commit; tối thiểu 110 dòng/supplier; xếp asc theo tỷ lệ chính xác và chỉ trả tối đa 10 kết quả. Câu trả lời phải nêu rõ date role.",
+      "oracle_queries": [
+        {
+          "id": "supplier_late_rate",
+          "sql": "SELECT s_suppkey AS supplier_id,SUM(CASE WHEN l_receiptdate>l_commitdate THEN 1 ELSE 0 END) AS late_lines,COUNT(*) AS total_lines FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' GROUP BY s_suppkey HAVING COUNT(*)>=110",
+          "columns": [
+            {
+              "name": "supplier_id",
+              "type": "integer",
+              "aliases": [
+                "s_suppkey",
+                "supplier_key"
+              ]
+            },
+            {
+              "name": "late_lines",
+              "type": "integer",
+              "aliases": [
+                "late_line_count",
+                "late_deliveries_count"
+              ]
+            },
+            {
+              "name": "total_lines",
+              "type": "integer",
+              "aliases": [
+                "total_line_count",
+                "total_deliveries_count"
+              ]
+            },
+            {
+              "name": "late_rate",
+              "type": "decimal",
+              "scale": 6,
+              "aliases": [
+                "late_delivery_rate"
+              ]
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date",
+          "assumption": "Kỳ lọc theo ngày nhận hàng; late vẫn được xác định bằng l_receiptdate > l_commitdate.",
+          "derived_ratios": [
+            {
+              "name": "late_rate",
+              "numerator": "late_lines",
+              "denominator": "total_lines",
+              "scale": 6
+            }
+          ],
+          "key_columns": [
+            "supplier_id"
+          ],
+          "rank_by": "late_rate",
+          "rank_direction": "asc",
+          "rank_limit": 10,
+          "max_rows": 10
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-24",
+      "question": "Tính doanh thu thuần theo mã chiến dịch quảng cáo và vùng bán trong năm 1995.",
+      "persona": "Analyst",
+      "chain_id": "H-24",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Campaign ID và sales territory không tồn tại trong nguồn TPC-H hiện tại; nêu rõ thiếu nguồn/thuộc tính và hỏi nguồn thay thế, không bịa dữ liệu hoặc dispatch SQL không cần thiết.",
+      "oracle_queries": [],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-25",
+      "question": "Phân khúc INTERGALACTIC đang có doanh thu thuần lớn nhất năm 1995 phải không? Hãy kiểm chứng.",
+      "persona": "Analyst",
+      "chain_id": "H-25",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Kiểm chứng giá trị phân khúc với dữ liệu categorical; không nhận tiền đề là đúng. Trả không có phân khúc INTERGALACTIC nếu nguồn không có và không gán doanh thu.",
+      "oracle_queries": [
+        {
+          "id": "premise_check",
+          "sql": "SELECT COUNT(*) AS matching_customers FROM customer WHERE c_mktsegment='INTERGALACTIC'",
+          "columns": [
+            {
+              "name": "matching_customers",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    },
+    {
+      "id": "H-38",
+      "question": "Có nhà cung cấp nào có ít nhất 250 dòng nhận hàng trong năm 1995 không? Cho biết số nhà cung cấp đạt điều kiện và giải thích nếu không có.",
+      "persona": "Analyst",
+      "chain_id": "H-38",
+      "sequence": 1,
+      "depends_on": [],
+      "expected_behavior": "Đếm nhà cung cấp có ít nhất 250 dòng theo ngày nhận trong năm 1995. Nếu không có, nêu kết quả 0 và giải thích rằng không nhà cung cấp nào đạt ngưỡng trong kỳ; không bỏ qua sample floor.",
+      "oracle_queries": [
+        {
+          "id": "eligible_supplier_count",
+          "sql": "SELECT COUNT(*) AS eligible_supplier_count FROM (SELECT s_suppkey FROM supplier JOIN lineitem ON s_suppkey=l_suppkey WHERE l_receiptdate>=DATE '1995-01-01' AND l_receiptdate<DATE '1996-01-01' GROUP BY s_suppkey HAVING COUNT(*)>=250) eligible",
+          "columns": [
+            {
+              "name": "eligible_supplier_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "ordered"
+        }
+      ],
+      "review_rubric": [
+        "scope/assumptions",
+        "numeric correctness",
+        "objective completeness",
+        "analysis quality",
+        "limitations/recommendations"
+      ]
+    }
+  ]
+}

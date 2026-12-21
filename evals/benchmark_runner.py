@@ -169,7 +169,6 @@ async def evaluate_single_query(
                 question=question,
                 user_context=user_ctx,
                 session_id=f"bench_{query_id}",
-                skip_clarification=True,
             )
             generated_sql = sup_res.get("sql")
             result.execution_time_ms = round(

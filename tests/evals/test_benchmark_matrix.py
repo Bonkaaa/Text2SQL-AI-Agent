@@ -338,11 +338,12 @@ async def test_role_matrix_api_endpoint_ask_admin_vs_analyst(api_headers):
             assert analyst_res.status_code == 200
             analyst_data = analyst_res.json()
             assert analyst_data["status"] == "ERROR"
-            assert (
-                "RBAC" in analyst_data["final_answer"]
-                or "c_phone" in analyst_data["final_answer"]
-            )
+            from src.utils.response_projection import RESTRICTED_PROJECTION_MESSAGE
+
+            assert analyst_data["final_answer"] == RESTRICTED_PROJECTION_MESSAGE
+            assert analyst_data["sql"] is None
             assert analyst_data["data"] is None
+            assert analyst_data["metadata"]["projection_restricted"] is True
 
             # 2. Admin gửi yêu cầu truy vấn PII
             mock_supervisor.return_value = admin_result
