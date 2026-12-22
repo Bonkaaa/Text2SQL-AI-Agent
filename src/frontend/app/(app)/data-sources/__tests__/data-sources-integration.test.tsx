@@ -45,7 +45,7 @@ describe("Data Sources Full Integration Flow (TDD Suite 5)", () => {
 
     expect(await screen.findByText(/Data sources & Schema/i)).toBeInTheDocument();
     expect(screen.getByText(/DuckDB TPC-H warehouse/i)).toBeInTheDocument();
-    expect(screen.getByText(/Connected|Đã kết nối/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Connected|Đã kết nối/i)).toBeInTheDocument();
 
     expect(screen.getAllByText("orders").length).toBeGreaterThan(0);
     expect(screen.getByText("lineitem")).toBeInTheDocument();

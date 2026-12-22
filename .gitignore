@@ -30,3 +30,9 @@ thesis_docs/
 *.zip
 paper/
 graphify-out/
+
+# Generated evaluation reports and local frontend build caches
+/docs/self-service-analytics-improvements/reports/
+/docs/evaluations/
+/.vite/
+/src/frontend/.next-phase6-clean/

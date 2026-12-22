@@ -11,13 +11,15 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { compareDecimalStrings, formatNumber } from "@/lib/formatters";
+import { compareDecimalStrings } from "@/lib/formatters";
+import { displayTableCell } from "@/lib/table-display";
 import { useLanguage } from "@/context/LanguageContext";
 import { ColumnTypeMeta } from "@/types/api";
 
 interface DataTableViewProps {
   data: Record<string, any>[];
   columns: string[];
+  columnLabels?: Record<string, string>;
   totalRowCount?: number;
   columnTypes?: Record<string, ColumnTypeMeta> | null;
   printAllRows?: boolean;
@@ -41,6 +43,7 @@ function isNumericColumn(
 export function DataTableView({
   data = [],
   columns = [],
+  columnLabels,
   totalRowCount,
   columnTypes,
   printAllRows = false,
@@ -75,10 +78,11 @@ export function DataTableView({
       columns.some((col) => {
         const val = row[col];
         if (val === null || val === undefined) return false;
-        return String(val).toLowerCase().includes(term);
+        return String(val).toLowerCase().includes(term)
+          || displayTableCell(col, val, locale, isNumericColumn(data, columnTypes, col)).toLowerCase().includes(term);
       })
     );
-  }, [data, columns, searchTerm]);
+  }, [data, columns, searchTerm, locale, columnTypes]);
 
   const sortedData = useMemo(() => {
     if (!sortColumn || !sortDirection) return filteredData;
@@ -233,7 +237,7 @@ export function DataTableView({
                         onClick={() => handleSort(col)}
                         className={`group inline-flex items-center gap-1 rounded-sm hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${isNum ? "justify-end" : "justify-start"}`}
                       >
-                        <span>{col}</span>
+                        <span>{columnLabels?.[col] || col}</span>
                         {isSorted ? (
                           sortDirection === "asc" ? (
                             <ChevronUp className="w-3 h-3 text-primary" />
@@ -277,10 +281,8 @@ export function DataTableView({
                         >
                           {val === null || val === undefined ? (
                             <span className="text-muted italic">-</span>
-                          ) : isNum ? (
-                            formatNumber(val, locale)
                           ) : (
-                            String(val)
+                            displayTableCell(col, val, locale, isNum)
                           )}
                         </td>
                       );

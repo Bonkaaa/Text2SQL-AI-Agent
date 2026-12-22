@@ -10,7 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth, PersonaType } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, getAuthOptions } from "@/lib/api-client";
 import { useLanguage } from "@/context/LanguageContext";
 
 const demoEnabled = process.env.NODE_ENV === "development"
@@ -41,6 +41,15 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getAuthOptions().then((options) => {
+      if (active) setRegistrationEnabled(options.registration_enabled === true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -225,7 +234,7 @@ export default function LoginPage() {
             >
               {t("login.signInTab")}
             </button>
-            <button
+            {registrationEnabled && <button
               type="button"
               onClick={() => {
                 setIsSignUp(true);
@@ -238,7 +247,7 @@ export default function LoginPage() {
               }`}
             >
               {t("login.registerTab")}
-            </button>
+            </button>}
           </div>
 
           {/* Error Alert */}

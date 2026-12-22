@@ -15,7 +15,12 @@ describe("Login and registration", () => {
     navigate.mockClear();
     fetchMock.mockReset();
     clearAuthToken();
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/api/v1/auth/options")) {
+        return Promise.resolve(new Response(JSON.stringify({ registration_enabled: true })));
+      }
+      return fetchMock(input, init);
+    });
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -38,7 +43,7 @@ describe("Login and registration", () => {
     render(<AuthProvider><LoginPage /></AuthProvider>);
     expect(screen.getByRole("heading", { name: "Đăng nhập vào QueryPilot" })).toBeInTheDocument();
     expect(screen.queryByText(/tài khoản trải nghiệm nhanh/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Tạo tài khoản" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Tạo tài khoản" }));
     fireEvent.change(screen.getByLabelText("Họ và tên"), { target: { value: "Example User" } });
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     submit();
@@ -47,6 +52,17 @@ describe("Login and registration", () => {
       email: "user@example.com", password: "test password", full_name: "Example User",
     });
     expect(getAuthToken()).toBe("server-token");
+  });
+
+  it.each([false, null])("keeps registration hidden when options are unavailable or disabled (%s)", async (enabled) => {
+    const options = vi.fn().mockImplementation(() => enabled === null
+      ? Promise.reject(new TypeError("offline"))
+      : Promise.resolve(new Response(JSON.stringify({ registration_enabled: enabled }))));
+    vi.stubGlobal("fetch", options);
+    render(<AuthProvider><LoginPage /></AuthProvider>);
+    await waitFor(() => expect(options).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Tạo tài khoản" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /đăng nhập vào không gian làm việc/i })).toBeInTheDocument();
   });
 
   it.each([401, null])("keeps the form open on login failure (%s)", async (status) => {
@@ -62,8 +78,9 @@ describe("Login and registration", () => {
     expect(getAuthToken()).toBeNull();
   });
 
-  it("uses high-contrast tokens on the dark login showcase panel while keeping form controls intact", () => {
+  it("uses high-contrast tokens on the dark login showcase panel while keeping form controls intact", async () => {
     render(<AuthProvider><LoginPage /></AuthProvider>);
+    await screen.findByRole("button", { name: "Tạo tài khoản" });
 
     const duckdbLabel = screen.getByText("DuckDB");
     expect(duckdbLabel).toHaveClass("text-emerald-400");

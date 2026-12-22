@@ -287,6 +287,12 @@ export async function quickLoginUser(
   return handleResponse<AuthResponse>(response, "Failed to quick login");
 }
 
+export async function getAuthOptions(): Promise<{ registration_enabled: boolean }> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/options`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Unable to load authentication options");
+  return response.json();
+}
+
 export async function loginUser(credentials: {
   email: string;
   password: string;

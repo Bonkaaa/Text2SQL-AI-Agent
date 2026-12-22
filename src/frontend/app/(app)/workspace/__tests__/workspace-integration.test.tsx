@@ -110,7 +110,7 @@ describe("Workspace Full Integration Flow (TDD Suite 5)", () => {
 
     // 3. Verify user query and assistant response appear in conversation panel
     await waitFor(() => {
-      expect(screen.getByText(/Item-102 leads sales/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Item-102 leads sales/i).length).toBeGreaterThan(0);
     });
 
     expect(apiClient.askQuery).toHaveBeenCalledWith(

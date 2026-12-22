@@ -46,6 +46,8 @@ export const vi: Record<TranslationKey, string> = {
   "workspace.moreChats": "Tải thêm hội thoại",
   "workspace.details": "Xem chi tiết",
   "workspace.noRows": "Không có dòng phù hợp.",
+  "workspace.previewRows": "Đang hiển thị",
+  "workspace.viewAllRows": "Xem tất cả",
   "workspace.blocked": "Truy vấn bị chặn.",
   "workspace.askError": "Không thể hoàn thành truy vấn.",
   "workspace.pending": "Đang chờ xác nhận tài nguyên.",

@@ -92,6 +92,7 @@ export interface TableArtifact {
   type: "table";
   title: string;
   columns: string[];
+  column_labels?: Record<string, string>;
   column_formats?: Record<string, string>;
   rows: Record<string, any>[];
   total_row_count?: number;

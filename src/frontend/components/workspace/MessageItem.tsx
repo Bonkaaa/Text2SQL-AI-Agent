@@ -6,6 +6,7 @@ import { WorkspaceMessage } from "@/hooks/useWorkspace";
 import type { ApprovalPreview } from "@/types/api";
 import { HITLApprovalBanner } from "./HITLApprovalBanner";
 import { TurnResult } from "./TurnResult";
+import { InlineAnswer } from "./InlineAnswer";
 import { TraceView } from "./views/TraceView";
 import { formatDuration } from "@/lib/formatters";
 import { useLanguage } from "@/context/LanguageContext";
@@ -125,10 +126,17 @@ export function MessageItem({ message, conversationId, onApprove, onFollowUp, is
             )}
           </div>
         ) : (
-          <p className="text-foreground whitespace-pre-wrap break-words leading-relaxed m-0">
+          <div className="text-foreground break-words leading-relaxed">
             {statusKey && !actionable && <strong className="block" role="status">{t(statusKey)}</strong>}
-            {!actionable && content !== status && content}
-          </p>
+            {!actionable && content !== status && <InlineAnswer text={content || ""} />}
+          </div>
+        )}
+        {(complete || status === "PARTIAL") && Boolean(queryResponse?.response_package?.detailed_insight?.length) && (
+          <ul className="list-disc pl-5 space-y-1 text-foreground">
+            {queryResponse?.response_package?.detailed_insight?.map((insight, index) => (
+              <li key={index}><InlineAnswer text={insight} /></li>
+            ))}
+          </ul>
         )}
 
         {waiting && partial && <p>{t("workspace.hitlPartialWaiting")}</p>}

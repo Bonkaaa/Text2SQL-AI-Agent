@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
+import { displayTableCell } from "@/lib/table-display";
 import { formatNumber } from "@/lib/formatters";
 import { ChartArtifact, QueryResponse, TableArtifact } from "@/types/api";
 import { ChartView } from "./views/ChartView";
@@ -187,16 +188,23 @@ export function TurnResult({ response, onFollowUp }: TurnResultProps) {
       {!noRows && table && table.rows.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead><tr>{table.columns.map((column) => <th key={column} scope="col" className="border-b border-line p-2">{column}</th>)}</tr></thead>
+            <thead><tr>{table.columns.map((column) => <th key={column} scope="col" className="border-b border-line p-2">{table.column_labels?.[column] || column}</th>)}</tr></thead>
             <tbody>{table.rows.slice(0, 3).map((row, index) => (
               <tr key={index}>{table.columns.map((column) => <td key={column} className="border-b border-line p-2">{
-                /^(DECIMAL|NUMERIC|DOUBLE|FLOAT|REAL|BIGINT|INTEGER|SMALLINT|HUGEINT)/i.test(table.column_types?.[column]?.type ?? "") &&
-                (typeof row[column] === "number" || typeof row[column] === "string")
-                  ? formatNumber(row[column] as number | string, locale)
-                  : String(row[column] ?? "")
+                displayTableCell(column, row[column], locale,
+                  /^(DECIMAL|NUMERIC|DOUBLE|FLOAT|REAL|BIGINT|INTEGER|SMALLINT|TINYINT|HUGEINT)/i.test(table.column_types?.[column]?.type ?? ""))
               }</td>)}</tr>
             ))}</tbody>
           </table>
+          {table.rows.length > 3 && (
+            <div className="flex items-center gap-2 py-2 text-xs text-muted">
+              <span>{t("workspace.previewRows")} {formatNumber(3, locale)} / {formatNumber(table.rows.length, locale)}</span>
+              <button type="button" className="font-semibold text-primary underline"
+                onClick={() => { setDetailTab("table"); setExpanded(true); }}>
+                {t("workspace.viewAllRows")}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {!noRows && !table && hasChart && <ChartView response={response} artifact={chart} />}
@@ -246,7 +254,7 @@ export function TurnResult({ response, onFollowUp }: TurnResultProps) {
                     {tables.map((item, index) => <option key={index} value={index}>{item.title}</option>)}
                   </select>
                 </label>}
-                <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} columnTypes={table.column_types} totalRowCount={table.total_row_count ?? table.rows.length} />
+                <DataTableView key={step + ":" + tableIndex} data={table.rows} columns={table.columns} columnLabels={table.column_labels} columnTypes={table.column_types} totalRowCount={table.total_row_count ?? table.rows.length} />
               </section>}
               {activeDetailTab === "chart" && hasChart && <section aria-label={t("workspace.tabChart")}>
                 {charts.length > 1 && <label className="flex flex-wrap items-center gap-2">

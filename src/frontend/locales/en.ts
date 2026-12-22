@@ -44,6 +44,8 @@ export const en = {
   "workspace.moreChats": "Load more conversations",
   "workspace.details": "View details",
   "workspace.noRows": "No matching rows.",
+  "workspace.previewRows": "Showing",
+  "workspace.viewAllRows": "View all",
   "workspace.blocked": "The query was blocked.",
   "workspace.askError": "The query could not be completed.",
   "workspace.pending": "Awaiting resource confirmation.",
