@@ -1,7 +1,0 @@
-Stakeholder — phạm vi nghiệm thu G0 (DEV-01)
-
-Tôi cần chuẩn bị cuộc họp kinh doanh quý II/1995. So với quý I, doanh thu thuần thay đổi thế nào và phân khúc khách hàng nào đóng góp nhiều nhất vào mức thay đổi đó? Tóm tắt giúp tôi những điểm đáng chú ý và đề xuất điều cần kiểm tra tiếp trước khi quyết định phân bổ ngân sách.
-
-Data Analyst — phạm vi nghiệm thu G0 (DEV-02)
-
-Bộ phận vận hành muốn rà soát nhà cung cấp trong năm 1995. Hãy xác định những nhà cung cấp có tỷ lệ giao trễ cao nhất, chỉ xét bên có ít nhất 100 dòng giao hàng. Quy ước giao trễ là ngày nhận hàng sau ngày cam kết. Cho tôi thấy cả số dòng giao trễ và tổng số dòng để đánh giá mức độ đáng lo, rồi nêu những giới hạn của kết luận này.
