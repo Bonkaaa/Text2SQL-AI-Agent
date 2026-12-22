@@ -51,6 +51,7 @@ from src.config import get_settings
 from src.database import Base, get_engine, init_db
 from src.database.session import dispose_database
 from src.models.api_schemas import HealthResponse
+from src.services.llm_service import llm_configuration_ready
 from src.utils.db_connector import close_duckdb_connector, open_duckdb_connection
 from src.utils.tpch_seeder import TPCH_TABLES, seed_tpch_data, verify_tpch_tables
 
@@ -153,7 +154,7 @@ app = FastAPI(
 # Cấu hình CORS Middleware cho phép kết nối từ Next.js Web Frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.allowed_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -334,13 +335,15 @@ def _pending_store_ready() -> bool:
     include_in_schema=False,
 )
 async def readiness_check() -> JSONResponse:
-    """Trả 503 đến khi DB ứng dụng, TPC-H và các kho bền vững sẵn sàng."""
+    """Kiểm tra các kho dữ liệu và cấu hình LLM bắt buộc ở production."""
     checks = {
         "application_database": await _application_database_ready(),
         "warehouse": await asyncio.to_thread(_warehouse_ready),
         "checkpointer": await _checkpointer_ready(),
         "pending_store": await asyncio.to_thread(_pending_store_ready),
     }
+    if settings.app_env == "production":
+        checks["llm_configuration"] = llm_configuration_ready(settings)
     ready = all(checks.values())
     return JSONResponse(
         status_code=200 if ready else status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 
+import sqlglot
+from sqlglot import exp
+
 from src.agents.analytics.intent_resolution._common import _ResolutionError
 from src.agents.analytics.intent_resolution.catalog import (
     _resolve_schema_column,
@@ -26,6 +29,7 @@ def _resolve_metric_draft(
     allowed_tables: set[str] | None,
     denied_columns: set[str] | None,
     fallback_anchor_table: str | None = None,
+    allow_key_count: bool = False,
 ) -> tuple[ResolvedMetricRef, list[ScopeAssumption]]:
     has_ref = bool(item.metric_ref and item.metric_ref.strip())
     has_expr = bool(item.expression and item.expression.strip())
@@ -43,6 +47,22 @@ def _resolve_metric_draft(
             denied_columns=denied_columns,
             fallback_anchor_table=fallback_anchor_table,
         )
+        # Bind only exact registered key counts. SQL scope is checked separately.
+        parsed = sqlglot.parse_one(normalized_sql, read="duckdb")
+        if allow_key_count and isinstance(parsed, exp.Count) and isinstance(parsed.this, exp.Distinct):
+            args = parsed.this.expressions
+            if len(args) == 1 and isinstance(args[0], exp.Column):
+                column = args[0]
+                for mid, table, key in (
+                    ("customer_count", "customer", "c_custkey"),
+                    ("supplier_count", "supplier", "s_suppkey"),
+                ):
+                    if (mid in catalog.metrics and column.name.lower() == key
+                            and column.table.lower() == table):
+                        return _catalog_metric_ref(
+                            catalog.metrics[mid], catalog,
+                            allowed_tables=allowed_tables, denied_columns=denied_columns,
+                        ), []
         expr_hash = hashlib.sha256(normalized_sql.encode("utf-8")).hexdigest()[:12]
         return (
             ResolvedMetricRef(

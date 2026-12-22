@@ -1629,6 +1629,8 @@ def test_default_resolver_catalog_covers_all_11_metrics_and_geography_roles() ->
         "gross_profit",
         "late_delivery_rate",
         "order_count",
+        "customer_count",
+        "supplier_count",
         "average_order_value",
         "returned_line_rate",
         "revenue_with_tax",
@@ -1639,7 +1641,7 @@ def test_default_resolver_catalog_covers_all_11_metrics_and_geography_roles() ->
     temporal_period = PeriodDraft(
         kind="range", start="1995-01-01", end_exclusive="1995-02-01", grain="month"
     )
-    for mid in expected_metrics - {"inventory_value"}:
+    for mid in expected_metrics - {"inventory_value", "customer_count", "supplier_count"}:
         res = resolve_analysis_intent(
             f"Compute {mid}",
             AnalysisIntentDraft(

@@ -34,8 +34,30 @@ from src.utils.numeric_values import (
     parse_typed_number,
     project_rows_for_legacy_json,
 )
+from src.utils.schema_context import get_dimensions, get_semantic_metrics
 
 logger = logging.getLogger(__name__)
+
+
+def _column_display_label(column: str, catalog: dict[str, str], suggestion: str) -> str:
+    """Accept labels only when the column identifier establishes their meaning."""
+    key = column.lower()
+    if key in catalog:
+        return catalog[key]
+    matches = [name for name in catalog if key == "total_" + name]
+    if matches:
+        label = catalog[max(matches, key=len)]
+        if suggestion.strip().casefold() == label.casefold():
+            return suggestion.strip()
+        return label
+    return column.replace("_", " ")
+
+
+def _catalog_column_labels() -> dict[str, str]:
+    return {
+        **{key: value.vietnamese_name for key, value in get_semantic_metrics().items()},
+        **{key: value.vietnamese_name for key, value in get_dimensions().items()},
+    }
 
 
 def _contribution_ordered_rows(
@@ -271,16 +293,25 @@ class ResponseSynthesizer:
                 resolved_cols: list[str] = []
                 if spec.display_columns:
                     for c in spec.display_columns:
-                        matched = col_lookup.get(c.lower(), c)
+                        matched = col_lookup.get(c.lower())
+                        if matched is None:
+                            continue
                         if matched not in resolved_cols:
                             resolved_cols.append(matched)
                 display_cols = resolved_cols or cols
+                catalog_labels = _catalog_column_labels()
+                suggested = spec.column_labels or {}
+                labels = {
+                    col: _column_display_label(col, catalog_labels, str(suggested.get(col, "")))
+                    for col in display_cols
+                }
 
                 hydrated_items.append(
                     TableArtifact(
                         task_id=source.task_id,
                         title=spec.table_title or "Bảng dữ liệu chi tiết",
                         columns=display_cols,
+                        column_labels=labels,
                         rows=_contribution_ordered_rows(source, fact_map),
                         total_row_count=len(source.data),
                         data_schema_version=source.data_schema_version,
@@ -327,11 +358,14 @@ class ResponseSynthesizer:
 
         if successful_artifacts:
             art = successful_artifacts[0]
+            columns = art.columns or list(art.data[0].keys())
+            catalog_labels = _catalog_column_labels()
             items.append(
                 TableArtifact(
                     task_id=art.task_id,
                     title=f"Kết quả truy vấn: {question}",
-                    columns=art.columns or list(art.data[0].keys()),
+                    columns=columns,
+                    column_labels={col: _column_display_label(col, catalog_labels, "") for col in columns},
                     rows=_contribution_ordered_rows(art, _verification_fact_map(verification)),
                     total_row_count=len(art.data),
                     data_schema_version=art.data_schema_version,
@@ -541,11 +575,14 @@ class ResponseSynthesizer:
             and artifacts_with_data
         ):
             for art in artifacts_with_data:
+                columns = art.columns or list(art.data[0].keys())
+                catalog_labels = _catalog_column_labels()
                 hydrated_items.append(
                     TableArtifact(
                         task_id=art.task_id,
                         title="Bảng số liệu chi tiết",
-                        columns=art.columns or list(art.data[0].keys()),
+                        columns=columns,
+                        column_labels={col: _column_display_label(col, catalog_labels, "") for col in columns},
                         rows=_contribution_ordered_rows(art, _verification_fact_map(verification)),
                         total_row_count=len(art.data),
                         data_schema_version=art.data_schema_version,

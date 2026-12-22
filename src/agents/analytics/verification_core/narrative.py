@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date
@@ -25,10 +26,83 @@ from .sql_expression import _is_approx_equal_double
 from .sql_scope import _add_month
 
 
+def _display_count(fact: VerifiedFact) -> str:
+    """Format verified integer counts for Vietnamese prose."""
+    try:
+        value = Decimal(fact.canonical_value or "")
+        if value.is_finite() and value == value.to_integral_value():
+            return _display_count_value(value)
+    except InvalidOperation:
+        pass
+    return fact.display_value
+
+
+def _localize_verified_counts(text: str, ver: AnalysisVerification) -> str:
+    """Localize grouped counts next to their verified unit names."""
+    counts: dict[str, set[Decimal]] = {}
+    for fact in ver.facts:
+        if fact.verdict == "verified" and fact.unit == "count" and fact.canonical_value:
+            try:
+                value = Decimal(fact.canonical_value)
+                if value.is_finite() and value == value.to_integral_value():
+                    counts.setdefault(fact.metric_or_measure, set()).add(value)
+            except InvalidOperation:
+                continue
+
+    units = {"đơn hàng": "order_count", "đơn": "order_count",
+             "khách hàng": "customer_count", "nhà cung cấp": "supplier_count"}
+    pattern = (
+        r"\]\([^)]*\)|https?://[^\s)]+|"
+        r"(?<![\w.,])(?P<number>\d{1,3}(?:,\d{3})+)"
+        r"(?P<separator>[\s*~_`]+)(?P<unit>đơn hàng|đơn|khách hàng|nhà cung cấp)\b"
+    )
+
+    def replace(match: re.Match[str]) -> str:
+        token, unit = match.group("number"), match.group("unit")
+        if not token or not unit:
+            return match.group()
+        value = Decimal(token.replace(",", ""))
+        if value not in counts.get(units[unit.lower()], set()):
+            return match.group()
+        return _display_count_value(value) + match.group("separator") + unit
+
+    return re.sub(pattern, replace, text, flags=re.IGNORECASE)
+
+
+def _display_count_value(value: Decimal) -> str:
+    return f"{int(value):,}".replace(",", ".")
+
+
 def _render_fact_headline_summary(
     ver: AnalysisVerification,
     ctx: AnalysisContext | None,
 ) -> str | None:
+    if len(ver.facts) == 1:
+        fact = ver.facts[0]
+        noun = {"customer_count": "khách hàng", "supplier_count": "nhà cung cấp"}.get(fact.metric_or_measure)
+        if noun and fact.verdict == "verified" and not fact.entity_key:
+            return f"Có {_display_count(fact)} {noun} trong phạm vi dữ liệu đã truy vấn."
+    ranked = sorted(
+        (f for f in ver.facts if f.verdict == "verified" and f.rank is not None and f.entity_key),
+        key=lambda f: f.rank or 0,
+    )
+    if (ranked and ctx and ctx.sort and ctx.sort.direction == "desc"
+            and all(f.metric_or_measure == "order_count" for f in ranked)
+            and len({(f.task_id, f.period_label, f.artifact_key) for f in ranked}) == 1):
+        from src.utils.schema_context import get_semantic_metrics
+
+        metric = get_semantic_metrics().get(ranked[0].metric_or_measure)
+        if metric and ranked[0].rank == 1:
+            leaders = [f for f in ranked if f.rank == 1]
+            names = [
+                str(f.entity_key.get("name") or f.entity_key.get("value")
+                    or next(iter(f.entity_key.values()), ""))
+                for f in leaders
+            ]
+            if all(names):
+                subject = " và ".join(names)
+                verb = "đồng dẫn đầu" if len(leaders) > 1 else "dẫn đầu"
+                return f"{subject} {verb} về số lượng đơn hàng với {_display_count(leaders[0])} đơn."
     base_f = next(
         (
             f
@@ -320,6 +394,8 @@ def _detect_metric_mentions_in_text(
         ("total_discount", r"(?:tổng chiết khấu|total_discount|\bchiết khấu\b|\bdiscount\b)"),
         ("total_tax", r"(?:tổng thuế|total_tax|total tax|\bthuế\b)"),
         ("order_count", r"(?:số lượng đơn hàng|số đơn hàng|tổng số đơn|order_count|order count)"),
+        ("customer_count", r"(?:số lượng khách hàng|số khách hàng|customer_count|customer count)"),
+        ("supplier_count", r"(?:số lượng nhà cung cấp|số nhà cung cấp|supplier_count|supplier count)"),
         ("net_revenue", r"(?:doanh thu thuần|doanh thu ròng|net_revenue|net revenue)"),
     )
     for mid, pat in catalog_patterns:
@@ -338,6 +414,9 @@ def _detect_metric_mentions_in_text(
         d_pat = re.escape(dmid.lower()).replace("_", r"[_ ]")
         for m in re.finditer(rf"\b{d_pat}\b", tl):
             _add_match(dmid.lower(), m.start(), m.end())
+    for mid, noun in (("customer_count", "khách hàng"), ("supplier_count", "nhà cung cấp"), ("order_count", "đơn hàng")):
+        for m in re.finditer(rf"(?<=\d)\s+{noun}\b", tl):
+            _add_match(mid, m.start(), m.end())
 
     # 3. Valid derived comparison & decomposition role spans (match contribution compounds before pct_change)
     derived_patterns: tuple[tuple[str, str], ...] = (
@@ -575,7 +654,8 @@ def _fact_accepts_number(
     """Strictly check whether `num` matches verified `f` in value, G1 precision, unit, role, and signed delta."""
     is_pct_tok = bool(re.match(r"^\s*(?:%|phần\s*trăm\b)", trailing, flags=re.IGNORECASE))
     is_curr_tok = bool(
-        re.match(r"^\s*(?:USD|\$|đồng|VND|triệu|million|tỷ|billion)\b", trailing, flags=re.IGNORECASE)
+        re.match(r"^\s*(?:\$|(?:USD|đồng|VND|triệu|million|tỷ|billion)\b)", trailing, flags=re.IGNORECASE)
+        or re.search(r"(?:\$|\b(?:USD|VND))\s*$", preceding, flags=re.IGNORECASE)
     )
     is_pct_fact = (
         f.unit in {"percent", "ratio"}
@@ -584,7 +664,9 @@ def _fact_accepts_number(
         or f.metric_or_measure.endswith("_rate")
         or "pct" in f.metric_or_measure.lower()
     )
-    if is_curr_tok and f.unit == "percent":
+    if is_curr_tok and f.unit in {"percent", "count", "ratio"}:
+        return False
+    if f.unit == "count" and re.match(r"^\s*(?:nghìn|ngàn|thousand)\b", trailing, flags=re.IGNORECASE):
         return False
 
     # When prose explicitly asserts an increase/decrease/delta amount, forbid matching static level facts
@@ -637,6 +719,12 @@ def _fact_accepts_number(
             return False
 
     abs_canon = abs(eff_canon)
+    # A single grouping separator is ambiguous in isolation. Resolve it only
+    # for integer counts using the grouped value, even if the decimal reading matches.
+    grouped_token = raw_token.rstrip(".,")
+    if (f.unit == "count" and eff_canon == eff_canon.to_integral_value()
+            and re.fullmatch(r"[+-]?\d{1,3}[.,]\d{3}", grouped_token)):
+        return Decimal(grouped_token.replace(".", "").replace(",", "")) == eff_canon
     if abs_num == abs_canon:
         return True
     if f.unit in {"currency", "percent", "ratio", "quantity"} or f.numeric_type in {"decimal", "ratio_percent"}:
@@ -1266,6 +1354,11 @@ def _find_narrative_violations(
     for seg_kind, _seg_idx, raw_seg in prose_segments:
         if not raw_seg or not raw_seg.strip():
             continue
+        # Formatting delimiters must not hide units or numeric claims.
+        raw_seg = html.unescape(raw_seg)
+        raw_seg = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", raw_seg)
+        raw_seg = re.sub(r"\*\*|\*|__|~|`", "", raw_seg)
+        raw_seg = re.sub(r"(?<!\w)_(.+?)_(?!\w)", r"\1", raw_seg)
         for sent in re.split(r"(?<!\d)\.(?!\d)|[!?]+\s*|\.(?=\s|$)|\n+", raw_seg):
             s_clean = sent.strip()
             if not s_clean:
@@ -1759,7 +1852,7 @@ def validate_and_reconcile_narrative(
         if synth_checks:
             repairs.append("synthesized_grounded_next_checks")
     ver.next_checks = cleaned_next
-    if ver.next_checks:
+    if ver.next_checks and has_next_check_req:
         nc_block = "Hướng kiểm tra tiếp theo:\n" + "\n".join(f"- {nc}" for nc in ver.next_checks)
         if "hướng kiểm tra tiếp theo" not in pkg.direct_answer.lower() and not any(
             "hướng kiểm tra tiếp theo" in d.lower() for d in pkg.detailed_insight
@@ -1798,15 +1891,20 @@ def validate_and_reconcile_narrative(
             and (fact.artifact_key, fact.task_id, fact.attempt_id, fact.sql_hash) in successful
             for fact in ver.facts
         )
-        if bound:
+        default_date_disclosed = any(
+            a.field == "date_role" and a.source == "catalog_default" for a in ctx.assumptions
+        )
+        if bound and not default_date_disclosed:
+            date_label = role_spec.period_cues[0] if role_spec.period_cues else role_spec.vietnamese_name.lower()
             disclosure = (
-                f"Phạm vi thời gian được lọc theo {role_spec.vietnamese_name.lower()} "
-                f"({role_spec.column})."
+                f"Phạm vi thời gian được lọc theo {date_label}."
             )
             if disclosure not in pkg.direct_answer:
                 pkg.direct_answer = f"{pkg.direct_answer}\n\n{disclosure}".strip()
                 repairs.append("disclosed_applied_date_role")
 
+    pkg.direct_answer = _localize_verified_counts(pkg.direct_answer, ver)
+    pkg.detailed_insight = [_localize_verified_counts(text, ver) for text in pkg.detailed_insight]
     # Post-repair fail-closed verification across ALL final prose AND persisted next_checks
     final_segments = _collect_segments(pkg) + [
         ("next_check", idx_nc, nc) for idx_nc, nc in enumerate(ver.next_checks)

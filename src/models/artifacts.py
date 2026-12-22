@@ -452,6 +452,7 @@ class TableArtifact(BaseModel):
     task_id: str | None = None
     title: str = Field(description="Tiêu đề bảng dữ liệu")
     columns: list[str] = Field(description="Danh sách các cột hiển thị")
+    column_labels: dict[str, str] = Field(default_factory=dict)
     column_formats: dict[str, str] = Field(
         default_factory=dict,
         description="Định dạng cột (ví dụ: {'revenue': 'currency'})",
@@ -551,6 +552,7 @@ class ArtifactSpec(BaseModel):
     # Cấu hình Table
     table_title: str | None = None
     display_columns: list[str] | None = None
+    column_labels: dict[str, str] | None = None
 
     # Cấu hình Callout
     callout_variant: Literal["info", "warning", "error", "no_data"] | None = None

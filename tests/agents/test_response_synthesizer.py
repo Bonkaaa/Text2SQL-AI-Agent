@@ -124,7 +124,7 @@ async def test_synthesize_kpi_only(mock_second_artifact):
                 artifact_type="kpi",
                 target_task_id="task_2",
                 kpi_title="Tổng số lượng đơn",
-                kpi_metric_column="total_orders",
+                kpi_metric_column="TOTAL_ORDERS",
                 kpi_unit="Đơn hàng",
             )
         ],
@@ -144,9 +144,10 @@ async def test_synthesize_kpi_only(mock_second_artifact):
 
     assert isinstance(result, ResponsePackage)
     assert result.direct_answer == decision.direct_answer
-    assert result.layout == "focus"
-    assert len(result.artifacts) == 1
-    kpi = result.artifacts[0]
+    assert result.layout == "stacked"
+    assert len(result.artifacts) == 2
+    assert any(isinstance(a, TableArtifact) for a in result.artifacts)
+    kpi = next(a for a in result.artifacts if isinstance(a, KpiArtifact))
     assert isinstance(kpi, KpiArtifact)
     assert kpi.title == "Tổng số lượng đơn"
     assert kpi.value == 1500
@@ -375,9 +376,9 @@ async def test_synthesize_column_case_insensitivity(mock_successful_artifact):
     )
 
     chart = next(a for a in result.artifacts if isinstance(a, ChartArtifact))
-    kpi = next(a for a in result.artifacts if isinstance(a, KpiArtifact))
+    assert not any(isinstance(a, KpiArtifact) for a in result.artifacts)
 
     # Đảm bảo đã resolve về đúng tên cột thực tế trong data (chữ thường)
     assert chart.x_key == "l_shipmode"
     assert chart.y_keys == ["revenue"]
-    assert kpi.value == 120500.0
+    # Multi-row results require a verified fact before selecting a KPI.

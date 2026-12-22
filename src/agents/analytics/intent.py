@@ -482,6 +482,7 @@ def resolve_analysis_intent(
                         allowed_tables=allowed_tables,
                         denied_columns=denied_columns,
                         fallback_anchor_table=fallback_anchor,
+                        allow_key_count=not draft.dimensions and not draft.filters and not can_inherit,
                     )
                     metrics.append(resolved_metric)
                     assumptions.extend(metric_assumptions)
@@ -1146,6 +1147,10 @@ def resolve_analysis_intent(
                     f"Cần làm rõ thêm thông tin bắt buộc: {', '.join(missing_fields)}."
                 ),
             )
+        if (period is not None and period.kind == "all_available" and any_snapshot
+                and active_metric_ids <= {"customer_count", "supplier_count"}):
+            period = None
+            provenance["period"] = "snapshot"
         if period is not None and any_snapshot:
             if provenance.get("period") == "inherited":
                 raise _ResolutionError(
@@ -1155,9 +1160,9 @@ def resolve_analysis_intent(
                 )
             raise _ResolutionError(
                 "unavailable",
-                "TPC-H chỉ lưu trạng thái tồn kho hiện tại nên không thể tính chỉ số này cho kỳ lịch sử.",
+                "Nguồn chỉ lưu trạng thái hiện tại của đối tượng snapshot nên không thể tính cho kỳ lịch sử.",
                 unavailable_reason="missing_source",
-                missing_sources=["historical_inventory_snapshot"],
+                missing_sources=["historical_inventory_snapshot"] if "inventory_value" in active_metric_ids else [],
             )
 
         _validate_scope_dependencies(

@@ -595,6 +595,33 @@ TPCH_DIMENSIONS: Final[dict[str, DimensionSpec]] = {
 # ==============================================================================
 
 TPCH_SEMANTIC_METRICS: Final[dict[str, SemanticMetric]] = {
+    **{
+        metric_id: SemanticMetric(
+            metric_id=metric_id,
+            vietnamese_name=label,
+            formula=f"COUNT(DISTINCT {key})",
+            description=f"Số lượng đối tượng duy nhất trong bảng {table}.",
+            required_tables=[table],
+            required_columns=(key,),
+            grain=f"{table} ({key})",
+            aggregation="count_distinct",
+            additivity="non_additive",
+            unit=f"count ({table})",
+            precision=0,
+            rounding="exact",
+            tolerance="0",
+            date_semantics="snapshot",
+            date_role_ambiguity="Chỉ đếm đối tượng hiện có trong bảng, không có lịch sử thay đổi.",
+            limitations=("Không suy ra số lượng tại một thời điểm trong quá khứ.",),
+            aliases=aliases,
+        )
+        for metric_id, table, key, label, aliases in (
+            ("customer_count", "customer", "c_custkey", "Số lượng khách hàng",
+             ("customer count", "số lượng khách hàng", "số khách hàng")),
+            ("supplier_count", "supplier", "s_suppkey", "Số lượng nhà cung cấp",
+             ("supplier count", "số lượng nhà cung cấp", "số nhà cung cấp")),
+        )
+    },
     "net_revenue": SemanticMetric(
         metric_id="net_revenue",
         vietnamese_name="Doanh thu thuần",

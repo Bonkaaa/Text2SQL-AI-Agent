@@ -1733,6 +1733,44 @@ def _verify_single_metric_expr(
             active_where_nodes=active_where_nodes,
         )
 
+    if metric_id in {"customer_count", "supplier_count"}:
+        table, key = {
+            "customer_count": ("customer", "c_custkey"),
+            "supplier_count": ("supplier", "s_suppkey"),
+        }[metric_id]
+        # Restrict this proof to a single physical table. Joins and subqueries
+        # need separate population proofs.
+        if (outer_select.args.get("joins") or outer_select.args.get("with")
+                or len(list(outer_select.find_all(exp.Select))) != 1):
+            return "unverifiable"
+        tables = list(outer_select.find_all(exp.Table))
+        if len(tables) != 1 or tables[0].name.lower() != table:
+            return "unverifiable"
+        if (tables[0].db or tables[0].catalog or len(outer_select.expressions) != 1
+                or outer_select.args.get("sample")
+                or tables[0].args.get("sample") or tables[0].args.get("version")
+                or ((tables[0].args.get("alias") or exp.TableAlias()).args.get("columns"))
+                or any(outer_select.args.get(k) for k in ("where", "group", "having", "qualify", "distinct", "offset"))):
+            return "unverifiable"
+        # Exact counts cannot pass through rounding, casts or other functions.
+        raw_count = raw_expr
+        node = expanded_expr
+        while isinstance(raw_count, (exp.Alias, exp.Paren)):
+            raw_count = raw_count.this
+        while isinstance(node, (exp.Alias, exp.Paren)):
+            node = node.this
+        if not isinstance(raw_count, exp.Count):
+            return "unverifiable"
+        if not isinstance(node, exp.Count) or not isinstance(node.this, exp.Distinct):
+            return "unverifiable"
+        args = node.this.expressions
+        if len(args) != 1 or not isinstance(args[0], exp.Column):
+            return "unverifiable"
+        col = args[0]
+        if col.name.lower() != key or (col.table and col.table.lower() != tables[0].alias_or_name.lower()):
+            return "contradiction"
+        return "match"
+
     if metric_id == "order_count":
         # Check CTE dedup on orderkey + COUNT(*)
         raw_u = _unwrap_metric_projection_shell(raw_expr)

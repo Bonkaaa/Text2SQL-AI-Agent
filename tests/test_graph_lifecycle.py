@@ -44,9 +44,8 @@ def offline_graph_resources(
         Mock(return_value=DuckDBConnector(connection=conn)),
     )
     monkeypatch.setattr("src.agents.control_pipeline.nodes.log_audit_event", Mock())
-    forbidden_io = Mock(
-        side_effect=AssertionError("Configured resources are forbidden")
-    )
+    monkeypatch.setattr("src.agents.supervisor._safe_current_source_identity", lambda: None)
+    forbidden_io = Mock(side_effect=AssertionError("Configured resources are forbidden"))
     for target in (
         "sqlite3.connect",
         "duckdb.connect",
@@ -94,56 +93,50 @@ def test_supervisor_agent_singleton_reuse():
 
 
 @pytest.mark.asyncio
-async def test_supervisor_shared_async_checkpointer_reuses_graph():
-    """Test Phase 3: When shared async checkpointer is set, arun_supervisor reuses singleton graph."""
-    reset_supervisor_agent_singleton()
+async def test_supervisor_requests_use_shared_async_checkpointer():
+    """Per-request graphs use the same checkpoint store without sharing turn state."""
+    from types import SimpleNamespace
+
+    from src.models.analysis import AnalysisIntentDraft, MetricDraft, PeriodDraft
+    from src.models.artifacts import PreflightDecision, PreflightDecisionType
+
     cp = MemorySaver()
     set_shared_async_checkpointer(cp)
-
-    mock_analyst = UserContext(
+    user = UserContext(
         user_id="analyst_test",
         session_id="session_lifecycle_1",
         role=UserRole.ANALYST,
     )
-
-    # Lần 1: Khởi tạo và invoke
-    with patch("src.agents.supervisor.evaluate_input_preflight") as mock_preflight:
-        from src.models.artifacts import PreflightDecision, PreflightDecisionType
-
-        mock_preflight.return_value = PreflightDecision(
+    graphs = [
+        SimpleNamespace(ainvoke=AsyncMock(return_value={"messages": []}))
+        for _ in range(2)
+    ]
+    with (
+        patch("src.agents.supervisor.evaluate_input_preflight") as preflight,
+        patch("src.agents.supervisor.create_text2sql_supervisor", side_effect=graphs) as create,
+    ):
+        preflight.return_value = PreflightDecision(
             decision=PreflightDecisionType.ALLOWED,
             is_safe=True,
             needs_clarification=False,
+            intent_draft=AnalysisIntentDraft(
+                scope_action="reset",
+                metrics=[MetricDraft(metric_ref="net_revenue")],
+                period=PeriodDraft(kind="all_available"),
+            ),
         )
-
-        agent_instance = get_supervisor_agent_singleton()
-        with patch.object(
-            agent_instance, "ainvoke", new_callable=AsyncMock
-        ) as mock_ainvoke:
-            mock_ainvoke.return_value = {"messages": []}
-
-            res1 = await arun_supervisor(
+        for session_id in ("session_lifecycle_1", "session_lifecycle_2"):
+            result = await arun_supervisor(
                 question="Lấy doanh thu",
-                user_context=mock_analyst,
-                session_id="session_lifecycle_1",
+                user_context=user,
+                session_id=session_id,
                 tracer=Mock(),
             )
-            assert res1["status"] == "COMPLETED"
-
-            # Lần 2: Invoke với session khác
-            res2 = await arun_supervisor(
-                question="Lấy khách hàng",
-                user_context=mock_analyst,
-                session_id="session_lifecycle_2",
-                tracer=Mock(),
-            )
-            assert res2["status"] == "COMPLETED"
-
-            # Đảm bảo graph instance vẫn là 1 và ainvoke được gọi 2 lần trên cùng 1 instance
-            assert mock_ainvoke.await_count == 2
-            assert get_supervisor_agent_singleton() is agent_instance
-
-    reset_supervisor_agent_singleton()
+            assert result["status"] == "PARTIAL"
+        assert create.call_count == 2
+        assert all(call.kwargs["checkpointer"] is cp for call in create.call_args_list)
+        for graph in graphs:
+            graph.ainvoke.assert_awaited_once()
 
 
 def test_run_control_pipeline_default_uses_singleton(monkeypatch):

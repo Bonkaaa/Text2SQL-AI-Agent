@@ -83,3 +83,51 @@ trong `candidate.private.env` và không được xuất cùng Compose.
 
 Kịch bản UI cho người review nằm trong báo cáo C05. Các bước UI và nghiệm thu
 toàn bộ vẫn cần evidence riêng.
+
+
+## Cấu hình truy cập cho staging và production
+
+Đặt `CORS_ORIGINS` thành danh sách JSON các origin HTTPS của giao diện, ví dụ `["https://analytics.example.com"]`. Danh sách trống trong production từ chối mọi origin trình duyệt. URL API khi build frontend được cấu hình riêng bằng `NEXT_PUBLIC_API_URL`.
+
+Production mặc định tắt đăng ký công khai và bật giới hạn sử dụng. Có thể điều chỉnh bằng `PUBLIC_REGISTRATION_ENABLED`, `RATE_LIMITS_ENABLED`, `LOGIN_IP_LIMIT`, `LOGIN_ACCOUNT_LIMIT`, `AUTH_WINDOW_SECONDS`, `AI_TURN_LIMIT` và `AI_WINDOW_SECONDS`. Mặc định cho phép 30 lần đăng nhập mỗi IP và 10 lần mỗi tài khoản trong 300 giây, cùng 20 lượt phân tích mỗi tài khoản trong 3.600 giây. Khi vượt giới hạn, API trả 429 cùng `Retry-After`.
+
+Giới hạn được lưu trong bộ nhớ của một tiến trình. Khởi động lại sẽ đặt lại bộ đếm. Khi dùng nhiều worker hoặc nhiều instance, cần kho đếm dùng chung trước khi mở rộng. Nếu đặt sau reverse proxy, chỉ tin header chuyển tiếp từ proxy đã cấu hình tin cậy.
+
+### Cấp tài khoản
+
+Trong container backend đang chạy, sử dụng CLI tương tác. Mật khẩu được nhập qua lời nhắc và cần ít nhất 12 ký tự, tối đa 72 byte UTF-8.
+
+```sh
+docker compose exec backend python -m scripts.provision_user --email admin@example.com --name "Administrator" --role Admin
+docker compose exec backend python -m scripts.provision_user --email analyst@example.com --name "Analyst" --role Analyst
+```
+
+CLI dùng kết nối database của backend. Chạy lại với tài khoản cùng vai trò sẽ giữ nguyên mật khẩu. Tài khoản có vai trò khác hoặc bị khóa sẽ bị từ chối. Với môi trường tự động, có thể truyền mật khẩu qua secret `TEXT2SQL_PROVISION_PASSWORD` và xóa biến khỏi môi trường sau khi dùng. Không lưu mật khẩu trong Git hoặc lệnh shell.
+
+### Readiness của LLM
+
+Ở production, `/ready` trả 503 khi thiếu khóa cho `LLM_PROVIDER`, thiếu tên model tier 1 hoặc tier 2, hoặc đang dùng khóa mẫu trong `.env.example`. Trạng thái nằm trong `checks.llm_configuration`. `/health` vẫn kiểm tra tiến trình và không gọi provider. Môi trường development và testing có thể chạy khi chưa cấu hình LLM.
+
+Readiness chỉ xác nhận cấu hình cục bộ. Khả năng kết nối, quyền truy cập model, quota và chất lượng câu trả lời cần được xác minh bằng một lượt hỏi có kiểm soát trên staging với ngân sách đã thống nhất. Đặt khóa trong secret của backend và không đưa vào biến `NEXT_PUBLIC_*`.
+
+### Kiểm thử triển khai và phục hồi
+
+`scripts.deployment_smoke` kiểm tra health, readiness, đăng nhập hai vai trò, quyền sở hữu hội thoại, chặn PII và SQL. Lệnh tạo hội thoại và lượt SQL mới, vì vậy dùng tài khoản thử trên staging. Cấp các biến `SMOKE_ANALYST_EMAIL`, `SMOKE_ANALYST_PASSWORD`, `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` qua môi trường bảo mật rồi chạy
+
+```sh
+python -m scripts.deployment_smoke --origin https://api-staging.example.com --require-approval
+```
+
+`--require-approval` yêu cầu luồng SQL phát sinh phê duyệt. Cấu hình ngưỡng HITL phù hợp trên staging thử nghiệm. Lệnh không gọi LLM. Kiểm tra riêng luồng hỏi AI, SSE qua HTTPS, lưu và xuất phân tích trong trình duyệt khi đã có ngân sách thử nghiệm.
+
+Sao lưu khi mọi tiến trình ghi đã dừng sạch. Công cụ yêu cầu bốn file `app.db`, `checkpoints.sqlite`, `pending_approvals.sqlite`, `tpch.duckdb` cùng thư mục. Công cụ từ chối ghi đè đích và từ chối warehouse còn WAL. Ví dụ trên máy có quyền truy cập thư mục dữ liệu đã dừng
+
+```sh
+python -m scripts.backup_state backup /path/to/data /secure/backups/snapshot-001 --offline
+python -m scripts.backup_state verify /secure/backups/snapshot-001 --offline
+python -m scripts.backup_state restore /secure/backups/snapshot-001 /path/to/new-state --offline
+```
+
+`--offline` là xác nhận của người vận hành rằng không còn writer. Công cụ từ chối SQLite còn file WAL, SHM hoặc journal. Khi dùng Docker, dừng backend và các writer khác, gắn volume nguồn vào container chạy công cụ, gắn thư mục hoặc volume đích riêng có quyền ghi cho UID 10001. Giữ bản sao ở nơi được bảo vệ ngoài máy chủ. Manifest SHA-256 giúp phát hiện hỏng file. Quyền truy cập và tính xác thực của bản sao cần được bảo vệ riêng.
+
+Để phục hồi, kiểm tra thư mục mới, trỏ đồng bộ `DATABASE_URL`, `CHECKPOINTS_DB_PATH`, `PENDING_APPROVALS_DB_PATH` và `DUCKDB_PATH` vào đó, sau đó khởi động một instance. Để tiếp tục phê duyệt đang chờ, giữ đường dẫn warehouse trong container như trước khi sao lưu. Thay đổi định danh hoặc nội dung nguồn có thể làm phê duyệt hết hiệu lực. Xác minh `/ready`, đăng nhập, lịch sử và phê duyệt đang chờ. Giữ nguyên dữ liệu cũ cho đến khi xác nhận phục hồi thành công. Các file trace và log bên ngoài bốn kho trên cần chính sách lưu giữ riêng.

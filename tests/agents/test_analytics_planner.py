@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from src.agents.analytics.planner import generate_analysis_plan
+from src.models.analysis import PlanDraft, PlanTaskDraft
 from src.models.artifacts import AnalysisPlan, AnalysisTask
 
 
@@ -42,7 +43,10 @@ async def test_planner_complex_question_multi_tasks():
 
     mock_model = MagicMock()
     mock_structured = MagicMock()
-    mock_structured.ainvoke = AsyncMock(return_value=mock_plan)
+    mock_structured.ainvoke = AsyncMock(return_value=PlanDraft(
+        goal=mock_plan.goal, hypotheses=mock_plan.hypotheses,
+        tasks=[PlanTaskDraft(description=t.description) for t in mock_plan.tasks],
+    ))
     mock_model.with_structured_output.return_value = mock_structured
 
     plan = await generate_analysis_plan(
@@ -55,7 +59,7 @@ async def test_planner_complex_question_multi_tasks():
     assert len(plan.tasks) == 3
     assert plan.tasks[0].task_id == "task_1"
     assert "Châu Âu" in plan.goal
-    mock_model.with_structured_output.assert_called_once_with(AnalysisPlan)
+    mock_model.with_structured_output.assert_called_once_with(PlanDraft)
 
 
 @pytest.mark.asyncio

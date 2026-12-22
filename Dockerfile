@@ -47,6 +47,8 @@ RUN mkdir -p /app/data/logs /app/outputs && \
 
 # Sao chép mã nguồn backend
 COPY --chown=appuser:appgroup src/ /app/src/
+COPY --chown=appuser:appgroup scripts/provision_user.py /app/scripts/provision_user.py
+COPY --chown=appuser:appgroup scripts/backup_state.py /app/scripts/backup_state.py
 COPY --chown=appuser:appgroup pyproject.toml /app/
 
 # Chuyển sang user không đặc quyền để bảo mật runtime

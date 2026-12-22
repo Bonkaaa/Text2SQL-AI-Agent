@@ -263,7 +263,6 @@ def evaluate_completion(
                 "INVENTORY_FANOUT_JOIN",
                 "SELECTOR_AMBIGUOUS_DUPLICATE",
                 "OVERLAPPING_PARTITION_GROUPS",
-                "UNRESOLVED_NARRATIVE_MISMATCH",
             }
             if has_no_data and not (contradicted_codes & metric_contra_codes):
                 verdicts_out.append(

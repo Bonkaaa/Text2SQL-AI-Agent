@@ -71,7 +71,7 @@ def test_assemble_discloses_derived_comparison_assumption():
         elapsed_ms=1,
     )
 
-    assert response.final_answer.startswith(f"Giả định: {assumption}")
+    assert response.final_answer.endswith(f"Ghi chú: {assumption}")
     assert response.metadata["turn_resolution"]["assumptions"] == [assumption]
 
 
@@ -429,6 +429,6 @@ def test_assemble_query_response_prepends_assumption_to_direct_answer() -> None:
     )
 
     assert resp.final_answer is not None
-    assert resp.final_answer.startswith("Giả định:")
+    assert resp.final_answer.endswith("Ghi chú: Thời gian được tính theo ngày đặt hàng.")
     assert resp.response_package is not None
-    assert str(resp.response_package.get("direct_answer") or "").startswith("Giả định:")
+    assert str(resp.response_package.get("direct_answer") or "").endswith("Ghi chú: Thời gian được tính theo ngày đặt hàng.")

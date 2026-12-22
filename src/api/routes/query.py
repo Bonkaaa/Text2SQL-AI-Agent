@@ -60,6 +60,7 @@ from src.api.dependencies import (
 )
 from src.api.resource_approval import continue_approval
 from src.api.routes.dashboard import get_dashboard_stats
+from src.api.usage_limits import limit_ai_turn
 from src.config import resolve_business_reference_clock
 from src.database.models import Message, SavedAnalysis, utc_now
 from src.database.session import get_session_factory
@@ -369,6 +370,7 @@ async def ask_query(
                     clarification_turn_id = str(previous.turn_id)
             else:
                 clarification_turn_id = None
+            limit_ai_turn(user_context.user_id)
             if (
                 previous is None
                 and conv.title_is_manual is not True

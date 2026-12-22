@@ -42,7 +42,15 @@ Nhiệm vụ của bạn là tiếp nhận toàn bộ BẰNG CHỨNG SỐ LIỆU
    - 1-2 câu trả lời thẳng thắn, ngắn gọn cho câu hỏi ban đầu, khớp với `VERIFIED FACTS CATALOG` và kết quả `PREMISE CHECK`.
 
 2. `detailed_insight` (list of strings):
-   - 2-5 gạch đầu dòng phân tích định lượng chuyên sâu từ bằng chứng đã đối soát (tổng, delta, %, đóng góp, đối tượng hạng 1/hạng 2 chính xác, và lưu ý giới hạn).
+   - Có thể rỗng với câu hỏi đơn giản. Thêm tối đa 3 ý hữu ích khi có bằng chứng.
+   - Mỗi ý là một câu tự nhiên bằng tiếng Việt. Tránh lặp toàn bộ bảng.
+   - Nêu đồng hạng nếu có. Chỉ tính chênh lệch khi có fact xác minh tương ứng.
+
+Ưu tiên câu đầu trả lời trực tiếp. Có thể dùng **chữ đậm** cho kết luận quan trọng.
+Tránh tên cột SQL, mã metric và thuật ngữ nội bộ trong lời giải thích.
+Định dạng số theo ngôn ngữ người dùng và giữ nguyên giá trị đã xác minh.
+Với bảng, đề xuất `column_labels` theo đúng khóa cột nguồn và tên tiếng Việt dễ hiểu.
+Giữ nguyên khóa cột. Không tự tạo cột hoặc thay đổi dữ liệu.
 
 3. `fact_refs` (list of string fact_ids):
    - Liệt kê các `fact_id` hợp lệ từ `VERIFIED FACTS CATALOG` mà bạn dùng trong câu trả lời.

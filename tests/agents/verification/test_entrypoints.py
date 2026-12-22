@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from tests.agents.verification._support import *
 
 
@@ -136,9 +138,14 @@ async def test_supervisor_sync_async_and_cli_shared_completion(monkeypatch: pyte
         tier1_model="gemini-3.5-flash-lite",
         tier2_model="gemini-3.5-flash-lite",
     ))
-    monkeypatch.setattr(sup_mod, "run_supervisor", lambda **_kw: sync_rev)
+    async def fake_cli_supervisor(*_args, **_kwargs):
+        return sync_rev
+
+    monkeypatch.setattr(cli_mod, "_run_cli_supervisor", fake_cli_supervisor)
     cli_out = tmp_path / "cli_out.json"
-    res_cli = cli_mod.execute_test("Doanh thu thuần tháng 1/1995", output_json_path=cli_out)
+    res_cli = await asyncio.to_thread(
+        cli_mod.execute_test, "Doanh thu thuần tháng 1/1995", output_json_path=cli_out
+    )
     assert res_cli["status"] == "COMPLETED"
     assert cli_out.exists()
     written = cli_out.read_text(encoding="utf-8")

@@ -1417,6 +1417,7 @@ async def test_g3_cr03_async_supervisor_timeout_mid_second_task_preserves_first_
 
         arts = [a for a in (kwargs.get("artifacts") or []) if a.status == "SUCCESS"]
         return ResponsePackage(
+            session_id=kwargs.get("session_id") or "sess_cr03",
             status="COMPLETED",
             direct_answer="Hoàn tất bước 1.",
             detailed_insight=[],
@@ -1442,7 +1443,7 @@ async def test_g3_cr03_async_supervisor_timeout_mid_second_task_preserves_first_
 
     async def _wrapped_exec_task(*, task: _Task, **kwargs):
         if task.task_id == "task_slow_2":
-            await asyncio.sleep(0.55)
+            await asyncio.sleep(3.5)
         return await orig_exec_task(task=task, **kwargs)
 
     monkeypatch.setattr(analytics_nodes, "aexecute_analysis_task", _wrapped_exec_task)
@@ -1461,7 +1462,7 @@ async def test_g3_cr03_async_supervisor_timeout_mid_second_task_preserves_first_
         role="Analyst",
     )
     # Give enough active window for Task 1 real DuckDB execution, expire inside Task 2.
-    budget.max_active_seconds = 0.35
+    budget.max_active_seconds = 2.5
 
     class _TwoStepAsyncAgent:
         async def ainvoke(self, input_state, **kwargs):

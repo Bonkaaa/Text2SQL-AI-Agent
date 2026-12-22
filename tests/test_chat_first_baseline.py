@@ -57,6 +57,8 @@ async def client() -> AsyncIterator[AsyncClient]:
 def production_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "app_env", "production")
+    # These baseline cases explicitly exercise the opt-in public registration flow.
+    monkeypatch.setattr(settings, "public_registration_enabled", True)
 
 
 async def register(client: AsyncClient, name: str) -> dict[str, Any]:

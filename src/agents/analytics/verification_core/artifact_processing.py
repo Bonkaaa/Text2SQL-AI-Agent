@@ -226,7 +226,7 @@ def _metric_fact_presentation(
     metric_spec = semantic.get(metric_id or "") if metric_id else None
     spec_unit = getattr(metric_spec, "unit", None) or ""
     spec_agg = getattr(metric_spec, "aggregation", None) or ""
-    if spec_unit == "count" or spec_agg == "count_distinct":
+    if spec_unit.startswith("count") or spec_agg == "count_distinct":
         scale = _scale_of_decimal(val)
         if scale == 0:
             ival = int(val)

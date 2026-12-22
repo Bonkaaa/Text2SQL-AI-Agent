@@ -11,11 +11,14 @@ hiển thị trực quan từng giai đoạn:
 """
 
 import argparse
+import asyncio
 import json
 import os
 import sys
 import time
+import uuid
 from pathlib import Path
+from typing import Any
 
 # Đảm bảo import được src khi chạy script trực tiếp
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -92,6 +95,22 @@ def format_table(columns: list[str], rows: list[dict], max_rows: int = 10) -> st
     return "\n".join(lines)
 
 
+async def _run_cli_supervisor(question: str, user_context: UserContext) -> dict[str, Any]:
+    """Use the same asynchronous checkpoint backend as the API."""
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    from src.agents.supervisor import arun_supervisor
+
+    path = Path(get_settings().checkpoints_db_path).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    async with AsyncSqliteSaver.from_conn_string(str(path)) as saver:
+        await saver.setup()
+        return await arun_supervisor(
+            question=question, user_context=user_context, session_id=user_context.session_id,
+            checkpointer=saver, execution_scope="cli_turn",
+        )
+
+
 def execute_test(
     question: str,
     provider: str | None = None,
@@ -115,7 +134,7 @@ def execute_test(
         "analyst": UserRole.ANALYST,
     }
     user_role = role_mapping.get(role.lower(), UserRole.ANALYST)
-    active_session_id = session_id or f"cli_{int(time.time())}"
+    active_session_id = session_id or f"cli_{uuid.uuid4().hex}"
     user_context = UserContext(
         user_id="test_user_cli",
         session_id=active_session_id,
@@ -138,14 +157,7 @@ def execute_test(
 
     start_time = time.perf_counter()
 
-    from src.agents.supervisor import run_supervisor
-
-    result = run_supervisor(
-        question=question,
-        user_context=user_context,
-        session_id=user_context.session_id,
-        execution_scope="cli_turn",
-    )
+    result = asyncio.run(_run_cli_supervisor(question, user_context))
 
     elapsed = round(time.perf_counter() - start_time, 2)
     status = result.get("status", "UNKNOWN")
@@ -309,7 +321,7 @@ def interactive_chat_session(
     role: str = "analyst",
 ) -> None:
     """Phiên chat tương tác nhiều lượt (Multi-turn Chat REPL) duy trì context qua Checkpointer."""
-    session_id = f"cli_chat_{int(time.time())}"
+    session_id = f"cli_chat_{uuid.uuid4().hex}"
     print("\n" + "=" * 70)
     print(f"       PHIÊN HỘI THOẠI ĐA LƯỢT (SESSION ID: {session_id})")
     print("=" * 70)

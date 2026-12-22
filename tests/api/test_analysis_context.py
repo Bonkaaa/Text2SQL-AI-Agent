@@ -88,6 +88,8 @@ _METRIC_EXPR_BY_ID = {
         "gross_revenue",
     ),
     "order_count": ("COUNT(DISTINCT o_orderkey)", "order_count"),
+    "customer_count": ("COUNT(DISTINCT c_custkey)", "customer_count"),
+    "supplier_count": ("COUNT(DISTINCT s_suppkey)", "supplier_count"),
     "average_order_value": (
         "SUM(l_extendedprice * (1 - l_discount)) / NULLIF(COUNT(DISTINCT o_orderkey), 0)",
         "average_order_value",
@@ -218,6 +220,10 @@ def _build_sql_from_context(ctx: AnalysisContext) -> str:
             tables.update({"orders", "lineitem"})
         elif metric.metric_id == "order_count":
             tables.add("orders")
+        elif metric.metric_id == "customer_count":
+            tables.add("customer")
+        elif metric.metric_id == "supplier_count":
+            tables.add("supplier")
         elif metric.metric_id == "late_delivery_rate":
             tables.add("lineitem")
         elif metric.metric_id == "inventory_value":
@@ -1086,7 +1092,7 @@ async def test_g2_merge_matrix_dimensions_metrics_snapshot_baseline_sort_reset_s
         p4 = r4.json()
         assert p4["analysis_context"]["baseline"]["kind"] == "previous_period"
         assert p4["analysis_context"]["baseline"]["start"] == "1994-12-01"
-        assert p4["final_answer"].startswith("Giả định:")
+        assert "Ghi chú:" in p4["final_answer"]
 
         sql_count = len(g2_env.recorder.executed_sqls)
         r5 = await _ask(client, headers, conv_a, "SNAPSHOT_HIST: Tồn kho ở thời điểm đó")
@@ -1114,7 +1120,7 @@ async def test_g2_merge_matrix_dimensions_metrics_snapshot_baseline_sort_reset_s
         # Chain C: AOV assumption disclosed before conclusion + set/clear conflict 0 SQL
         conv_c = await _create_conv(client, headers)
         rc1 = await _ask(client, headers, conv_c, "AOV_FILTERED: Giá trị đơn hàng TB theo phân khúc T1/1995")
-        assert rc1.json()["final_answer"].startswith("Giả định:")
+        assert "Ghi chú:" in rc1.json()["final_answer"]
         assert any(
             a["field"] == "metrics" and "AOV" in a["message"]
             for a in rc1.json()["analysis_context"]["assumptions"]
@@ -1195,7 +1201,7 @@ async def test_g2_clarification_pending_draft_and_open_comparative_investigation
         assert p_open["analysis_context"]["baseline"]["kind"] == "previous_period"
         assert p_open["analysis_context"]["baseline"]["start"] == "1995-03-01"
         assert p_open["analysis_context"]["baseline_reason"]
-        assert p_open["final_answer"].startswith("Giả định:")
+        assert "Ghi chú:" in p_open["final_answer"]
 
 
 # ---------------------------------------------------------------------------

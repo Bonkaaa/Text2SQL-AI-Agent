@@ -176,7 +176,7 @@ async def test_analytics_graph_single_query_flow(mock_user_context, monkeypatch)
     ):
         monkeypatch.setattr(
             "src.agents.analytics.nodes.get_settings",
-            lambda: SimpleNamespace(max_retries=1),
+            lambda: SimpleNamespace(max_retries=1, max_analysis_tasks=3),
         )
         mock_planner.return_value = initial_plan
         mock_executor.return_value = mock_artifact

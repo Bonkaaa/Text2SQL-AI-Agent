@@ -194,6 +194,8 @@ def test_canonical_registry_validation_and_metadata_completeness():
         "gross_profit",
         "late_delivery_rate",
         "order_count",
+        "customer_count",
+        "supplier_count",
         "average_order_value",
         "returned_line_rate",
         "revenue_with_tax",

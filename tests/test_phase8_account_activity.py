@@ -157,6 +157,7 @@ async def test_turn_trace_is_scoped_to_conversation_owner(api_headers, api_db):
                     turn_id=turn_id,
                     question="Tính doanh thu",
                     status="COMPLETED",
+                    sql="SELECT 1 AS revenue",
                     trace_events=[event],
                 ),
             )

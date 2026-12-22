@@ -401,7 +401,9 @@ def test_supervisor_invoke_with_mock_model(mock_analyst_user):
         model=fake_model,
         subagents=subagents,
     )
-    config = {"configurable": {"thread_id": "test_thread_invoke"}}
+    from uuid import uuid4
+
+    config = {"configurable": {"thread_id": f"test_thread_invoke_{uuid4().hex}"}}
     input_state = {"messages": [HumanMessage(content="Xin chào")]}
     output = agent.invoke(input_state, config=config, context=mock_analyst_user)
 

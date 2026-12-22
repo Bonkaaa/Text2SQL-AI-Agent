@@ -13,12 +13,13 @@ import asyncio
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.dependencies import get_authenticated_user
+from src.api.usage_limits import limit_auth
 from src.config import get_settings
 from src.database.models import AccountActivity, User
 from src.database.session import (
@@ -46,6 +47,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+@router.get("/options")
+async def auth_options() -> dict[str, bool]:
+    return {"registration_enabled": get_settings().registration_enabled}
+
+
 @router.post(
     "/register",
     response_model=TokenResponse,
@@ -54,10 +60,14 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 )
 async def register_user(
     request: UserRegisterRequest,
+    http_request: Request,
     db: Annotated[AsyncSession, Depends(get_async_db)],
 ) -> TokenResponse:
     """Tiếp nhận thông tin đăng ký, băm mật khẩu và cấp JWT Access Token."""
     settings = get_settings()
+    if not settings.registration_enabled:
+        raise HTTPException(403, "Đăng ký công khai hiện không khả dụng.")
+    limit_auth(http_request)
 
     email = request.email.lower().strip()
     lookup = select(User.id).where(User.email == email)
@@ -71,7 +81,7 @@ async def register_user(
     # Tạo người dùng mới
     new_user = User(
         email=email,
-        hashed_password=hash_password(request.password),
+        hashed_password=await asyncio.to_thread(hash_password, request.password),
         full_name=request.full_name,
         role=UserRole.ANALYST.value,
         is_active=True,
@@ -112,10 +122,12 @@ async def register_user(
 )
 async def login_user(
     request: UserLoginRequest,
+    http_request: Request,
     db: Annotated[AsyncSession, Depends(get_async_db)],
 ) -> TokenResponse:
     """Xác thực mật khẩu và cấp phát JWT token cho người dùng."""
     settings = get_settings()
+    limit_auth(http_request, request.email)
 
     stmt = select(User).where(User.email == request.email.lower().strip())
     result = await db.execute(stmt)
@@ -124,7 +136,7 @@ async def login_user(
     if (
         not user
         or (is_demo_user(user.id) and not settings.demo_auth_enabled)
-        or not verify_password(request.password, user.hashed_password)
+        or not await asyncio.to_thread(verify_password, request.password, user.hashed_password)
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

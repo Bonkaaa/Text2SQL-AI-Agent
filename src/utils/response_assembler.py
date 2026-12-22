@@ -372,6 +372,9 @@ def assemble_query_response(
     if ctx_dump is not None:
         for item in ctx_dump.get("assumptions") or []:
             if isinstance(item, dict):
+                if (item.get("field") == "date_role" and item.get("source") == "catalog_default"
+                        and item.get("message") == "Áp dụng vai trò ngày mặc định 'snapshot' theo catalog."):
+                    continue
                 msg = item.get("message")
                 if isinstance(msg, str) and msg.strip():
                     assumptions.append(msg.strip())
@@ -389,13 +392,18 @@ def assemble_query_response(
             if isinstance(item, str) and item.strip()
         ]
     if assumptions and status_str in {"COMPLETED", "SUCCESS", "PARTIAL"}:
-        disclosure = "Giả định: " + " ".join(assumptions)
+        readable = [
+            "Thời gian được tính theo ngày đặt hàng."
+            if assumption == "Áp dụng vai trò ngày mặc định 'order_date' theo catalog." else assumption
+            for assumption in assumptions
+        ]
+        disclosure = "Ghi chú: " + " ".join(readable)
         if disclosure not in (final_answer or ""):
-            final_answer = f"{disclosure}\n\n{final_answer or ''}".strip()
+            final_answer = f"{final_answer or ''}\n\n{disclosure}".strip()
         if isinstance(pkg_dump, dict):
             direct_ans = pkg_dump.get("direct_answer")
             if isinstance(direct_ans, str) and disclosure not in direct_ans:
-                pkg_dump["direct_answer"] = f"{disclosure}\n\n{direct_ans}".strip()
+                pkg_dump["direct_answer"] = f"{direct_ans}\n\n{disclosure}".strip()
 
     req_ref = result.get("requested_reference_turn_id")
     if req_ref is None and isinstance(turn_resolution, dict):

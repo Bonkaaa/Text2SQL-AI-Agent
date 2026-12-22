@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from functools import lru_cache
 from typing import Literal, Self
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dotenv import load_dotenv
@@ -37,6 +38,15 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, description="Port chạy server")
     api_prefix: str = Field(default="/api/v1", description="Prefix đường dẫn API")
     enable_demo_auth: bool = False
+    cors_origins: list[str] = Field(default_factory=list)
+    public_registration_enabled: bool | None = None
+    rate_limits_enabled: bool | None = None
+    login_ip_limit: int = Field(default=30, ge=1)
+    login_account_limit: int = Field(default=10, ge=1)
+    auth_window_seconds: int = Field(default=300, ge=1)
+    ai_turn_limit: int = Field(default=20, ge=1)
+    ai_window_seconds: int = Field(default=3600, ge=1)
+    rate_limit_max_keys: int = Field(default=10000, ge=2)
     jwt_secret_key: str = Field(repr=False, description="Khóa ký JWT từ môi trường")
     jwt_algorithm: str = Field(default="HS256", description="Thuật toán mã hóa JWT")
     jwt_access_token_expire_minutes: int = Field(
@@ -121,12 +131,58 @@ class Settings(BaseSettings):
     def demo_auth_enabled(self) -> bool:
         return self.enable_demo_auth and self.app_env in {"development", "testing"}
 
+    @property
+    def registration_enabled(self) -> bool:
+        if self.public_registration_enabled is not None:
+            return self.public_registration_enabled
+        return self.app_env != "production"
+
+    @property
+    def enforce_rate_limits(self) -> bool:
+        if self.rate_limits_enabled is not None:
+            return self.rate_limits_enabled
+        return self.app_env == "production"
+
+    @property
+    def allowed_cors_origins(self) -> list[str]:
+        if self.cors_origins or self.app_env == "production":
+            return self.cors_origins
+        return ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, origins: list[str]) -> list[str]:
+        result = []
+        for origin in origins:
+            try:
+                parsed = urlsplit(origin)
+                port = parsed.port
+            except ValueError as exc:
+                raise ValueError("Invalid CORS origin") from exc
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or "*" in origin
+                or any(c.isspace() for c in origin)
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path not in {"", "/"}
+                or "?" in origin
+                or "#" in origin
+                or port == 0
+            ):
+                raise ValueError("CORS origins must be explicit HTTP(S) origins")
+            result.append(origin.rstrip("/"))
+        return list(dict.fromkeys(result))
+
     @model_validator(mode="after")
     def validate_production_security(self) -> Self:
         key = self.jwt_secret_key.strip()
         if not key:
             raise ValueError("JWT_SECRET_KEY phải được cấp từ môi trường.")
         if self.app_env == "production":
+            if any(not origin.startswith("https://") for origin in self.cors_origins):
+                raise ValueError("Production CORS origins must use HTTPS")
             if self.enable_demo_auth:
                 raise ValueError("ENABLE_DEMO_AUTH phải tắt trong production.")
             # Những giá trị mẫu từng có trong settings và Docker Compose.

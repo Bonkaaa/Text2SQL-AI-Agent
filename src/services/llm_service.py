@@ -9,9 +9,26 @@ from src.agents.analytics.query_budget import (
     compute_provider_call_params,
     get_active_query_budget,
 )
-from src.config import get_settings
+from src.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
+
+
+def llm_configuration_ready(settings: Settings) -> bool:
+    """Kiểm tra cấu hình cục bộ, không gửi yêu cầu đến nhà cung cấp."""
+    keys = {
+        "openai": settings.openai_api_key,
+        "gemini": settings.gemini_api_key,
+        "deepseek": settings.deepseek_api_key,
+        "mistral": settings.mistral_api_key,
+    }
+    key = (keys.get(settings.llm_provider) or "").strip()
+    models = (settings.tier1_model, settings.tier2_model)
+    return bool(
+        key
+        and not key.lower().startswith(("your-", "sk-your-", "your_", "sk-your_"))
+        and all(model and model.strip() for model in models)
+    )
 
 
 def get_chat_model(
