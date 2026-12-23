@@ -134,37 +134,92 @@ def test_timeout_interrupts_only_its_concurrent_query(
 ) -> None:
     import concurrent.futures
     import threading
-    import time
 
     start = threading.Barrier(3)
+    slow_query_started = threading.Event()
+    slow_interrupt_requested = threading.Event()
+    fast_query_started = threading.Event()
+    fast_query_release = threading.Event()
+    cursors = []
+    cursor_lock = threading.Lock()
+
+    class InterruptibleCursor:
+        def __init__(self, cursor) -> None:
+            self._cursor = cursor
+            self._is_slow_query = False
+            self._is_fast_query = False
+            self.interrupt_count = 0
+
+        def execute(self, sql: str):
+            if sql == "SELECT WAIT_FOR_TIMEOUT_INTERRUPT":
+                self._is_slow_query = True
+                slow_query_started.set()
+                if not slow_interrupt_requested.wait(timeout=5):
+                    raise AssertionError("slow cursor was not interrupted")
+                return self
+            if sql == "SELECT 42 AS answer":
+                self._is_fast_query = True
+                fast_query_started.set()
+                if not fast_query_release.wait(timeout=5):
+                    raise AssertionError("fast query was not released by the test")
+            self._cursor.execute(sql)
+            return self
+
+        @property
+        def description(self):
+            return self._cursor.description
+
+        def fetchall(self):
+            return self._cursor.fetchall()
+
+        def interrupt(self) -> None:
+            self.interrupt_count += 1
+            if self._is_slow_query:
+                slow_interrupt_requested.set()
+
+        def close(self) -> None:
+            self._cursor.close()
+
+    class InterruptibleConnection:
+        def execute(self, sql: str):
+            return memory_db_connector._conn.execute(sql)
+
+        def cursor(self) -> InterruptibleCursor:
+            cursor = InterruptibleCursor(memory_db_connector._conn.cursor())
+            with cursor_lock:
+                cursors.append(cursor)
+            return cursor
+
+    connector = DuckDBConnector(connection=InterruptibleConnection())
 
     def execute_slow_query():
         start.wait()
-        return memory_db_connector.execute_query(
-            "SELECT SUM(SIN(i)) FROM range(100000000) AS numbers(i)", 1
-        )
+        return connector.execute_query("SELECT WAIT_FOR_TIMEOUT_INTERRUPT", 0.2)
 
     def execute_fast_query():
         start.wait()
-        time.sleep(0.1)
-        estimate = memory_db_connector.estimate_query_cost(
-            "SELECT c_custkey FROM customer"
-        )
-        result = memory_db_connector.execute_query("SELECT 42 AS answer", 5)
-        return estimate, result
+        assert slow_query_started.wait(timeout=2)
+        estimate = connector.estimate_query_cost("SELECT c_custkey FROM customer")
+        return estimate, connector.execute_query("SELECT 42 AS answer", 5)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
         slow_query = executor.submit(execute_slow_query)
         fast_query = executor.submit(execute_fast_query)
         start.wait()
-        started_at = time.perf_counter()
-        slow_result = slow_query.result(timeout=5)
-        slow_wall_time_ms = (time.perf_counter() - started_at) * 1000
+        try:
+            assert slow_query_started.wait(timeout=2)
+            assert fast_query_started.wait(timeout=2)
+            slow_result = slow_query.result(timeout=5)
+            slow_cursor = next(cursor for cursor in cursors if cursor._is_slow_query)
+            fast_cursor = next(cursor for cursor in cursors if cursor._is_fast_query)
+            assert slow_cursor.interrupt_count == 1
+            assert fast_cursor.interrupt_count == 0
+        finally:
+            fast_query_release.set()
         cost_estimate, fast_result = fast_query.result(timeout=5)
 
     assert slow_result.success is False
     assert "thời gian tối đa" in (slow_result.error_message or "")
-    assert slow_wall_time_ms < 1500
     assert cost_estimate.is_within_budget is True
     assert "customer" in cost_estimate.explanation
     assert fast_result.success is True
