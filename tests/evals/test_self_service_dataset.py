@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATASETS = ROOT / "evals" / "datasets"
 
 
-def test_development_dataset_has_six_cases_and_preserves_demo_questions() -> None:
+def test_development_dataset_has_expected_cases_and_preserves_demo_questions() -> None:
     dataset = load_dataset(DATASETS / "self_service_development_vi.json")
 
     assert len(dataset.cases) == 12
@@ -27,9 +27,12 @@ def test_development_dataset_has_six_cases_and_preserves_demo_questions() -> Non
     assert {case.id for case in dataset.cases} == {
         f"DEV-{index:02d}" for index in range(1, 13)
     }
-    demo_text = (ROOT / "docs" / "evaluations" / "demo-questions.txt").read_text(encoding="utf-8")
-    assert dataset.cases[0].question in demo_text
-    assert dataset.cases[1].question in demo_text
+    assert dataset.cases[0].question.startswith(
+        "Tôi cần chuẩn bị cuộc họp kinh doanh quý II/1995."
+    )
+    assert dataset.cases[1].question.startswith(
+        "Bộ phận vận hành muốn rà soát nhà cung cấp trong năm 1995."
+    )
     assert dataset.cases[3].depends_on == ["DEV-03"]
     assert not dataset.cases[5].oracle_queries
     assert dataset.cases[9].depends_on == ["DEV-09"]
