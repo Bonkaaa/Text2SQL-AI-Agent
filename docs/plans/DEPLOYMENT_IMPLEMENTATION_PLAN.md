@@ -1,33 +1,35 @@
-# Kế hoạch triển khai Text-to-SQL trên Oracle Always Free
+# Kế hoạch triển khai Text-to-SQL trên Railway Free
 
-Ngày cập nhật 23/12/2026. Trạng thái lựa chọn dịch vụ đã chốt, chưa tạo tài nguyên cloud.
+Ngày cập nhật 23/12/2026. Railway Free được chọn thay OCI do không đăng ký được OCI. Chưa tạo service cloud.
 
 <a id="chosen-stack"></a>
 
 ## Quyết định triển khai
 
-Release 1 dùng **OCI Always Free cho backend**, **Vercel Hobby cho frontend**, **SQLite cho dữ liệu ứng dụng** và **bản sao nguyên vẹn của data/tpch.duckdb local** cho warehouse. LLM dùng Gemini Free Tier với billing tắt.
+Release 1 dùng **Railway Free cho backend**, **Vercel Hobby cho frontend**, **SQLite cho dữ liệu ứng dụng** và **bản sao nguyên vẹn của data/tpch.duckdb local** cho warehouse. LLM dùng Gemini Free Tier với billing tắt.
 
 | Thành phần | Lựa chọn đã chốt |
 | --- | --- |
-| Backend | Một VM Oracle Cloud VM.Standard.E2.1.Micro, AMD x86, trong home region, chỉ khi Console đánh dấu Always Free Eligible |
-| Tài nguyên VM | 1 GB RAM, 1/8 OCPU, một boot volume mặc định trong tổng hạn mức Block Volume Always Free |
-| Dữ liệu | SQLite và DuckDB đặt trên filesystem bền vững của VM. Không dùng filesystem trong container làm nơi lưu dữ liệu |
-| HTTPS và DNS | DuckDNS subdomain miễn phí trỏ tới public IPv4 của VM, Caddy reverse proxy và tự gia hạn TLS |
+| Backend | Một service Railway Free từ GitHub, giới hạn tối đa 0.5 GB RAM và 1 vCPU |
+| Ngân sách | $0 phí gói và $5 usage credit mỗi chu kỳ tháng, không cần thẻ. Khi hết credit, service dừng đến chu kỳ tiếp theo |
+| Dữ liệu | Một persistent volume 0.5 GB gắn vào `/app/data` chứa SQLite và bản sao DuckDB. Không lưu dữ liệu trên filesystem ephemeral của container |
+| HTTPS và domain | Railway domain `*.up.railway.app` với SSL tự cấp và gia hạn |
 | Frontend | Vercel Hobby cho dự án cá nhân, phi thương mại |
-| Phát hành ban đầu | Build image linux/amd64 từ SHA đã kiểm thử, chuyển image qua SSH tới VM. Không cần mua registry |
+| Phát hành ban đầu | Railway kết nối với GitHub branch `main`, build từ Dockerfile trong repo và deploy sau khi PR merge qua CI gate |
 | Release 2 | Chưa chọn PostgreSQL miễn phí bền vững. Giữ SQLite đến khi có lựa chọn không phát sinh phí |
 
-Oracle công bố tối đa hai VM E2.1.Micro Always Free, mỗi VM có 1 GB RAM và 1/8 OCPU. Hạn mức Block Volume là 200 GB tổng cộng cho boot volume và data volume, cộng tối đa năm volume backup trong home region. Hạn mức và điều kiện có thể đổi, nên kiểm tra lại ngay trước khi tạo tài nguyên. Xem [Oracle Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
+Railway Free hiện cho một project tối đa ba services, mỗi service tối đa 0.5 GB RAM và 1 vCPU, cùng một volume 0.5 GB. $5 usage credit được cấp lại mỗi tháng. Credit tính cho CPU, RAM, egress và volume. Với workload này, service phải bật sleep khi idle. Kiểm tra usage trong dashboard vì tải liên tục có thể dùng hết credit.
 
 ### Điều kiện giữ chi phí bằng 0
 
-- Dùng OCI Free Tier và chỉ chọn tài nguyên có nhãn **Always Free Eligible**. Không nâng lên Pay As You Go. Nếu Console hiện chi phí hoặc không còn capacity cho shape miễn phí, dừng lại và chờ, không chọn shape trả phí.
-- Oracle có thể xác minh thẻ bằng một khoản authorization 1 USD rồi đảo ngược khoản đó. Ngân hàng có thể mất thêm thời gian mới hiển thị khoản hoàn. Xem [Oracle payment verification](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/changingpaymentmethod.htm).
-- Oracle có chính sách thu hồi VM Always Free bị xem là nhàn rỗi trong cửa sổ bảy ngày. Vì vậy đây là demo miễn phí, không có SLA và không phù hợp nếu cần uptime được bảo đảm. Xem chính sách trong [Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
+- Railway Free có phí gói $0 và không yêu cầu thẻ. Free account có $5 usage credit mỗi tháng. Khi credit hết, services dừng và volume được giữ lại. Không chọn Hobby hoặc Pro.
+- Tài khoản mới được trial 30 ngày với $5 credit một lần. Hết trial, chuyển workspace sang Free plan và redeploy. Trial $5 không thay thế $5 credit định kỳ của Free plan.
+- Service Free ngủ sau khoảng 5–10 phút không có outbound traffic. Request đầu có cold start và đôi khi có thể trả 502. Đây là demo, không có uptime SLA.
+- Railway volume tối đa 0.5 GB trong Free plan. DuckDB khoảng 27.8 MB, SQLite và checkpoint cũng phải nằm trong hạn mức này. Theo dõi disk usage.
+- Google Cloud e2-micro không được chọn vì Free Tier cần billing account và usage vượt hạn mức có thể bị tính phí.
 - Vercel Hobby miễn phí và giới hạn cho mục đích cá nhân, phi thương mại. Đây là phạm vi phù hợp cho demo đồ án. Xem [Hobby plan](https://vercel.com/docs/plans/hobby) và [Vercel Terms](https://vercel.com/legal/terms).
-- Không tạo Render Persistent Disk, Render Postgres, S3, Load Balancer trả phí hay dịch vụ thử có thời hạn.
-- Không đưa file .env, database SQLite của máy local, backup, khóa Gemini hay token DuckDNS vào Git, image hoặc frontend.
+- Workflow `.github/workflows/cd.yaml` hiện là manual webhook flow và chưa triển khai lên Railway. Không dùng workflow đó cho auto deploy. Cấu hình Railway và Vercel chỉ auto deploy từ `main` sau khi GitHub required checks đã bật.
+- Không đưa file `.env`, SQLite local, backup hoặc khóa Gemini vào Git, image hay frontend.
 
 <a id="release-1"></a>
 
@@ -39,13 +41,13 @@ Release 1 đưa demo lên mạng và giữ nguyên SQLite. Phải kiểm tra bac
 
 1. Chạy Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js. Tắt LangSmith tracing trong test để tránh gửi trace ra ngoài. Giữ benchmark riêng ngoài nghiệm thu deploy.
 2. Đường khởi động production không sinh lại dữ liệu TPC-H. Khi DuckDB thiếu, thiếu `DUCKDB_EXPECTED_SHA256`, sai checksum hoặc sai schema, backend phải fail readiness. Backend chỉ dùng artifact đã xác minh, mở DuckDB read-only và không gọi seeder trong production. Hash cấu hình phải khớp manifest ở Bước 2.
-3. Kiểm tra .env.example và workflow để CI không đòi secret thật. Tạo secret runtime riêng trên VM.
-4. Dùng một worker Uvicorn với giới hạn Docker tối đa 512 MiB. Đo trước đây đạt peak 246,69 MiB, không dùng swap và không có OOM. Smoke test image production hiện tại đạt readiness, đọc 15.000 khách hàng, restart không đổi hash, mức dùng RAM sau truy vấn là 195 MiB và không OOM. Đo lại trên VM 1 GB vì Linux host, Docker và Caddy cũng dùng RAM.
-5. Sau khi các kiểm tra local hoàn tất, mở PR, chờ CI và review xanh, rồi merge vào `main`. Lưu merge SHA và dùng đúng SHA đó để build image.
+3. Kiểm tra `.env.example` và workflow để CI không đòi secret thật. Tạo secrets runtime riêng trên Railway và Vercel.
+4. Dùng một worker Uvicorn. Smoke test local với cap Docker 512 MiB đạt readiness, đọc 15.000 khách hàng, restart không đổi hash, mức dùng RAM sau truy vấn là 195 MiB và không OOM. Đo lại trên Railway ở mức Free 0.5 GB RAM, vì container runtime có thể khác local.
+5. Sau khi các kiểm tra local hoàn tất, mở PR, chờ CI và review xanh, rồi merge vào `main`. Lưu merge SHA. Railway và Vercel chỉ được cấu hình auto deploy từ `main` sau khi required checks được bật.
 
 **Điều kiện đạt tại máy phát triển** là Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js xanh; image khởi động được sau khi cài warehouse; restart không thay hash DuckDB; API không tự tạo database TPC-H synthetic trên production; và kiểm thử dưới giới hạn RAM 512 MiB đạt.
 
-**Cửa kiểm soát PR và merge `main`**. Chủ repo thực hiện push, mở PR và merge. Không tạo VM hoặc tài nguyên cloud trước mốc merge. Ghi lại merge SHA rồi chỉ build và triển khai đúng SHA đó.
+**Cửa kiểm soát PR và merge `main`**. Chủ repo thực hiện push, mở PR và merge. Railway và Vercel chỉ theo dõi `main`. Ghi lại merge SHA rồi xác minh cả hai nền tảng deploy đúng phiên bản đó.
 
 ### Bước 2. Đóng băng warehouse local
 
@@ -56,54 +58,54 @@ Nguồn duy nhất là data/tpch.duckdb local. Bản thử gần nhất có 27.7
 3. Ghi manifest gồm tên file, kích thước, SHA-256, phiên bản DuckDB và số dòng tám bảng.
 4. Giữ bản gốc local làm nguồn phục hồi. Không commit warehouse vào Git.
 
-### Bước 3. Tạo tài khoản và VM OCI
+### Bước 3. Tạo Railway project Free
 
-1. Tạo tài khoản OCI Free Tier. Ghi rõ đây là Free Tier, không bấm nâng cấp trả phí.
-2. Chọn home region có capacity phù hợp. Chỉ dùng VM.Standard.E2.1.Micro AMD x86 và image Ubuntu hoặc Oracle Linux được đánh dấu Always Free Eligible.
-3. Nếu gặp out-of-host-capacity, dừng và thử lại sau. Không đổi sang paid shape.
-4. Dùng SSH key, tắt xác thực SSH bằng password, cài cập nhật bảo mật và tạo một user vận hành không dùng root cho Docker.
-5. Tạo VCN public subnet và Internet Gateway. Cho phép ingress SSH port 22 chỉ từ IP quản trị. Mở TCP 80 và 443 cho web. Không công khai port 8000.
-6. Giữ boot volume trong hạn mức miễn phí. Nếu tạo data volume riêng, tổng dung lượng boot và data volume phải không vượt 200 GB và volume phải nằm trong home region.
+1. Tạo hoặc đăng nhập Railway, liên kết GitHub và chọn Free plan. Không chuyển sang Hobby hoặc Pro.
+2. Tài khoản mới có thể bắt đầu bằng trial 30 ngày với credit một lần. Sau khi trial kết thúc, chuyển workspace sang Free plan và redeploy. Xác nhận dashboard hiển thị phí gói $0 và usage credit định kỳ $5.
+3. Tạo một project, một backend service và một volume 0.5 GB. Chỉ dùng một replica vì service có volume.
+4. Chọn region gần người dùng nếu lựa chọn region có sẵn cho volume. Free service sẽ sleep khi idle, nên không đặt uptime kỳ vọng như VM always-on.
+5. Kết nối source với repo và Dockerfile gốc. Chỉ bật auto deploy từ `main` sau khi `backend-ci` và `frontend-ci` đã được đặt thành required checks trên GitHub.
 
-### Bước 4. DNS, HTTPS và firewall
+### Bước 4. Domain và HTTPS
 
-1. Tạo hai DuckDNS subdomain nếu có staging và production. Token DuckDNS chỉ lưu trên máy vận hành và VM, không dán vào chat hoặc commit.
-2. Cập nhật DNS A record tới public IPv4 của VM. Nếu IP đổi sau khi stop/start, cập nhật DNS trước khi khởi động reverse proxy.
-3. Cài Caddy trên VM hoặc chạy Caddy container. Đặt proxy từ domain backend tới 127.0.0.1:8000. Mở port 80 và 443 trong VCN security list và firewall hệ điều hành.
-4. Caddy có thể tự lấy và gia hạn chứng chỉ cho public DNS name khi domain đã trỏ đúng VM và port 80/443 truy cập được. Xem [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https) và [DuckDNS](https://www.duckdns.org/).
+1. Trong service backend, mở Networking → Public Networking và tạo Railway domain `*.up.railway.app`.
+2. Cho service lắng nghe `0.0.0.0:8000`, sau đó cấu hình public networking trỏ tới port 8000. Railway tự cấp và gia hạn SSL.
+3. Không cần VM, public IP, DuckDNS, Caddy, VCN hay firewall riêng. Không đưa port 8000 thành domain trực tiếp khác ngoài Railway networking.
+4. Dùng URL HTTPS Railway làm `NEXT_PUBLIC_API_URL` ở Vercel và thêm đúng origin Vercel vào `CORS_ORIGINS` backend.
 
-### Bước 5. Tạo persistent data directory và chép TPC-H
+### Bước 5. Gắn volume và chép TPC-H
 
-1. Tạo thư mục state trên boot volume hoặc data volume bền vững. Cấu hình Docker mount thư mục này vào /app/data/state.
-2. Chép bản sao DuckDB từ máy local qua SSH vào file tạm nằm trên volume bền vững. Trên VM, tính lại SHA-256 trước khi đổi tên file sang tpch.duckdb.
-3. So hash trên VM với manifest. Đặt quyền file để app chỉ đọc warehouse. Chặn readiness nếu hash hoặc schema không đúng.
-4. Các file SQLite app.db, checkpoints.sqlite và pending_approvals.sqlite được tạo mới trong thư mục state. Không chép lịch sử hoặc SQLite local lên cloud.
+1. Gắn volume Railway vào `/app/data`. Volume chỉ được mount lúc container chạy, không phải lúc build image.
+2. Tạo `/app/data/state` trên volume. Upload bản DuckDB local qua Railway CLI hoặc SFTP/SCP vào `tpch.duckdb` trên volume.
+3. Tính SHA-256 của file local và file trên volume. Chỉ tiếp tục khi khớp manifest. Không commit warehouse vào Git hoặc đóng gói vào layer image.
+4. SQLite `app.db`, `checkpoints.sqlite` và `pending_approvals.sqlite` được tạo mới trong `/app/data/state`. Không chép lịch sử hoặc SQLite local lên cloud.
+5. Theo dõi tổng dung lượng để giữ cả DuckDB, SQLite, WAL và checkpoint trong 0.5 GB. Tạo backup ngoài Railway định kỳ.
 
 ### Bước 6. Cấu hình và khởi chạy backend
 
-Tạo file môi trường chỉ đọc được bởi user vận hành, ví dụ /etc/querypilot/backend.env. Không lưu file này trong repo.
+Tạo secrets và variables trong Railway service settings. Không lưu file `.env` hay secrets trong repo.
 
-Các biến chính gồm APP_ENV=production, DEBUG=false, API_HOST=0.0.0.0, API_PORT=8000, DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db, CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite, PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite, DUCKDB_PATH=/app/data/state/tpch.duckdb, DUCKDB_EXPECTED_SHA256 lấy từ manifest Bước 2, LLM_PROVIDER=gemini, ENABLE_DEMO_AUTH=false, PUBLIC_REGISTRATION_ENABLED=false, RATE_LIMITS_ENABLED=true, CORS_ORIGINS chứa đúng origin frontend, JWT_SECRET_KEY và GEMINI_API_KEY. Tắt LANGCHAIN_TRACING_V2 nếu không chủ động dùng tracing.
+Các biến chính gồm `APP_ENV=production`, `DEBUG=false`, `API_HOST=0.0.0.0`, `API_PORT=8000`, `DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db`, `CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite`, `PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite`, `DUCKDB_PATH=/app/data/state/tpch.duckdb`, `DUCKDB_EXPECTED_SHA256` lấy từ manifest Bước 2, `LLM_PROVIDER=gemini`, `ENABLE_DEMO_AUTH=false`, `PUBLIC_REGISTRATION_ENABLED=false`, `RATE_LIMITS_ENABLED=true`, `CORS_ORIGINS` chứa đúng origin frontend, `JWT_SECRET_KEY` và `GEMINI_API_KEY`. Tắt `LANGCHAIN_TRACING_V2` nếu không chủ động dùng tracing.
 
-1. Sinh JWT_SECRET_KEY riêng cho deployment. Không dùng secret development hoặc password demo cũ.
-2. Cài một tài khoản Admin và một Analyst riêng bằng scripts/provision_user.py. Dùng password dài, chỉ lưu trong password manager.
-3. Build image linux/amd64 từ SHA đã đóng băng trên máy tin cậy. Dùng docker save, truyền tar qua SSH và docker load trên VM. Xóa tar tạm sau khi xác minh image.
-4. Chạy một container API với restart policy unless-stopped, một worker, RAM cap 512 MiB và bind port host 127.0.0.1:8000. Giữ Caddy là cổng công khai duy nhất.
-5. Kiểm tra /health và /ready trước khi nối frontend.
+1. Sinh `JWT_SECRET_KEY` riêng cho deployment. Không dùng secret development hoặc password demo cũ.
+2. Railway volume mặc định có quyền root. Docker image hiện chạy bằng `appuser`, nên kiểm tra quyền trước khi bật production. Ưu tiên entrypoint chuẩn bị volume rồi hạ quyền về `appuser`. Railway có workaround `RAILWAY_RUN_UID=0`, nhưng khi dùng cần ghi nhận service chạy với UID 0.
+3. Build từ Dockerfile repo qua Railway. Chạy một worker Uvicorn, một replica và giới hạn RAM Free 0.5 GB. Không thêm background worker hoặc poller vì outbound traffic có thể ngăn service sleep và tiêu hao usage credit.
+4. Kiểm tra `/health` và `/ready` sau khi volume đã chứa đúng file và checksum.
+5. Tạo một tài khoản Admin và một Analyst bằng `scripts/provision_user.py`. Dùng password dài, chỉ lưu trong password manager.
 
 ### Bước 7. Đưa frontend lên Vercel Hobby
 
 1. Tạo project cá nhân trên Hobby. Đặt root directory là src/frontend.
 2. Dùng phiên bản Node khớp lockfile và workflow CI. Chạy npm ci, type-check, Vitest và Next.js build trước khi deploy.
-3. Đặt NEXT_PUBLIC_API_URL bằng URL HTTPS DuckDNS backend. Đặt NEXT_PUBLIC_ENABLE_DEMO_AUTH=false.
+3. Đặt `NEXT_PUBLIC_API_URL` bằng URL HTTPS Railway backend. Đặt `NEXT_PUBLIC_ENABLE_DEMO_AUTH=false`.
 4. Thêm đúng origin Vercel vào CORS_ORIGINS của backend. Không dùng wildcard. Build lại frontend sau mỗi lần đổi biến NEXT_PUBLIC.
 5. Xác minh frontend và backend chạy HTTPS. Vercel Hobby chỉ dùng cho mục đích cá nhân, phi thương mại.
 
-### Bước 8. Nghiệm thu staging
+### Bước 8. Nghiệm thu demo
 
-Chạy kiểm tra không LLM trước. Dùng scripts/deployment_smoke.py với HTTPS origin và tài khoản thử để kiểm tra health, login, vai trò, conversation ownership, SQL request, HITL và PII denial.
+Chạy kiểm tra không LLM trước. Dùng `scripts/deployment_smoke.py` với HTTPS origin và tài khoản thử để kiểm tra health, login, vai trò, conversation ownership, SQL request, HITL và PII denial.
 
-Sau smoke, kiểm tra có giới hạn một lượt Gemini Free Tier để xác nhận câu hỏi khách hàng trả COMPLETED và SSE phát trực tiếp. Không thực hiện benchmark live trong production.
+Sau smoke, kiểm tra có giới hạn một lượt Gemini Free Tier để xác nhận câu hỏi khách hàng trả COMPLETED và SSE phát trực tiếp. Không thực hiện benchmark live trên Free service.
 
 Ghi lại bằng chứng cho các mục sau:
 
@@ -111,18 +113,18 @@ Ghi lại bằng chứng cho các mục sau:
 - Người khác không đọc hội thoại và không phê duyệt SQL thay chủ sở hữu.
 - SQL COUNT(c_custkey) trả 15.000. Kết quả giữ nguyên sau restart.
 - Câu hỏi Gemini có trạng thái hoàn tất, không PARTIAL. SSE gửi event đầu trước khi request hỏi kết thúc.
-- SHA-256 DuckDB trên VM khớp manifest sau restart.
-- RAM container dưới 512 MiB, host không OOM, swap và disk usage được ghi lại.
-- Public signup tắt, port 8000 không truy cập trực tiếp và HTTPS certificate hợp lệ.
+- SHA-256 DuckDB trên Railway volume khớp manifest sau restart.
+- RAM container dưới giới hạn Railway Free 0.5 GB, usage credit còn đủ và volume còn chỗ.
+- Public signup tắt, API chỉ truy cập qua Railway HTTPS domain và certificate hợp lệ.
+- Service sleep sau thời gian idle, request đầu có thể cold start, sau đó readiness và SSE hoạt động.
 
-### Bước 9. Backup, khôi phục và chuyển sang production
+### Bước 9. Backup và vận hành
 
-1. Dùng scripts/backup_state.py để tạo backup nhất quán của SQLite, checkpoint, approvals và DuckDB. Đọc help của script để chọn thư mục backup ngoài thư mục nguồn.
-2. Tải backup mã hóa về máy local qua SSH. OCI volume backups có giới hạn số lượng, nên không xem snapshot là bản backup duy nhất.
-3. Restore thử vào một thư mục hoặc volume cô lập. Đối chiếu số user, conversation, message, SQL run và checksum warehouse.
-4. Nếu có capacity Always Free, tạo VM production riêng trong cùng home region và lặp lại các bước 3–8. Nếu không có, không tạo paid VM. Chỉ chuyển staging VM sang production sau khi đã backup, xác nhận downtime và đổi origin/CORS theo kế hoạch.
-5. Sau deploy, kiểm tra /ready, login, SSE, approval, checksum và RAM qua HTTPS. Giữ image trước đó để rollback ứng dụng mà không thay data volume.
-6. Theo dõi Oracle email và usage page. Sao lưu định kỳ, lưu ý chính sách reclaim VM nhàn rỗi. Không có uptime guarantee.
+1. Dùng `scripts/backup_state.py` để tạo backup nhất quán của SQLite, checkpoint, approvals và DuckDB. Lưu backup mã hóa ngoài Railway.
+2. Restore thử về thư mục local cô lập. Đối chiếu số user, conversation, message, SQL run và checksum warehouse.
+3. Sau mỗi deploy trên `main`, kiểm tra `/ready`, login, SSE, approval và checksum. Giữ service ở một replica để tránh nhiều writer vào SQLite.
+4. Theo dõi Railway usage và dung lượng volume. Khi $5 usage credit hết, Free services dừng đến chu kỳ kế tiếp, volume được giữ lại. Không nâng gói để khôi phục service nếu vẫn phải giữ chi phí bằng 0.
+5. Lưu ý service sleep, cold start và khả năng Railway trả 502 cho request đầu sau khi thức. Vercel frontend và Railway backend cần kiểm tra lại bằng HTTPS sau mỗi deploy.
 
 <a id="release-2"></a>
 
@@ -132,10 +134,13 @@ Chưa chọn dịch vụ PostgreSQL bền vững, miễn phí và không buộc 
 
 ## Nguồn dịch vụ
 
-- [Oracle Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
-- [Oracle payment verification](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/changingpaymentmethod.htm)
-- [OCI public subnet and security rules](https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/scenarioa.htm)
+- [Railway Free plan](https://docs.railway.com/pricing/free-plan)
+- [Railway plans and resource pricing](https://docs.railway.com/pricing/plans)
+- [Railway volume reference](https://docs.railway.com/volumes/reference)
+- [Railway volume usage and permissions](https://docs.railway.com/volumes)
+- [Railway serverless sleep behavior](https://docs.railway.com/deployments/serverless)
+- [Railway public networking and SSL](https://docs.railway.com/networking/public-networking)
+- [Railway GitHub service deployment](https://docs.railway.com/services)
+- [Google Cloud Free Tier billing and usage limits](https://docs.cloud.google.com/free/docs/free-cloud-features)
 - [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
 - [Vercel Terms](https://vercel.com/legal/terms)
-- [DuckDNS](https://www.duckdns.org/)
-- [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https)
