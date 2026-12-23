@@ -1,0 +1,37 @@
+{
+  "release": "release-1",
+  "artifact": "tpch.duckdb",
+  "source_path": "data/tpch.duckdb",
+  "local_frozen_copy_path": "data/deployment/release-1/tpch.duckdb",
+  "copy_is_git_ignored": true,
+  "size_bytes": 27799552,
+  "sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "duckdb_version": "1.5.5",
+  "tables": [
+    "region",
+    "nation",
+    "supplier",
+    "customer",
+    "part",
+    "partsupp",
+    "orders",
+    "lineitem"
+  ],
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "total_rows": 866602,
+  "source_sha256_before_copy": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "source_sha256_after_copy": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "copy_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "source_wal_present": false,
+  "source_code_merge_commit": "b54ef4d697a3d7f5d1ed5e5198402f58ecbef4a9",
+  "created_at_utc": "2026-12-23T14:01:58.944632+00:00"
+}

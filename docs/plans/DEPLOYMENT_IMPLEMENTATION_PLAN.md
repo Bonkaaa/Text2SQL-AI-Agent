@@ -39,10 +39,10 @@ Release 1 đưa demo lên mạng và giữ nguyên SQLite. Phải kiểm tra bac
 
 ### Bước 1. Đóng băng bản phát hành
 
-1. Chạy Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js. Tắt LangSmith tracing trong test để tránh gửi trace ra ngoài. Giữ benchmark riêng ngoài nghiệm thu deploy.
+1. **Gate local đã qua ngày 23/12/2026.** Ruff pass; backend CI pass với 1,298 passed, 8 skipped và 1 warning; frontend type-check pass, 266 test pass và Next.js build pass. Giữ benchmark riêng ngoài nghiệm thu deploy.
 2. Đường khởi động production không sinh lại dữ liệu TPC-H. Khi DuckDB thiếu, thiếu `DUCKDB_EXPECTED_SHA256`, sai checksum hoặc sai schema, backend phải fail readiness. Backend chỉ dùng artifact đã xác minh, mở DuckDB read-only và không gọi seeder trong production. Hash cấu hình phải khớp manifest ở Bước 2.
 3. Kiểm tra `.env.example` và workflow để CI không đòi secret thật. Tạo secrets runtime riêng trên Railway và Vercel.
-4. Dùng một worker Uvicorn. Smoke test local với cap Docker 512 MiB đạt readiness, đọc 15.000 khách hàng, restart không đổi hash, mức dùng RAM sau truy vấn là 195 MiB và không OOM. Đo lại trên Railway ở mức Free 0.5 GB RAM, vì container runtime có thể khác local.
+4. Dùng một worker Uvicorn. Smoke test local với giới hạn Docker 512 MiB đạt readiness, đọc đủ 15.000 khách hàng, restart không đổi hash, chạy API dưới UID 10001 sau khi sửa quyền volume, và không OOM. Mức dùng quan sát sau readiness là 185.8 MiB. Đo lại trên Railway sau truy vấn vì runtime có thể khác local.
 5. Sau khi các kiểm tra local hoàn tất, mở PR, chờ CI và review xanh, rồi merge vào `main`. Lưu merge SHA. Railway và Vercel chỉ được cấu hình auto deploy từ `main` sau khi required checks được bật.
 
 **Điều kiện đạt tại máy phát triển** là Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js xanh; image khởi động được sau khi cài warehouse; restart không thay hash DuckDB; API không tự tạo database TPC-H synthetic trên production; và kiểm thử dưới giới hạn RAM 512 MiB đạt.
@@ -51,12 +51,11 @@ Release 1 đưa demo lên mạng và giữ nguyên SQLite. Phải kiểm tra bac
 
 ### Bước 2. Đóng băng warehouse local
 
-Nguồn duy nhất là data/tpch.duckdb local. Bản thử gần nhất có 27.799.552 byte và SHA-256 C759F7CA4E6915B1DAD85A6417D584C291373B7A8A99678DEE0D991071E1EDA3.
+**Đã hoàn tất local ngày 23/12/2026.** Nguồn duy nhất là `data/tpch.duckdb`. Bản copy độc lập nằm tại `data/deployment/release-1/tpch.duckdb` và bị Git ignore. Manifest được lưu trong `deployment/manifests/release-1-tpch.json`.
 
-1. Dừng các tiến trình có thể ghi warehouse và xác nhận không có file WAL.
-2. Tạo bản sao độc lập trong thư mục tạm. So hash nguồn trước và sau khi copy với hash bản sao.
-3. Ghi manifest gồm tên file, kích thước, SHA-256, phiên bản DuckDB và số dòng tám bảng.
-4. Giữ bản gốc local làm nguồn phục hồi. Không commit warehouse vào Git.
+Kích thước `27,799,552` byte, SHA-256 `c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3`, DuckDB `1.5.5`. Hash nguồn trước copy, nguồn sau copy và bản copy đều khớp. Không có WAL. Row count gồm region 5, nation 25, supplier 1,000, customer 15,000, part 20,000, partsupp 80,000, orders 150,000 và lineitem 600,572.
+
+Giữ `data/tpch.duckdb` làm nguồn phục hồi. Không commit warehouse vào Git.
 
 ### Bước 3. Tạo Railway project Free
 
@@ -76,7 +75,7 @@ Nguồn duy nhất là data/tpch.duckdb local. Bản thử gần nhất có 27.7
 ### Bước 5. Gắn volume và chép TPC-H
 
 1. Gắn volume Railway vào `/app/data`. Volume chỉ được mount lúc container chạy, không phải lúc build image.
-2. Tạo `/app/data/state` trên volume. Upload bản DuckDB local qua Railway CLI hoặc SFTP/SCP vào `tpch.duckdb` trên volume.
+2. Tạo `/app/data/state` trên volume. Khi CLI đã liên kết với đúng Railway project, upload file bằng `railway volume files --volume <volume-name> upload data/deployment/release-1/tpch.duckdb /state/tpch.duckdb`. Đích CLI tính từ gốc volume, tương ứng chính xác với `/app/data/state/tpch.duckdb` trong container.
 3. Tính SHA-256 của file local và file trên volume. Chỉ tiếp tục khi khớp manifest. Không commit warehouse vào Git hoặc đóng gói vào layer image.
 4. SQLite `app.db`, `checkpoints.sqlite` và `pending_approvals.sqlite` được tạo mới trong `/app/data/state`. Không chép lịch sử hoặc SQLite local lên cloud.
 5. Theo dõi tổng dung lượng để giữ cả DuckDB, SQLite, WAL và checkpoint trong 0.5 GB. Tạo backup ngoài Railway định kỳ.
@@ -85,10 +84,10 @@ Nguồn duy nhất là data/tpch.duckdb local. Bản thử gần nhất có 27.7
 
 Tạo secrets và variables trong Railway service settings. Không lưu file `.env` hay secrets trong repo.
 
-Các biến chính gồm `APP_ENV=production`, `DEBUG=false`, `API_HOST=0.0.0.0`, `API_PORT=8000`, `DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db`, `CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite`, `PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite`, `DUCKDB_PATH=/app/data/state/tpch.duckdb`, `DUCKDB_EXPECTED_SHA256` lấy từ manifest Bước 2, `LLM_PROVIDER=gemini`, `ENABLE_DEMO_AUTH=false`, `PUBLIC_REGISTRATION_ENABLED=false`, `RATE_LIMITS_ENABLED=true`, `CORS_ORIGINS` chứa đúng origin frontend, `JWT_SECRET_KEY` và `GEMINI_API_KEY`. Tắt `LANGCHAIN_TRACING_V2` nếu không chủ động dùng tracing.
+Các biến chính gồm `APP_ENV=production`, `DEBUG=false`, `API_HOST=0.0.0.0`, `API_PORT=8000`, `DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db`, `CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite`, `PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite`, `DUCKDB_PATH=/app/data/state/tpch.duckdb`, `DUCKDB_EXPECTED_SHA256` lấy từ manifest Bước 2, `LLM_PROVIDER=gemini`, `ENABLE_DEMO_AUTH=false`, `PUBLIC_REGISTRATION_ENABLED=false`, `RATE_LIMITS_ENABLED=true`, `CORS_ORIGINS` là JSON array như `["https://<frontend-origin>"]`, `JWT_SECRET_KEY` và `GEMINI_API_KEY`. Tắt `LANGCHAIN_TRACING_V2` nếu không chủ động dùng tracing.
 
 1. Sinh `JWT_SECRET_KEY` riêng cho deployment. Không dùng secret development hoặc password demo cũ.
-2. Railway volume mặc định có quyền root. Docker image hiện chạy bằng `appuser`, nên kiểm tra quyền trước khi bật production. Ưu tiên entrypoint chuẩn bị volume rồi hạ quyền về `appuser`. Railway có workaround `RAILWAY_RUN_UID=0`, nhưng khi dùng cần ghi nhận service chạy với UID 0.
+2. Railway volume mặc định có quyền root. Set `RAILWAY_RUN_UID=0` để entrypoint chạy bước chuẩn bị volume, chown dữ liệu sang `appuser` rồi hạ quyền trước khi chạy Uvicorn. Không chạy tiến trình API dưới UID 0.
 3. Build từ Dockerfile repo qua Railway. Chạy một worker Uvicorn, một replica và giới hạn RAM Free 0.5 GB. Không thêm background worker hoặc poller vì outbound traffic có thể ngăn service sleep và tiêu hao usage credit.
 4. Kiểm tra `/health` và `/ready` sau khi volume đã chứa đúng file và checksum.
 5. Tạo một tài khoản Admin và một Analyst bằng `scripts/provision_user.py`. Dùng password dài, chỉ lưu trong password manager.
