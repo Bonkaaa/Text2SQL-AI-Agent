@@ -92,6 +92,40 @@ async def test_stream_subscriber_survives_trace_start_race():
 
 
 @pytest.mark.asyncio
+async def test_live_stream_rechecks_snapshot_before_forwarding_each_event():
+    allowed = True
+
+    async def snapshot():
+        return not allowed, []
+
+    async def next_or_none(stream):
+        try:
+            return await anext(stream)
+        except StopAsyncIteration:
+            return None
+
+    begin_turn_trace("conversation-a", "turn-projection-change")
+    stream = stream_turn_trace(
+        "conversation-a", "turn-projection-change", snapshot=snapshot
+    )
+    assert (await anext(stream)).stage == "turn"
+
+    waiting = asyncio.create_task(next_or_none(stream))
+    await asyncio.sleep(0)
+    allowed = False
+    emit_trace_event(
+        "conversation-a",
+        "turn-projection-change",
+        stage="sql_attempt",
+        status="running",
+        message="This event must not pass a denied snapshot.",
+    )
+    assert await asyncio.wait_for(waiting, timeout=1) is None
+    await stream.aclose()
+    discard_turn_trace("conversation-a", "turn-projection-change")
+
+
+@pytest.mark.asyncio
 async def test_discard_closes_subscribers_without_claiming_terminal_success():
     begin_turn_trace("conversation-a", "turn-discard")
     stream = stream_turn_trace("conversation-a", "turn-discard")

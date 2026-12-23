@@ -48,6 +48,22 @@ from src.utils.turn_trace import has_started_turn_trace, stream_turn_trace
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
+def _trace_projection_allowed(
+    metadata: dict[str, object], user_context: UserContext, status_value: str
+) -> bool:
+    allowed, reason = check_payload_projection_access(
+        metadata, user_context, status=status_value
+    )
+    if allowed:
+        return True
+    return (
+        status_value in {"RUNNING", "PROCESSING_APPROVAL"}
+        and reason == "LEGACY_UNVERIFIED_PROVENANCE"
+        and str(metadata.get("_created_by_role") or "").casefold()
+        == user_context.role.value.casefold()
+    )
+
+
 @router.get(
     "",
     response_model=list[ConversationResponse],
@@ -239,9 +255,7 @@ async def stream_conversation_turn_trace(
     status_value, metadata = row
     allowed_trace = isinstance(metadata, dict) and bool(metadata)
     if allowed_trace:
-        allowed_trace, _ = check_payload_projection_access(
-            metadata, user_context, status=status_value
-        )
+        allowed_trace = _trace_projection_allowed(metadata, user_context, status_value)
     persisted = (
         [
             TraceEvent.model_validate(event)
@@ -277,8 +291,8 @@ async def stream_conversation_turn_trace(
             latest_status, latest_metadata = latest_row
             latest_allowed = isinstance(latest_metadata, dict) and bool(latest_metadata)
             if latest_allowed:
-                latest_allowed, _ = check_payload_projection_access(
-                    latest_metadata, user_context, status=latest_status
+                latest_allowed = _trace_projection_allowed(
+                    latest_metadata, user_context, latest_status
                 )
             saved_events = (
                 [

@@ -1,5 +1,7 @@
 # Tài liệu Kỹ thuật Dự án — Text-to-SQL Self-Service Analytics AI Agent
 
+**Triển khai lên Internet** · [Release 1 · Vercel, Render và SQLite](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-1) · [Release 2 · Chuyển Application DB sang PostgreSQL](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-2) · [Phương án demo Railway và SQLite](plans/DEPLOYMENT_PLAN.md)
+
 Thư mục `docs/` được tổ chức tách bạch giữa **tài liệu chuẩn hiện hành** (*Single Source of Truth*), **quyết định kiến trúc (ADR)**, **kế hoạch Gate đang triển khai**, **tài nguyên đánh giá thực nghiệm** và **kho lưu trữ lịch sử**.
 
 > **Quy tắc cho Kỹ sư & AI Coding Assistant**: Luôn đọc các tệp trong **`docs/current/`** đầu tiên khi tìm hiểu hệ thống hoặc viết báo cáo khóa luận. Không trích dẫn thông số từ `docs/archive/` như trạng thái hiện hành của mã nguồn.

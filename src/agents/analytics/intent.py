@@ -461,6 +461,49 @@ def resolve_analysis_intent(
                         logger.debug(
                             "Ignoring malformed filter SQL expression: %s", exc
                         )
+            allow_key_count = (
+                not draft.dimensions and not draft.filters and not can_inherit
+            )
+            if (
+                not hint_anchor_tables
+                and allow_key_count
+                and len(draft.metrics) == 1
+            ):
+                count_item = draft.metrics[0]
+                if count_item.expression and count_item.expression.strip():
+                    try:
+                        count_expr = sqlglot.parse_one(
+                            count_item.expression.strip(), read="duckdb"
+                        )
+                    except sqlglot.errors.ParseError:
+                        count_expr = None
+                    if (
+                        isinstance(count_expr, exp.Count)
+                        and isinstance(count_expr.this, exp.Star)
+                        and count_expr.args.get("filter") is None
+                    ):
+                        question_lower = question.casefold()
+                        count_anchors = [
+                            table
+                            for table, cues in (
+                                (
+                                    "customer",
+                                    ("customer", "khách hàng", "khach hang"),
+                                ),
+                                (
+                                    "supplier",
+                                    (
+                                        "supplier",
+                                        "nhà cung cấp",
+                                        "nha cung cap",
+                                    ),
+                                ),
+                            )
+                            if any(cue in question_lower for cue in cues)
+                        ]
+                        if len(count_anchors) == 1:
+                            hint_anchor_tables.append(count_anchors[0])
+
             if not hint_anchor_tables and draft.dimensions:
                 for d in draft.dimensions:
                     dspec = catalog.dimension_specs.get(d.strip().lower())
@@ -482,7 +525,7 @@ def resolve_analysis_intent(
                         allowed_tables=allowed_tables,
                         denied_columns=denied_columns,
                         fallback_anchor_table=fallback_anchor,
-                        allow_key_count=not draft.dimensions and not draft.filters and not can_inherit,
+                        allow_key_count=allow_key_count,
                     )
                     metrics.append(resolved_metric)
                     assumptions.extend(metric_assumptions)

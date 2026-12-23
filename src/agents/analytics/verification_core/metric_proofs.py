@@ -1671,6 +1671,28 @@ def _raw_agg_references_unsafe_cte(
     return _check_recursive_agg_lineage(raw_expr, outer_select, cte_info)
 
 
+def _count_key_proof(
+    expr: exp.Expression,
+    *,
+    key: str,
+    table_alias: str,
+) -> Literal["match", "contradiction", "unverifiable"]:
+    if not isinstance(expr, exp.Count) or expr.args.get("filter") is not None:
+        return "unverifiable"
+    target = expr.this
+    if isinstance(target, exp.Star) and not expr.expressions:
+        return "match"
+    args = target.expressions if isinstance(target, exp.Distinct) else [target]
+    if len(args) != 1 or not isinstance(args[0], exp.Column):
+        return "unverifiable"
+    column = args[0]
+    if column.name.lower() != key or (
+        column.table and column.table.lower() != table_alias
+    ):
+        return "contradiction"
+    return "match"
+
+
 def _verify_single_metric_expr(
     raw_expr: exp.Expression,
     expanded_expr: exp.Expression | None,
@@ -1759,17 +1781,14 @@ def _verify_single_metric_expr(
             raw_count = raw_count.this
         while isinstance(node, (exp.Alias, exp.Paren)):
             node = node.this
-        if not isinstance(raw_count, exp.Count):
-            return "unverifiable"
-        if not isinstance(node, exp.Count) or not isinstance(node.this, exp.Distinct):
-            return "unverifiable"
-        args = node.this.expressions
-        if len(args) != 1 or not isinstance(args[0], exp.Column):
-            return "unverifiable"
-        col = args[0]
-        if col.name.lower() != key or (col.table and col.table.lower() != tables[0].alias_or_name.lower()):
+        table_alias = tables[0].alias_or_name.lower()
+        raw_proof = _count_key_proof(raw_count, key=key, table_alias=table_alias)
+        expanded_proof = _count_key_proof(node, key=key, table_alias=table_alias)
+        if "contradiction" in {raw_proof, expanded_proof}:
             return "contradiction"
-        return "match"
+        if raw_proof == expanded_proof == "match":
+            return "match"
+        return "unverifiable"
 
     if metric_id == "order_count":
         # Check CTE dedup on orderkey + COUNT(*)

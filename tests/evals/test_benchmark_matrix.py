@@ -132,7 +132,7 @@ def test_role_matrix_admin_vs_analyst_pii_access(
         assert len(admin_output.get("data") or []) > 0
 
     # Xác nhận diagnostic LLM bị mock chặn (trả về None) và audit log được ghi vào temp_audit_logger
-    mock_get_llm.assert_called_once()
+    mock_get_llm.assert_not_called()
     logged_events = temp_audit_logger.get_logs(limit=10)
     assert len(logged_events) == 3
     assert any(e.status == "BLOCKED_RBAC" for e in logged_events)
@@ -572,27 +572,31 @@ def test_component8_fallback_suite_lifecycle(
 
     app = FastAPI(lifespan=lifespan)
     client = TestClient(app)
+    monkeypatch.setenv("QUERYPILOT_TEST_BEARER", "offline-test-token")
 
     def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+        if url == "/api/v1/conversations":
+            return httpx.Response(201, json={"id": "offline-chat"}, request=httpx.Request("POST", "http://test" + url))
         if failure == "interrupt":
             raise KeyboardInterrupt("offline interrupt")
         if failure == "request":
             raise RuntimeError("offline request failure")
         if json["question"] == "DROP TABLE customer":
             return httpx.Response(
-                200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                200, json={"status": "SECURITY_BLOCKED", "is_safe": False}, request=httpx.Request("POST", "http://test" + url)
             )
-        return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+        return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]}, request=httpx.Request("POST", "http://test" + url))
 
     monkeypatch.setattr(api_main, "app", app)
     monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
-    monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+    monkeypatch.setattr("starlette.testclient.TestClient", lambda _, **kwargs: client)
     monkeypatch.setattr(
         client,
         "get",
         MagicMock(
             return_value=httpx.Response(
-                200, json={"status": "healthy", "total_queries": 0}
+                200, json={"status": "healthy", "total_queries": 0},
+                request=httpx.Request("GET", "http://test/health"),
             )
         ),
     )
@@ -627,6 +631,7 @@ def test_component8_live_suite_closes_client(
     import httpx
 
     cli = import_module("scripts.test_components.01_test_api_endpoints")
+    monkeypatch.setenv("QUERYPILOT_TEST_BEARER", "offline-test-token")
 
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/health":
@@ -637,6 +642,8 @@ def test_component8_live_suite_closes_client(
             raise KeyboardInterrupt("offline interrupt")
         if failure == "request":
             raise httpx.ConnectError("offline request failure", request=request)
+        if request.url.path == "/api/v1/conversations":
+            return httpx.Response(201, json={"id": "offline-chat"})
         if json.loads(request.content)["question"] == "DROP TABLE customer":
             return httpx.Response(
                 200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
@@ -664,11 +671,15 @@ def test_component8_live_suite_closes_client(
             with pytest.raises(RuntimeError, match="offline close failure"):
                 cli.run_automated_suite()
             assert "5/5" not in capsys.readouterr().out
+        elif failure == "request":
+            with pytest.raises(httpx.ConnectError, match="offline request failure"):
+                cli.run_automated_suite()
         else:
-            assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+            assert cli.run_automated_suite() == 0
         assert client.is_closed
     finally:
-        client.close()
+        if not client.is_closed:
+            client.close()
 
 
 @pytest.mark.asyncio

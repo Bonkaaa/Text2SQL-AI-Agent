@@ -47,10 +47,34 @@ def _resolve_metric_draft(
             denied_columns=denied_columns,
             fallback_anchor_table=fallback_anchor_table,
         )
-        # Bind only exact registered key counts. SQL scope is checked separately.
+        # Bind registered primary-key counts. SQL scope is checked separately.
         parsed = sqlglot.parse_one(normalized_sql, read="duckdb")
-        if allow_key_count and isinstance(parsed, exp.Count) and isinstance(parsed.this, exp.Distinct):
-            args = parsed.this.expressions
+        if (
+            allow_key_count
+            and isinstance(parsed, exp.Count)
+            and parsed.args.get("filter") is None
+        ):
+            count_target = parsed.this
+            if isinstance(count_target, exp.Star) and fallback_anchor_table:
+                count_metric_by_table = {
+                    "customer": "customer_count",
+                    "supplier": "supplier_count",
+                }
+                metric_id = count_metric_by_table.get(
+                    fallback_anchor_table.strip().lower()
+                )
+                if metric_id is not None and metric_id in catalog.metrics:
+                    return _catalog_metric_ref(
+                        catalog.metrics[metric_id],
+                        catalog,
+                        allowed_tables=allowed_tables,
+                        denied_columns=denied_columns,
+                    ), []
+            args = (
+                count_target.expressions
+                if isinstance(count_target, exp.Distinct)
+                else [count_target]
+            )
             if len(args) == 1 and isinstance(args[0], exp.Column):
                 column = args[0]
                 for mid, table, key in (

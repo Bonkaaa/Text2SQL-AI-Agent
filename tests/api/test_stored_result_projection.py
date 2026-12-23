@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from uuid import uuid4
 
 import pytest
@@ -763,6 +764,154 @@ async def test_running_turn_without_metadata_does_not_stream_live_trace(
     assert "DO-NOT-LEAK-LIVE-TRACE-CONTENT" not in conversation.text
     assert trace.status_code == 200
     assert trace.text == ""
+
+
+@pytest.mark.asyncio
+async def test_owned_running_turn_streams_trace_events_as_they_arrive(
+    api_db: None,
+    api_headers,
+) -> None:
+    from src.api.routes.conversations import stream_conversation_turn_trace
+    from src.database.models import Conversation, Message
+    from src.database.session import get_session_factory
+    from src.services.auth_service import decode_access_token
+    from src.utils.turn_trace import (
+        begin_turn_trace,
+        discard_turn_trace,
+        emit_trace_event,
+    )
+
+    headers = await api_headers()
+    token = headers["Authorization"].split(" ", maxsplit=1)[1]
+    token_payload = decode_access_token(token)
+    assert token_payload is not None
+    conversation_id = f"conversation-{uuid4().hex}"
+    turn_id = str(uuid4())
+    user_context = UserContext(
+        user_id=str(token_payload["sub"]),
+        session_id=conversation_id,
+        role=UserRole.ANALYST,
+    )
+    async with get_session_factory()() as db:
+        db.add(
+            Conversation(
+                id=conversation_id,
+                user_id=user_context.user_id,
+                title="Live trace",
+            )
+        )
+        db.add(
+            Message(
+                id=f"assistant-{uuid4().hex}",
+                conversation_id=conversation_id,
+                sender="assistant",
+                turn_id=turn_id,
+                content="",
+                status="RUNNING",
+                metadata_json={
+                    "question": "Count customers",
+                    "_created_by_role": UserRole.ANALYST.value,
+                },
+            )
+        )
+        await db.commit()
+
+    begin_turn_trace(conversation_id, turn_id)
+    try:
+        async with get_session_factory()() as db:
+            response = await stream_conversation_turn_trace(
+                conversation_id,
+                turn_id,
+                user_context,
+                db,
+            )
+            events = response.body_iterator
+            first = await anext(events)
+            assert "Đã tiếp nhận câu hỏi" in first
+
+            waiting = asyncio.create_task(anext(events))
+            await asyncio.sleep(0)
+            emit_trace_event(
+                conversation_id,
+                turn_id,
+                stage="planner",
+                status="running",
+                message="Đang lập kế hoạch phân tích.",
+            )
+            live_event = await asyncio.wait_for(waiting, timeout=1)
+            assert "Đang lập kế hoạch phân tích" in live_event
+
+            emit_trace_event(
+                conversation_id,
+                turn_id,
+                stage="turn",
+                status="completed",
+                message="Đã hoàn tất.",
+                terminal=True,
+            )
+            terminal_event = await asyncio.wait_for(anext(events), timeout=1)
+            assert "Đã hoàn tất" in terminal_event
+            with pytest.raises(StopAsyncIteration):
+                await anext(events)
+    finally:
+        discard_turn_trace(conversation_id, turn_id)
+
+
+@pytest.mark.asyncio
+async def test_running_turn_with_different_role_provenance_does_not_stream(
+    api_db: None,
+    api_headers,
+) -> None:
+    from src.api.routes.conversations import stream_conversation_turn_trace
+    from src.database.models import Conversation, Message
+    from src.database.session import get_session_factory
+    from src.services.auth_service import decode_access_token
+    from src.utils.turn_trace import begin_turn_trace, discard_turn_trace
+
+    headers = await api_headers()
+    token = headers["Authorization"].split(" ", maxsplit=1)[1]
+    token_payload = decode_access_token(token)
+    assert token_payload is not None
+    conversation_id = f"conversation-{uuid4().hex}"
+    turn_id = str(uuid4())
+    user_context = UserContext(
+        user_id=str(token_payload["sub"]),
+        session_id=conversation_id,
+        role=UserRole.ANALYST,
+    )
+    async with get_session_factory()() as db:
+        db.add(
+            Conversation(
+                id=conversation_id,
+                user_id=user_context.user_id,
+                title="Role-restricted trace",
+            )
+        )
+        db.add(
+            Message(
+                id=f"assistant-{uuid4().hex}",
+                conversation_id=conversation_id,
+                sender="assistant",
+                turn_id=turn_id,
+                content="",
+                status="RUNNING",
+                metadata_json={"question": "Question", "_created_by_role": "Admin"},
+            )
+        )
+        await db.commit()
+
+    begin_turn_trace(conversation_id, turn_id)
+    try:
+        async with get_session_factory()() as db:
+            response = await stream_conversation_turn_trace(
+                conversation_id,
+                turn_id,
+                user_context,
+                db,
+            )
+            assert "".join([chunk async for chunk in response.body_iterator]) == ""
+    finally:
+        discard_turn_trace(conversation_id, turn_id)
 
 
 @pytest.mark.asyncio

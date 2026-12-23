@@ -405,6 +405,7 @@ async def ask_query(
                             "business_reference_date": biz_date.isoformat(),
                             "analytics_timezone": biz_tz,
                             "_request_fingerprint": req_fp,
+                            "_created_by_role": user_context.role.value,
                         },
                     ),
                 ]

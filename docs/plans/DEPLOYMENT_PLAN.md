@@ -1,5 +1,7 @@
 # Kế hoạch triển khai Text-to-SQL lên Internet
 
+> Tài liệu này trình bày phương án Railway và SQLite cho demo. Kế hoạch hiện tại gồm [Release 1 dùng Vercel, Render và SQLite](DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-1) và [Release 2 chuyển riêng Application DB sang PostgreSQL](DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-2).
+
 Ngày lập: 10/12/2026. Phạm vi đề xuất: demo đồ án, dữ liệu TPC-H mẫu, ít người dùng đồng thời. Lựa chọn nhà cung cấp và ngân sách cần xác nhận trước khi tạo tài nguyên cloud.
 
 ## 1. Phương án đề xuất

@@ -233,10 +233,30 @@ async def stream_turn_trace(
             try:
                 event = await asyncio.wait_for(queue.get(), timeout=HEARTBEAT_SECONDS)
             except TimeoutError:
+                if snapshot is not None:
+                    finished, saved_events = await snapshot()
+                    for saved in saved_events:
+                        if saved.event_id > last_event_id:
+                            last_event_id = saved.event_id
+                            yield saved
+                            if saved.terminal:
+                                return
+                    if finished:
+                        return
                 yield None
                 continue
             if event is None:
                 return
+            if snapshot is not None:
+                finished, saved_events = await snapshot()
+                for saved in saved_events:
+                    if saved.event_id > last_event_id:
+                        last_event_id = saved.event_id
+                        yield saved
+                        if saved.terminal:
+                            return
+                if finished:
+                    return
             if event.event_id <= last_event_id:
                 continue
             last_event_id = event.event_id
