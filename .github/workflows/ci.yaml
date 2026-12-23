@@ -49,6 +49,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run type-check
       - run: npm test
+        env:
+          TZ: Asia/Ho_Chi_Minh
       - name: Build frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
