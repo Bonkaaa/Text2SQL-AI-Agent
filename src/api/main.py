@@ -9,6 +9,7 @@ Cung cấp:
 """
 
 import asyncio
+import hashlib
 import logging
 import sqlite3
 from collections.abc import AsyncGenerator
@@ -260,6 +261,15 @@ async def _application_database_ready() -> bool:
 
 def _initialize_warehouse(db_path: str) -> None:
     """Reuse a verified warehouse with a read-only probe before seeding a new one."""
+    settings = get_settings()
+    if settings.app_env == "production":
+        if not _warehouse_ready(db_path):
+            raise RuntimeError(
+                "Production warehouse is missing, invalid, or does not match its configured SHA-256."
+            )
+        logger.info("Đã xác minh warehouse production theo SHA-256 ở chế độ chỉ đọc.")
+        return
+
     if db_path != ":memory:" and _warehouse_ready(db_path):
         logger.info("Đã xác minh kho DuckDB TPC-H hiện có ở chế độ chỉ đọc.")
         return
@@ -273,9 +283,30 @@ def _warehouse_ready(db_path: str | None = None) -> bool:
     """Kiểm file warehouse và sự tồn tại của dữ liệu TPC-H đã seed."""
     connection: duckdb.DuckDBPyConnection | None = None
     try:
-        warehouse_path = Path(db_path or get_settings().duckdb_path)
+        settings = get_settings()
+        warehouse_path = Path(db_path or settings.duckdb_path)
         if not warehouse_path.is_file():
             return False
+        expected_sha256 = (settings.duckdb_expected_sha256 or "").strip().lower()
+        if settings.app_env == "production" and not expected_sha256:
+            logger.warning("Production warehouse SHA-256 is not configured.")
+            return False
+        if expected_sha256:
+            if len(expected_sha256) != 64:
+                logger.warning("Configured warehouse SHA-256 has an invalid length.")
+                return False
+            try:
+                bytes.fromhex(expected_sha256)
+            except ValueError:
+                logger.warning("Configured warehouse SHA-256 is not hexadecimal.")
+                return False
+            with warehouse_path.open("rb") as warehouse_file:
+                actual_sha256 = hashlib.file_digest(
+                    warehouse_file, "sha256"
+                ).hexdigest()
+            if actual_sha256 != expected_sha256:
+                logger.warning("Warehouse does not match the configured release SHA-256.")
+                return False
         connection = open_duckdb_connection(str(warehouse_path), read_only=True)
         return verify_tpch_tables(connection) and all(
             connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None

@@ -219,6 +219,10 @@ class Settings(BaseSettings):
         default="./data/tpch.duckdb",
         description="Đường dẫn file DuckDB local (chuẩn TPC-H 8 bảng)",
     )
+    duckdb_expected_sha256: str | None = Field(
+        default=None,
+        description="SHA-256 bắt buộc cho warehouse DuckDB trong production",
+    )
     pending_approvals_db_path: str = Field(
         default="./data/pending_approvals.sqlite",
         description="Đường dẫn SQLite lưu trữ bền vững pending approvals và session ownership",

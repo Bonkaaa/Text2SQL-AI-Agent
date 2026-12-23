@@ -37,13 +37,15 @@ Release 1 đưa demo lên mạng và giữ nguyên SQLite. Phải kiểm tra bac
 
 ### Bước 1. Đóng băng bản phát hành
 
-1. Chọn SHA sạch sau khi CI và review hoàn tất. Lưu SHA vào biên bản phát hành. Chỉ đẩy lên GitHub sau khi quyết định triển khai bản đó.
-2. Chạy Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js. Tắt LangSmith tracing trong test để tránh gửi trace ra ngoài. Giữ benchmark riêng ngoài nghiệm thu deploy.
-3. Dùng commit backend đã kiểm thử với một worker Uvicorn và giới hạn Docker tối đa 512 MiB. Lượt đo local gần nhất đạt peak 246,69 MiB, không dùng swap và không có OOM. Đo lại trên VM 1 GB vì Linux host, Docker và Caddy cũng dùng RAM.
-4. Sửa đường khởi động production để không sinh lại dữ liệu TPC-H. Khi DuckDB thiếu hoặc sai checksum, backend phải fail readiness. Backend chỉ được dùng artifact đã xác minh, mở DuckDB read-only và không gọi seeder trong production.
-5. Kiểm tra .env.example và workflow để CI không đòi secret thật. Tạo secret runtime riêng trên VM.
+1. Chạy Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js. Tắt LangSmith tracing trong test để tránh gửi trace ra ngoài. Giữ benchmark riêng ngoài nghiệm thu deploy.
+2. Đường khởi động production không sinh lại dữ liệu TPC-H. Khi DuckDB thiếu, thiếu `DUCKDB_EXPECTED_SHA256`, sai checksum hoặc sai schema, backend phải fail readiness. Backend chỉ dùng artifact đã xác minh, mở DuckDB read-only và không gọi seeder trong production. Hash cấu hình phải khớp manifest ở Bước 2.
+3. Kiểm tra .env.example và workflow để CI không đòi secret thật. Tạo secret runtime riêng trên VM.
+4. Dùng một worker Uvicorn với giới hạn Docker tối đa 512 MiB. Đo trước đây đạt peak 246,69 MiB, không dùng swap và không có OOM. Smoke test image production hiện tại đạt readiness, đọc 15.000 khách hàng, restart không đổi hash, mức dùng RAM sau truy vấn là 195 MiB và không OOM. Đo lại trên VM 1 GB vì Linux host, Docker và Caddy cũng dùng RAM.
+5. Sau khi các kiểm tra local hoàn tất, mở PR, chờ CI và review xanh, rồi merge vào `main`. Lưu merge SHA và dùng đúng SHA đó để build image.
 
-**Điều kiện đạt** là CI xanh, image khởi động được với data directory rỗng sau khi cài warehouse, restart không thay hash DuckDB và API không tự tạo database TPC-H synthetic trên production.
+**Điều kiện đạt tại máy phát triển** là Ruff, toàn bộ pytest, kiểm tra frontend và build Next.js xanh; image khởi động được sau khi cài warehouse; restart không thay hash DuckDB; API không tự tạo database TPC-H synthetic trên production; và kiểm thử dưới giới hạn RAM 512 MiB đạt.
+
+**Cửa kiểm soát PR và merge `main`**. Chủ repo thực hiện push, mở PR và merge. Không tạo VM hoặc tài nguyên cloud trước mốc merge. Ghi lại merge SHA rồi chỉ build và triển khai đúng SHA đó.
 
 ### Bước 2. Đóng băng warehouse local
 
@@ -81,7 +83,7 @@ Nguồn duy nhất là data/tpch.duckdb local. Bản thử gần nhất có 27.7
 
 Tạo file môi trường chỉ đọc được bởi user vận hành, ví dụ /etc/querypilot/backend.env. Không lưu file này trong repo.
 
-Các biến chính gồm APP_ENV=production, DEBUG=false, API_HOST=0.0.0.0, API_PORT=8000, DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db, CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite, PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite, DUCKDB_PATH=/app/data/state/tpch.duckdb, LLM_PROVIDER=gemini, ENABLE_DEMO_AUTH=false, PUBLIC_REGISTRATION_ENABLED=false, RATE_LIMITS_ENABLED=true, CORS_ORIGINS chứa đúng origin frontend, JWT_SECRET_KEY và GEMINI_API_KEY. Tắt LANGCHAIN_TRACING_V2 nếu không chủ động dùng tracing.
+Các biến chính gồm APP_ENV=production, DEBUG=false, API_HOST=0.0.0.0, API_PORT=8000, DATABASE_URL=sqlite+aiosqlite:////app/data/state/app.db, CHECKPOINTS_DB_PATH=/app/data/state/checkpoints.sqlite, PENDING_APPROVALS_DB_PATH=/app/data/state/pending_approvals.sqlite, DUCKDB_PATH=/app/data/state/tpch.duckdb, DUCKDB_EXPECTED_SHA256 lấy từ manifest Bước 2, LLM_PROVIDER=gemini, ENABLE_DEMO_AUTH=false, PUBLIC_REGISTRATION_ENABLED=false, RATE_LIMITS_ENABLED=true, CORS_ORIGINS chứa đúng origin frontend, JWT_SECRET_KEY và GEMINI_API_KEY. Tắt LANGCHAIN_TRACING_V2 nếu không chủ động dùng tracing.
 
 1. Sinh JWT_SECRET_KEY riêng cho deployment. Không dùng secret development hoặc password demo cũ.
 2. Cài một tài khoản Admin và một Analyst riêng bằng scripts/provision_user.py. Dùng password dài, chỉ lưu trong password manager.

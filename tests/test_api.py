@@ -343,6 +343,76 @@ def test_existing_warehouse_is_reused_without_read_write_seed(
     assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before
 
 
+def test_production_warehouse_requires_checksum_and_never_seeds(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.config import get_settings
+
+    db_path = tmp_path / "missing-production-tpch.duckdb"
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "duckdb_path", str(db_path))
+    monkeypatch.setattr(settings, "duckdb_expected_sha256", None)
+    seed = Mock(side_effect=AssertionError("production must never seed TPC-H data"))
+    monkeypatch.setattr(api, "seed_tpch_data", seed)
+
+    with pytest.raises(RuntimeError, match="does not match its configured SHA-256"):
+        api._initialize_warehouse(str(db_path))
+
+    seed.assert_not_called()
+    assert not db_path.exists()
+
+
+def test_production_warehouse_rejects_a_mismatched_checksum_without_seeding(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "mismatched-production-tpch.duckdb"
+    connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    connection.close()
+    before = hashlib.sha256(db_path.read_bytes()).hexdigest()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "duckdb_path", str(db_path))
+    monkeypatch.setattr(settings, "duckdb_expected_sha256", "0" * 64)
+    seed = Mock(side_effect=AssertionError("production must never seed TPC-H data"))
+    monkeypatch.setattr(api, "seed_tpch_data", seed)
+
+    with pytest.raises(RuntimeError, match="does not match its configured SHA-256"):
+        api._initialize_warehouse(str(db_path))
+
+    seed.assert_not_called()
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before
+
+
+def test_production_warehouse_accepts_matching_checksum_without_seeding(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import src.api.main as api
+    from src.config import get_settings
+    from src.utils.tpch_seeder import seed_tpch_data
+
+    db_path = tmp_path / "verified-production-tpch.duckdb"
+    connection = seed_tpch_data(db_path=str(db_path), scale_factor=0.01)
+    connection.close()
+    expected_sha256 = hashlib.sha256(db_path.read_bytes()).hexdigest()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "duckdb_path", str(db_path))
+    monkeypatch.setattr(settings, "duckdb_expected_sha256", expected_sha256.upper())
+    seed = Mock(side_effect=AssertionError("production must never seed TPC-H data"))
+    monkeypatch.setattr(api, "seed_tpch_data", seed)
+
+    api._initialize_warehouse(str(db_path))
+
+    seed.assert_not_called()
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == expected_sha256
+
+
 @pytest.mark.asyncio
 async def test_checkpointer_probe_checks_required_tables_and_write_access(
     monkeypatch: pytest.MonkeyPatch,
