@@ -32,7 +32,10 @@ from src.utils.db_connector import DuckDBConnector
 
 def evidence(case: str, payload: dict[str, Any]) -> None:
     """Write only allowlisted observations, never headers or result values."""
-    root = Path(os.environ["C04_EVIDENCE"])
+    root = Path(
+        os.environ.get("C04_EVIDENCE")
+        or Path(__file__).resolve().parents[2] / "outputs" / "pytest" / "c04"
+    )
     root.mkdir(parents=True, exist_ok=True)
     (root / f"probe-{case}.json").write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

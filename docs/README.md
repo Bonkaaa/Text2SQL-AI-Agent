@@ -1,6 +1,6 @@
 # Tài liệu Kỹ thuật Dự án — Text-to-SQL Self-Service Analytics AI Agent
 
-**Triển khai lên Internet** · [Release 1 · Vercel, Render và SQLite](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-1) · [Release 2 · Chuyển Application DB sang PostgreSQL](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-2) · [Phương án demo Railway và SQLite](plans/DEPLOYMENT_PLAN.md)
+**Triển khai lên Internet** · [Release 1 · Oracle Always Free, Vercel Hobby và SQLite](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-1) · [Release 2 · PostgreSQL nếu có dịch vụ miễn phí bền vững](plans/DEPLOYMENT_IMPLEMENTATION_PLAN.md#release-2) · [Phương án Railway từng được cân nhắc](plans/DEPLOYMENT_PLAN.md)
 
 Thư mục `docs/` được tổ chức tách bạch giữa **tài liệu chuẩn hiện hành** (*Single Source of Truth*), **quyết định kiến trúc (ADR)**, **kế hoạch Gate đang triển khai**, **tài nguyên đánh giá thực nghiệm** và **kho lưu trữ lịch sử**.
 
