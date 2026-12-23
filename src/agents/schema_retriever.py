@@ -5,6 +5,7 @@
 - Mô hình Tier 2 (gpt-4o-mini / claude-3-5-haiku / gemini-2.5-flash) tối ưu tốc độ & chi phí.
 - Công cụ: search_tables_and_columns, search_categorical_values.
 - Đầu ra có cấu trúc: SchemaContextResult (Pydantic).
+- Chuẩn TPC-H Benchmark (8 bảng).
 """
 
 from typing import Any, Final
@@ -34,32 +35,28 @@ from src.utils.table_keywords import TABLE_KEYWORD_MAP
 # ==============================================================================
 
 
-def search_tables_and_columns(query: str, top_k: int = 5) -> list[dict[str, Any]]:
+def search_tables_and_columns(query: str, top_k: int = 8) -> list[dict[str, Any]]:
     """Tra cứu các bảng và cột TPC-H có liên quan đến câu hỏi nghiệp vụ.
 
     Args:
         query: Câu hỏi hoặc từ khóa tìm kiếm của người dùng.
-        top_k: Số lượng bảng tối đa trả về (mặc định: 5).
+        top_k: Số lượng bảng tối đa trả về (mặc định: 8).
 
     Returns:
-        Danh sách thông tin các bảng khớp kèm mô tả tóm tắt.
+        Danh sách thông tin các bảng khớp kèm mô tả tóm tắt và DDL.
     """
     normalized_query = query.lower()
     table_scores: dict[str, int] = {tbl: 0 for tbl in TPCH_TABLE_NAMES}
 
     for tbl, keywords in TABLE_KEYWORD_MAP.items():
+        if tbl not in table_scores:
+            continue
         for kw in keywords:
             if kw in normalized_query:
                 table_scores[tbl] += 2
         # Khớp trực tiếp tên bảng
         if tbl in normalized_query:
             table_scores[tbl] += 3
-
-    # Nếu câu hỏi có từ khóa chỉ số doanh thu/lợi nhuận -> bắt buộc cộng điểm lineitem, orders
-    revenue_keywords = ["doanh thu", "doanh so", "revenue", "lợi nhuận", "chiết khấu"]
-    if any(k in normalized_query for k in revenue_keywords):
-        table_scores["lineitem"] += 4
-        table_scores["orders"] += 3
 
     # Sắp xếp các bảng có score > 0
     ranked_tables = sorted(
@@ -69,8 +66,8 @@ def search_tables_and_columns(query: str, top_k: int = 5) -> list[dict[str, Any]
     )
 
     if not ranked_tables:
-        # Nếu câu hỏi quá chung chung, fallback trả về top_k bảng nghiệp vụ cốt lõi
-        ranked_tables = ["orders", "customer", "lineitem", "part", "supplier"]
+        # Fallback về các bảng nghiệp vụ giao dịch cốt lõi của TPC-H
+        ranked_tables = ["orders", "lineitem", "customer"]
 
     selected = ranked_tables[:top_k]
 
@@ -128,7 +125,7 @@ def search_categorical_values(
 def retrieve_schema_context(
     question: str, selected_tables: list[str] | None = None
 ) -> SchemaContextResult:
-    """Tổng hợp ngữ cảnh lược đồ hoàn chỉnh cho câu hỏi của người dùng.
+    """Tổng hợp ngữ cảnh lược đồ hoàn chỉnh cho câu hỏi của người dùng trên TPC-H (8 bảng).
 
     Hàm kết hợp:
     1. Tìm bảng liên quan (qua từ khóa hoặc chỉ định trước).
@@ -148,7 +145,6 @@ def retrieve_schema_context(
     categorical_matches = find_matching_categorical_values(
         question, top_k=5, min_score=65.0
     )
-    # Giữ lại match có độ ưu tiên cao nhất cho mỗi cột (exact match / highest score đứng đầu)
     cat_filters: dict[str, str] = {}
     for m in categorical_matches:
         if m.column not in cat_filters:
@@ -156,35 +152,32 @@ def retrieve_schema_context(
 
     # 2. Xác định các bảng được chọn
     if selected_tables is not None:
-        tables_to_use = [
+        raw_tables = [
             t.lower() for t in selected_tables if t.lower() in TPCH_TABLE_SCHEMAS
         ]
     else:
         found_tables = [
-            r["table"] for r in search_tables_and_columns(question, top_k=6)
+            r["table"] for r in search_tables_and_columns(question, top_k=8)
         ]
         # Bổ sung bảng xuất hiện từ categorical matches
         for m in categorical_matches:
-            if m.table not in found_tables:
+            if m.table in TPCH_TABLE_SCHEMAS and m.table not in found_tables:
                 found_tables.append(m.table)
+        raw_tables = [t for t in found_tables if t in TPCH_TABLE_SCHEMAS]
 
-        # Đảm bảo tính toàn vẹn quan hệ JOIN (Ví dụ: customer và region cần nation làm cầu nối)
-        if "region" in found_tables and "nation" not in found_tables:
-            found_tables.append("nation")
-        if (
-            "customer" in found_tables
-            and "lineitem" in found_tables
-            and "orders" not in found_tables
-        ):
-            found_tables.append("orders")
-        if (
-            "supplier" in found_tables
-            and "region" in found_tables
-            and "nation" not in found_tables
-        ):
-            found_tables.append("nation")
+    # Đảm bảo tính toàn vẹn quan hệ JOIN tự động qua thuật toán BFS (Bridge Tables Auto-Discovery)
+    from src.agents.tools.metadata_tools import find_join_path
 
-        tables_to_use = [t for t in TPCH_TABLE_NAMES if t in found_tables]
+    resolved_tables = list(raw_tables)
+    for i in range(len(raw_tables)):
+        for j in range(i + 1, len(raw_tables)):
+            path_res = find_join_path(raw_tables[i], raw_tables[j])
+            if path_res.get("found"):
+                for bridge in path_res.get("bridge_tables_needed", []):
+                    if bridge in TPCH_TABLE_SCHEMAS and bridge not in resolved_tables:
+                        resolved_tables.append(bridge)
+
+    tables_to_use = [t for t in resolved_tables if t in TPCH_TABLE_SCHEMAS]
 
     # 3. Trích xuất các điều kiện JOIN giữa các bảng được chọn
     table_set = set(tables_to_use)
@@ -197,9 +190,18 @@ def retrieve_schema_context(
     # 4. Trích xuất công thức chỉ số nghiệp vụ (dbt Semantic Metrics) liên quan
     metric_formulas: list[str] = []
     for metric in TPCH_SEMANTIC_METRICS.values():
-        # Kiểm tra bảng cần thiết của metric có trong tables_to_use không
         if any(tbl in table_set for tbl in metric.required_tables):
-            metric_formulas.append(f"{metric.vietnamese_name}: {metric.formula}")
+            date_roles = (
+                ", ".join(metric.allowed_date_roles)
+                if metric.allowed_date_roles
+                else f"none ({metric.date_semantics})"
+            )
+            default_role = metric.default_date_role or f"none ({metric.date_semantics})"
+            metric_formulas.append(
+                f"{metric.vietnamese_name} ({metric.metric_id}, v{metric.version}): {metric.formula} "
+                f"[grain: {metric.grain}; aggregation: {metric.aggregation}/{metric.additivity}; "
+                f"unit: {metric.unit}; date_role: default={default_role}, allowed={date_roles}]"
+            )
 
     # 5. Kết xuất Markdown Schema Context
     base_markdown = render_schema_context(tables_to_use)
@@ -225,7 +227,7 @@ def retrieve_schema_context(
 
 
 def get_schema_retriever_subagent(model: str | None = None) -> dict[str, Any]:
-    """Tạo cấu hình SubAgent Dictionary cho Schema & Value Retriever.
+    """Tạo cấu hình SubAgent Dictionary cho Schema & Value Retriever (TPC-H 8 bảng).
 
     Args:
         model: Tùy chọn chỉ định model name (mặc định lấy tier2_model từ Settings).
@@ -239,7 +241,7 @@ def get_schema_retriever_subagent(model: str | None = None) -> dict[str, Any]:
     return {
         "name": "schema-retriever",
         "description": (
-            "Chuyên tra cứu lược đồ cơ sở dữ liệu TPC-H (bảng, cột, quan hệ JOIN), "
+            "Chuyên tra cứu lược đồ cơ sở dữ liệu TPC-H 8 bảng (bảng, cột, quan hệ JOIN), "
             "công thức chỉ số dbt metrics và các giá trị danh mục phân loại thực tế "
             "(categorical values) tương ứng với câu hỏi nghiệp vụ."
         ),

@@ -1,0 +1,277 @@
+{
+  "run_id": "20261217T030849Z-c06-post-review",
+  "generated_utc": "2026-12-17T03:13:20.392738+00:00",
+  "self_hash_excluded": true,
+  "files": [
+    {
+      "path": "audit.py",
+      "bytes": 3852,
+      "sha256": "9e35fcc6fff34ac5cc21f4d945c0b5fed94208ce1fabd88107b33bdec57511a5"
+    },
+    {
+      "path": "c05-postcheck.json",
+      "bytes": 935,
+      "sha256": "3962bd20930c06b393eb1ee8c1a58eb7348c8ea660cfcb57b2f7d6ed4caedacd"
+    },
+    {
+      "path": "diff-check.log",
+      "bytes": 2156,
+      "sha256": "80134529706e0bf6adc4b991ed0c785ac6aafad43b1d1f65ba234eceec297727"
+    },
+    {
+      "path": "docker-check.log",
+      "bytes": 330,
+      "sha256": "7cfee4f7185a79828ab4149336b0d87a2733cc10087385ceeb90f4529b8306de"
+    },
+    {
+      "path": "graphify-update.log",
+      "bytes": 1119,
+      "sha256": "ccf6f5595d6fc84f2886ecad37fc1c96230717fe8df3ec5cadb55ca6b14da1fc"
+    },
+    {
+      "path": "isolated-schemas.json",
+      "bytes": 509,
+      "sha256": "abf7d04d6aafe9983e88febcec011dab520ef9a1f0799fc82fde08ec5b8c2612"
+    },
+    {
+      "path": "linux-inventory.json",
+      "bytes": 154068,
+      "sha256": "1c07c8d7e332a94149785fed6908fb914c45a19ef4ab4a0dad5c8bbdfb7d71ec"
+    },
+    {
+      "path": "review-summary.md",
+      "bytes": 430,
+      "sha256": "b0b3482c4da58d33b202ec5ef3b6e6203ecf61d3f78de0e2586cd3a06baa42a1"
+    },
+    {
+      "path": "ruff.log",
+      "bytes": 20,
+      "sha256": "a4443afdcfb6d7363adb285762515ccf7cf50473b1a05c20c1a50f6bed4d26b0"
+    },
+    {
+      "path": "runtime-diff-prior-review.json",
+      "bytes": 662,
+      "sha256": "4e50b4c3d570b791e3395f44888f21b76fa9bb17acb5ab880b84bf6469ffef0c"
+    },
+    {
+      "path": "runtime-inventory.json",
+      "bytes": 106432,
+      "sha256": "5802a3d9c43fa558550834f76144e2abf3177287f9a663acf025f2584ae6b7ca"
+    },
+    {
+      "path": "runtime-snapshot.json",
+      "bytes": 579,
+      "sha256": "065a7de13bd82509682afd1327e0602b2192999c1de1698428a34d6baa72a8cd"
+    },
+    {
+      "path": "snapshot-warnings.log",
+      "bytes": 2156,
+      "sha256": "80134529706e0bf6adc4b991ed0c785ac6aafad43b1d1f65ba234eceec297727"
+    },
+    {
+      "path": "snapshot.py",
+      "bytes": 5338,
+      "sha256": "0d1985bdd984dd582240dc4367c45a64f4a807bb0f83256edaf11b05571b9e90"
+    },
+    {
+      "path": "stage_linux.py",
+      "bytes": 1235,
+      "sha256": "2d21dc7ff041cc22fa8b7c39a5351a7a32fd216ecaab59bb72184e9990c8c5d5"
+    },
+    {
+      "path": "storage.json",
+      "bytes": 269,
+      "sha256": "bea86759abda0b8400cf4e4dd3b770d3f862172a74b44555757f57013571e7e1"
+    },
+    {
+      "path": "windows-dependencies.json",
+      "bytes": 526,
+      "sha256": "482c58c939dbb218f9ae829e39c9371c78be58f1345fdb8dc8ada279d66101c5"
+    },
+    {
+      "path": "windows-final-command.json",
+      "bytes": 1387,
+      "sha256": "e3c92e23133aa742bd22b6b2f53ac5cc100220d2986220ec2fa1dc34e6735c1d"
+    },
+    {
+      "path": "windows-final.log",
+      "bytes": 438,
+      "sha256": "5e61f32e329a4f7778aba04bdf3544a1f0e1cee1429557458f2bd85ea508e8de"
+    },
+    {
+      "path": "windows-probes/probe-binding-approval_missing.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-binding-approval_wrong.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-binding-bad_budget.json",
+      "bytes": 250,
+      "sha256": "432401e4819ccf7051599c6380c3248c8df2703cdf477bd97ae61267f44a5b41"
+    },
+    {
+      "path": "windows-probes/probe-binding-missing_budget.json",
+      "bytes": 250,
+      "sha256": "432401e4819ccf7051599c6380c3248c8df2703cdf477bd97ae61267f44a5b41"
+    },
+    {
+      "path": "windows-probes/probe-binding-owner_missing.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-binding-session.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-binding-source.json",
+      "bytes": 260,
+      "sha256": "8e5d2f46b5866ac2481043b49968d3777eee068aab9ec147367f7ce643c81a4a"
+    },
+    {
+      "path": "windows-probes/probe-binding-sql.json",
+      "bytes": 246,
+      "sha256": "23be835091a35b41740972910c16cffd2e28f3b162f0661c70331a684320fa73"
+    },
+    {
+      "path": "windows-probes/probe-binding-task.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-binding-turn.json",
+      "bytes": 250,
+      "sha256": "0948e25f8d0531d218d789865033e438b64d9b498c58f4da1880bcf0eb45faa7"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-approval_missing.json",
+      "bytes": 264,
+      "sha256": "e044c34837663b9ce14161321c9041175af84404473342be0e07d8abfac453a3"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-artifact_invalid.json",
+      "bytes": 265,
+      "sha256": "6c0de862ae29c79bff571cecb4aba1f144739f12e86d99e5a035141d1d3a7cbf"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-artifact_missing.json",
+      "bytes": 265,
+      "sha256": "6c0de862ae29c79bff571cecb4aba1f144739f12e86d99e5a035141d1d3a7cbf"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-artifact_shape.json",
+      "bytes": 265,
+      "sha256": "6c0de862ae29c79bff571cecb4aba1f144739f12e86d99e5a035141d1d3a7cbf"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-context_changed.json",
+      "bytes": 261,
+      "sha256": "bbc3d16d85c1cb8f09383fb7fde012f1db3b9f0163da7fe42e2f46f6abbce0d8"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-context_missing.json",
+      "bytes": 264,
+      "sha256": "d90dc5b0c96ad69178e0733f443ec9696ed0f7834049174fc42c09f6c4cb795e"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-duplicate_task.json",
+      "bytes": 264,
+      "sha256": "e044c34837663b9ce14161321c9041175af84404473342be0e07d8abfac453a3"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-owner_missing.json",
+      "bytes": 264,
+      "sha256": "e044c34837663b9ce14161321c9041175af84404473342be0e07d8abfac453a3"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-reject_plan_shape.json",
+      "bytes": 244,
+      "sha256": "7bbce495138b7e1b45156e71be773265e6dd2409a25ab29e6de9810947e89cd7"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-reject_trace_shape.json",
+      "bytes": 244,
+      "sha256": "7bbce495138b7e1b45156e71be773265e6dd2409a25ab29e6de9810947e89cd7"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-task.json",
+      "bytes": 264,
+      "sha256": "e044c34837663b9ce14161321c9041175af84404473342be0e07d8abfac453a3"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-trace_shape.json",
+      "bytes": 262,
+      "sha256": "c4d182c707ed1b3660d8c4bdf0042ab19f0859f373636a7a8f2de85f97f5c5b7"
+    },
+    {
+      "path": "windows-probes/probe-chat-binding-turn.json",
+      "bytes": 264,
+      "sha256": "e044c34837663b9ce14161321c9041175af84404473342be0e07d8abfac453a3"
+    },
+    {
+      "path": "windows-probes/probe-duplicate-create.json",
+      "bytes": 538,
+      "sha256": "65b2f43525d9c8b35aedf03ee351b05e9b6293e5394bf470027c49a289edd49b"
+    },
+    {
+      "path": "windows-probes/probe-expiry-wire.json",
+      "bytes": 159,
+      "sha256": "4ff2316ece06c443c5fa746567b689621d8d9a5d9cc9b883ad8d7d789417d2f3"
+    },
+    {
+      "path": "windows-probes/probe-explain-cap.json",
+      "bytes": 1421,
+      "sha256": "37c54de04bad84ffda608e19eeb06a2e8fa010a46af5af32ebf2c61a2810d705"
+    },
+    {
+      "path": "windows-probes/probe-lifecycle-approve.json",
+      "bytes": 7070,
+      "sha256": "091c60ee602cde15f03494e35d8ad729ba37e11fc4f320be0a8d05581c42fb66"
+    },
+    {
+      "path": "windows-probes/probe-lifecycle-expire.json",
+      "bytes": 6263,
+      "sha256": "c9b78a0c11f643d6116723b6787c71a783724ab9cd633b5e98eed39cf9c55d52"
+    },
+    {
+      "path": "windows-probes/probe-lifecycle-reject.json",
+      "bytes": 6258,
+      "sha256": "189539798c491c3d8f1d8651b6bb390345aa481ed7575cecf4e5322d739965ba"
+    },
+    {
+      "path": "windows-probes/probe-pending-role.json",
+      "bytes": 173,
+      "sha256": "faaff511faf73ae051f0ae7ef98d2a1a2c59ef422421fe38557aff12b18246eb"
+    },
+    {
+      "path": "windows-probes/probe-performance.json",
+      "bytes": 70657,
+      "sha256": "3f3c0825a888c9ef24736c653714e0944381657d0076c7d6f88b942f705f95f9"
+    },
+    {
+      "path": "windows-probes/probe-pii-4077f4c1.json",
+      "bytes": 60,
+      "sha256": "f4beb2dc0dde89ec0ad0bd26cd520c0e179a43661eef382bad776f92617135a7"
+    },
+    {
+      "path": "windows-probes/probe-pii-a5d005bc.json",
+      "bytes": 60,
+      "sha256": "f4beb2dc0dde89ec0ad0bd26cd520c0e179a43661eef382bad776f92617135a7"
+    },
+    {
+      "path": "windows-probes/probe-pii-d2287649.json",
+      "bytes": 60,
+      "sha256": "f4beb2dc0dde89ec0ad0bd26cd520c0e179a43661eef382bad776f92617135a7"
+    },
+    {
+      "path": "windows-probes/probe-worker-cleanup.json",
+      "bytes": 588,
+      "sha256": "208b670ca5989e8964286b463d45ae8fad440e0e4062e741f1851e00671b1291"
+    }
+  ]
+}

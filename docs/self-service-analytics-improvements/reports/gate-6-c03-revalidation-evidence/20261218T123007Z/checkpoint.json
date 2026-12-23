@@ -1,0 +1,11 @@
+{
+  "stage": "offline_revalidation",
+  "verdict": "FAIL",
+  "acceptance_state": "STOPPED_BEFORE_LIVE",
+  "finding_ids": ["C03R-01", "C03R-02"],
+  "completed": ["Ruff", "isolated Windows backend regression", "candidate and old evidence hash comparison"],
+  "pending": ["scope regression correction", "holdout rotation", "new validated freeze", "three live rounds", "independent narrative and oracle review"],
+  "live_runs_started": 0,
+  "credential_changed": false,
+  "billing_changed": false
+}

@@ -1,0 +1,88 @@
+{
+  "freeze_sha256": "0974dc14548e591377e6b5f7f6a0fb5d8f93b78934e2068ec162a01a29b40102",
+  "checkpoint_sha256": "c0e100f9c9dec88ef4d2c2d75a2691f6c14c86f3634eba8f671d42492b051184",
+  "stop": "local_request_limit",
+  "provider_daily_stop": false,
+  "ledger": [
+    [
+      "200",
+      "",
+      487
+    ],
+    [
+      "429",
+      "minute",
+      1
+    ],
+    [
+      "503",
+      "",
+      10
+    ],
+    [
+      "transport_error",
+      "",
+      2
+    ]
+  ],
+  "completed_chains": 79,
+  "scheduled_chains": 117,
+  "remaining_chains": 38,
+  "next": "holdout-2-chain-27",
+  "captured_turns_completed_chains": 99,
+  "capture_statuses": [
+    [
+      "captured",
+      "COMPLETED",
+      79
+    ],
+    [
+      "captured",
+      "CLARIFICATION_REQUIRED",
+      15
+    ],
+    [
+      "captured",
+      "PARTIAL",
+      5
+    ]
+  ],
+  "oracle_verdicts": [
+    [
+      "pass",
+      null,
+      58
+    ],
+    [
+      "not_assessed",
+      "result_columns_not_mappable",
+      34
+    ],
+    [
+      "not_assessed",
+      "no_result_artifacts",
+      7
+    ],
+    [
+      "fail",
+      "actual_value_invalid",
+      1
+    ]
+  ],
+  "flag_counts": {
+    "NARRATIVE_NUMERIC_MISMATCH": 95,
+    "NARRATIVE_RANK_MISMATCH": 8,
+    "SQL_SEMANTICS_UNVERIFIABLE": 4,
+    "SELECTOR_AMBIGUOUS_DUPLICATE": 3,
+    "UNRESOLVED_NARRATIVE_MISMATCH": 3
+  },
+  "requirement_verdict_counts": {
+    "satisfied": 160,
+    "missing": 6,
+    "unverifiable": 1
+  },
+  "artifact_hash_mismatches": [],
+  "manual_semantic_review": "pending for unassessed and flagged cases; see case-review.json",
+  "gate_verdict": "FAIL / INCOMPLETE",
+  "campaign_complete": false
+}

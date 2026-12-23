@@ -1,0 +1,412 @@
+[
+  {
+    "old": "docs/ADDITIONAL_FUNCTIONS_IMPLEMENTATION_PLAN.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/AGENT_ARCHITECTURE_IMPLEMENTATION_PLAN.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/ARCHITECTURE.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/ARCHITECTURE.md"
+    ]
+  },
+  {
+    "old": "docs/ARCHITECTURE_V4_1_IMPLEMENTATION_PLAN.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/BUSINESS_ANALYTICS_GOLDEN_DATASET.md",
+    "exact_destination": [
+      "docs/evaluations/BUSINESS_ANALYTICS_GOLDEN_DATASET.md"
+    ]
+  },
+  {
+    "old": "docs/CORE_CONCEPTS.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/CORE_CONCEPTS.md"
+    ]
+  },
+  {
+    "old": "docs/DATABASE_SCHEMA.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/DATABASE_SCHEMA.md"
+    ]
+  },
+  {
+    "old": "docs/DATA_FLOW.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/DATA_FLOW.md"
+    ]
+  },
+  {
+    "old": "docs/DETAI_OLD.md",
+    "exact_destination": [
+      "docs/archive/DETAI_OLD.md"
+    ]
+  },
+  {
+    "old": "docs/FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/FRONTEND_FEEDBACK_AND_HARDCODE_AUDIT.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/IMPLEMENTATION_BLUEPRINT.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/IMPLEMENTATION_BLUEPRINT.md"
+    ]
+  },
+  {
+    "old": "docs/NEW_AGENT_ARCHITECTURE_PROPOSE.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/PC_SETUP_GUIDE.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/PC_SETUP_GUIDE.md"
+    ]
+  },
+  {
+    "old": "docs/PRD.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/PRD.md"
+    ]
+  },
+  {
+    "old": "docs/QUERYPILOT_REVENUE_INVESTIGATION_REPORT.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/REVIEW_FEEDBACK_FOR_GEMINI.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/SELF_SERVICE_ANALYTICS_TRACE_REPORT_2026-11-19.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/TOM_TAT_DO_AN.md",
+    "exact_destination": [
+      "docs/archive/TOM_TAT_DO_AN.md"
+    ]
+  },
+  {
+    "old": "docs/TPCDS_MIGRATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/agent-architecture-v4.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent-architecture-v4.md"
+    ]
+  },
+  {
+    "old": "docs/agent-code-review-2026-09-26.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/agent-code-review-2026-11-06.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/agent-output-schema-and-workflow-review-2026-10-05.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/agent/agent-architecture-v2.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/agent-architecture-v2.md"
+    ]
+  },
+  {
+    "old": "docs/agent/agent-architecture-v3.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/agent-architecture-v3.md"
+    ]
+  },
+  {
+    "old": "docs/agent/agent-components-breakdown.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/agent-components-breakdown.md"
+    ]
+  },
+  {
+    "old": "docs/agent/categorical-value-linking-2.2.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/categorical-value-linking-2.2.md"
+    ]
+  },
+  {
+    "old": "docs/agent/component-4.3-deepagent-specification.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/component-4.3-deepagent-specification.md"
+    ]
+  },
+  {
+    "old": "docs/agent/component-5.1-fastapi-specification.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/component-5.1-fastapi-specification.md"
+    ]
+  },
+  {
+    "old": "docs/agent/component-5.1-implementation-summary.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md"
+    ]
+  },
+  {
+    "old": "docs/agent/data-01-agent-architecture.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/data-01-agent-architecture.md"
+    ]
+  },
+  {
+    "old": "docs/agent/end2end-execution-flow.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/end2end-execution-flow.md"
+    ]
+  },
+  {
+    "old": "docs/agent/schema-retriever-functions-explain.md",
+    "exact_destination": [
+      "docs/archive/legacy-architecture/agent/schema-retriever-functions-explain.md"
+    ]
+  },
+  {
+    "old": "docs/architecture-audit-2026-09-26.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/architecture_review.md",
+    "exact_destination": []
+  },
+  {
+    "old": "docs/chapter-03.md",
+    "exact_destination": [
+      "docs/archive/chapter-03.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plan/PHASE_8_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plan/PHASE_8_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plans/PHASE_0_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plans/PHASE_0_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_0_BASELINE.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_0_BASELINE.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_3_IMPLEMENTATION_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_3_IMPLEMENTATION_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_4_IMPLEMENTATION_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_4_IMPLEMENTATION_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_5_ACCEPTANCE_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_5_ACCEPTANCE_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_6_ACCEPTANCE_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_6_ACCEPTANCE_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/chat-first/reports/PHASE_7_ACCEPTANCE_REPORT.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/chat-first/reports/PHASE_7_ACCEPTANCE_REPORT.md"
+    ]
+  },
+  {
+    "old": "docs/diagram/AGENT_ARCHITECTURE.md",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent-architecture-blueprint.html",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent-architecture-blueprint.html"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent-pipeline-flow.html",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent-pipeline-flow.html"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent-sequence-flow.puml",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent-sequence-flow.puml"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent-workflow.mermaid",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent-workflow.mermaid"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent_architecture.mermaid",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent_architecture.mermaid"
+    ]
+  },
+  {
+    "old": "docs/diagram/agent_architecture.mmd",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/agent_architecture.mmd"
+    ]
+  },
+  {
+    "old": "docs/diagram/end2end-flow.mermaid",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/end2end-flow.mermaid"
+    ]
+  },
+  {
+    "old": "docs/diagram/system-overview-diagram.mermaid",
+    "exact_destination": [
+      "docs/archive/diagrams-draft/system-overview-diagram.mermaid"
+    ]
+  },
+  {
+    "old": "docs/frontend/BILINGUAL_I18N_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/BILINGUAL_I18N_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/FRONTEND_DESIGN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/UI_UX_REDESIGN_SPECIFICATION.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/UI_UX_REDESIGN_SPECIFICATION.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/frontend-components-breakdown.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/frontend-progress-and-next-steps.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md"
+    ]
+  },
+  {
+    "old": "docs/frontend/frontend-review-and-improvement-plan-2026-09-30.md",
+    "exact_destination": [
+      "docs/archive/completed-milestones/frontend/frontend-review-and-improvement-plan-2026-09-30.md"
+    ]
+  },
+  {
+    "old": "docs/migrate_to_tpch/IMPLEMENTATION_PLAN.md",
+    "exact_destination": [
+      "docs/archive/migrations/migrate_to_tpch/IMPLEMENTATION_PLAN.md"
+    ]
+  },
+  {
+    "old": "docs/migrate_to_tpch/SPECIFICATION.md",
+    "exact_destination": [
+      "docs/archive/migrations/migrate_to_tpch/SPECIFICATION.md"
+    ]
+  },
+  {
+    "old": "docs/testing/AGENT_COMPONENT_TESTING_PLAN.md",
+    "exact_destination": [
+      "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md"
+    ]
+  }
+]

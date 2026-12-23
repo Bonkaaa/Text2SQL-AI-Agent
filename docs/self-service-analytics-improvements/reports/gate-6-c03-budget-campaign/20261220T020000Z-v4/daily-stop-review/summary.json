@@ -1,0 +1,90 @@
+{
+  "utc": "2026-12-20T02:26:29.147999+00:00",
+  "freeze_sha256": "04e9a6a32e347dbc04230f2d4d7240f2e3f8cd3c29031980b4d54fad580ee77e",
+  "gate_verdict": "FAIL",
+  "campaign_complete": false,
+  "accounted_chains": 45,
+  "scheduled_chains": 117,
+  "scheduled_turns": 150,
+  "remaining_chains": 72,
+  "remaining_turns": 90,
+  "next": {
+    "label": "holdout-1-chain-25",
+    "split": "holdout",
+    "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+    "chain_id": "R4-25",
+    "case_ids": [
+      "R4-25"
+    ]
+  },
+  "capture_counts": {
+    "captured": 59,
+    "worker_error": 1
+  },
+  "numeric_counts": {
+    "pass": 43,
+    "not_assessed": 17,
+    "needs_review": 1,
+    "fail": 2
+  },
+  "findings": [
+    {
+      "label": "development-2-chain-02",
+      "case_id": "DEV-02",
+      "type": "needs_review",
+      "reason": "disclosed_date_role_missing_or_conflicting",
+      "oracle": null
+    },
+    {
+      "label": "holdout-1-chain-02",
+      "type": "terminal_failure",
+      "reason": "Product response or dependent turn failed; inspect observations"
+    },
+    {
+      "label": "holdout-1-chain-11",
+      "case_id": "R4-11",
+      "type": "fail",
+      "reason": "result_values_mismatch",
+      "oracle": "result"
+    },
+    {
+      "label": "holdout-1-chain-13",
+      "case_id": "R4-13",
+      "type": "fail",
+      "reason": "result_values_mismatch",
+      "oracle": "result"
+    }
+  ],
+  "http": [
+    [
+      376,
+      "200",
+      ""
+    ],
+    [
+      1,
+      "429",
+      "day"
+    ],
+    [
+      1,
+      "429",
+      "minute"
+    ],
+    [
+      16,
+      "503",
+      ""
+    ]
+  ],
+  "stops": [
+    [
+      "batch-003-revalidation",
+      "day",
+      0.0
+    ]
+  ],
+  "previous_key_batch_requests": 94,
+  "total_accounted_current_key": 488,
+  "manual_quality_review": "pending"
+}

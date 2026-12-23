@@ -1,88 +1,58 @@
-name: Continuous Integration (CI)
+name: Continuous Integration
 
 on:
   push:
-    branches:
-      - main
-      - develop
+    branches: [main, develop]
   pull_request:
-    branches:
-      - main
-      - develop
+    branches: [main, develop]
   workflow_dispatch:
+  workflow_call:
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  # ============================================================================
-  # 1. BACKEND CI (Python 3.11 + Ruff + Pytest Coverage)
-  # ============================================================================
   backend-ci:
-    name: Backend CI (Ruff & Pytest)
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
-
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest-cov
-
-      - name: Run Ruff Linter
-        run: |
-          ruff check .
-
-      - name: Run Pytest Suite with Coverage
-        run: |
-          pytest tests/ -v --cov=src --cov-report=xml --cov-report=term-missing
-
-      - name: Upload Test Coverage Artifact
-        uses: actions/upload-artifact@v4
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pytest-cov
+      - name: Lint application and tests
+        run: ruff check src tests evals scripts
+      - name: Run isolated backend suite
+        run: python scripts/ci_backend.py --coverage
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: backend-coverage-report
           path: coverage.xml
+          if-no-files-found: warn
           retention-days: 14
 
-  # ============================================================================
-  # 2. FRONTEND CI (Next.js 14 + TypeScript Build & Lint)
-  # ============================================================================
   frontend-ci:
-    name: Frontend CI (Next.js & TypeScript)
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: src/frontend
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
+          cache: npm
           cache-dependency-path: src/frontend/package-lock.json
-
-      - name: Install Frontend Dependencies
-        run: |
-          npm ci
-
-      - name: Validate TypeScript & Build Next.js
+      - run: npm ci --no-audit --no-fund
+      - run: npm run type-check
+      - run: npm test
+        env:
+          TZ: Asia/Ho_Chi_Minh
+      - name: Build frontend
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-          NODE_ENV: "production"
-        run: |
-          npm run build
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: npm run build

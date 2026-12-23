@@ -1,0 +1,569 @@
+FFFF...................................FEF....                           [100%]
+=================================== ERRORS ====================================
+_ ERROR at teardown of test_supervisor_shared_async_checkpointer_reuses_graph _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000195889A1A90>
+
+    @pytest.fixture(autouse=True)
+    def offline_graph_resources(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Generator[None, None, None]:
+        """Exercise real graphs with only memory storage and an offline chat model."""
+        model = FakeListChatModel(responses=["offline"])
+        for target in (
+            "src.agents.supervisor.get_chat_model",
+            "src.agents.sql_generator.get_chat_model",
+        ):
+            monkeypatch.setattr(target, Mock(return_value=model))
+    
+        conn = duckdb.connect(":memory:")
+        monkeypatch.setattr(
+            "src.agents.control_pipeline.nodes.get_duckdb_connector",
+            Mock(return_value=DuckDBConnector(connection=conn)),
+        )
+        monkeypatch.setattr("src.agents.control_pipeline.nodes.log_audit_event", Mock())
+        forbidden_io = Mock(
+            side_effect=AssertionError("Configured resources are forbidden")
+        )
+        for target in (
+            "sqlite3.connect",
+            "duckdb.connect",
+            "src.agents.supervisor.get_default_checkpointer",
+            "src.utils.db_connector.get_duckdb_connector",
+            "src.utils.tpch_seeder.seed_tpch_data",
+            "src.database.session.get_engine",
+            "src.services.llm_service.init_chat_model",
+        ):
+            monkeypatch.setattr(target, forbidden_io)
+        reset_sql_generator_agent_singleton()
+        reset_supervisor_agent_singleton()
+        set_shared_async_checkpointer(MemorySaver())
+        try:
+            yield
+        finally:
+            reset_supervisor_agent_singleton()
+            reset_sql_generator_agent_singleton()
+            conn.close()
+>           forbidden_io.assert_not_called()
+
+..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Mock id='1741743431760'>
+
+    def assert_not_called(self):
+        """assert that the mock was never called.
+        """
+        if self.call_count != 0:
+            msg = ("Expected '%s' to not have been called. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'mock' to not have been called. Called 1 times.
+E           Calls: [call()].
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:900: AssertionError
+================================== FAILURES ===================================
+___________________ test_analytics_graph_single_query_flow ____________________
+
+mock_user_context = UserContext(user_id='analyst_test', session_id='session_graph_test', turn_id=None, task_id=None, approval_id=None, rol..., denied_columns={'c_acctbal', 's_phone', 's_address', 'c_phone', 'c_address', 's_acctbal'}, max_cost_bytes=1073741824)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000195856EEB50>
+
+    @pytest.mark.asyncio
+    async def test_analytics_graph_single_query_flow(mock_user_context, monkeypatch):
+        """Kiểm tra câu hỏi đơn: Planner sinh 1 task -> Thực thi -> Đủ bằng chứng -> Presentation."""
+        task_1 = AnalysisTask(
+            task_id="task_1", description="Tính tổng doanh thu", status="PLANNED"
+        )
+        initial_plan = AnalysisPlan(goal="Tổng doanh thu", tasks=[task_1], max_tasks=3)
+    
+        mock_artifact = QueryArtifact(
+            task_id="task_1",
+            sql="SELECT sum(revenue) FROM orders",
+            status="SUCCESS",
+            data=[{"sum": 1000000}],
+            row_count=1,
+        )
+    
+        mock_eval = EvidenceEvaluation(
+            has_enough_evidence=True,
+            findings_summary="Doanh thu đạt 1,000,000 USD",
+            next_task=None,
+            reasoning="Đã đủ số liệu",
+        )
+    
+        with (
+            patch(
+                "src.agents.analytics.nodes.generate_analysis_plan", new_callable=AsyncMock
+            ) as mock_planner,
+            patch(
+                "src.agents.analytics.nodes.aexecute_analysis_task", new_callable=AsyncMock
+            ) as mock_executor,
+            patch(
+                "src.agents.analytics.nodes.analyze_collected_evidence",
+                new_callable=AsyncMock,
+            ) as mock_analyzer,
+        ):
+            monkeypatch.setattr(
+                "src.agents.analytics.nodes.get_settings",
+                lambda: SimpleNamespace(max_retries=1),
+            )
+            mock_planner.return_value = initial_plan
+            mock_executor.return_value = mock_artifact
+            mock_analyzer.return_value = mock_eval
+    
+            graph = build_analytics_graph()
+            initial_state: AnalyticsState = {
+                "question": "Tổng doanh thu là bao nhiêu?",
+                "analysis_mode": "MULTI_STEP",
+                "user_context": mock_user_context,
+                "session_id": mock_user_context.session_id,
+                "plan": None,
+                "artifacts": [],
+                "current_evaluation": None,
+                "insight": None,
+                "visualization": None,
+                "status": "COMPLETED",
+                "error_message": None,
+            }
+    
+>           final_state = await graph.ainvoke(initial_state)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\gate6-commits-j4fngl7z\tests\agents\test_analytics_graph.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\main.py:4090: in ainvoke
+    async for chunk in self.astream(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\main.py:3440: in astream
+    async for _ in runner.atick(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\_runner.py:396: in atick
+    await arun_with_retry(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\_retry.py:744: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+state = {'question': 'Tổng doanh thu là bao nhiêu?', 'analysis_mode': 'MULTI_STEP', 'user_context': UserContext(user_id='analy...'s_address', 'c_phone', 'c_address', 's_acctbal'}, max_cost_bytes=1073741824), 'session_id': 'session_graph_test', ...}
+
+    async def planner_node(state: AnalyticsState) -> dict[str, Any]:
+        """Node lập kế hoạch phân tích ban đầu (Component 2.2)."""
+        question = state.get("question", "")
+        existing_plan = state.get("plan")
+        user_context = state.get("user_context")
+        budget = state.get("query_budget") or get_active_query_budget(
+            session_id=state.get("session_id"),
+            turn_id=user_context.turn_id if user_context else None,
+            owner_user_id=user_context.user_id if user_context else None,
+        )
+        if budget is None and user_context is not None:
+            role_val, max_bytes_val = extract_user_budget_binding(
+                user_context, get_settings()
+            )
+            budget = create_query_budget(
+                session_id=state.get("session_id") or user_context.session_id,
+                turn_id=user_context.turn_id,
+                owner_user_id=user_context.user_id,
+                execution_scope="standalone",
+                role=role_val,
+                policy_max_bytes=max_bytes_val,
+            )
+    
+        if existing_plan is not None:
+            existing_plan.max_tasks = min(
+                existing_plan.max_tasks,
+                budget.max_tasks if budget is not None else HARD_MAX_TASKS,
+                HARD_MAX_TASKS,
+            )
+            return {"query_budget": budget}
+    
+        if budget is not None and (
+            is_execution_cancelled(budget) or remaining_active_seconds(budget) <= 0.05
+        ):
+            return {
+                "plan": AnalysisPlan(goal=question, hypotheses=[], tasks=[], max_tasks=budget.max_tasks),
+                "artifacts": state.get("artifacts", []) or [],
+                "query_budget": budget,
+                "budget_terminal_reason": budget.terminal_reason or "active_time_exhausted",
+            }
+    
+        started = time.perf_counter()
+        _trace(state, "task_planning", "running", "Đang chia câu hỏi thành các nhiệm vụ con.")
+        logger.info("Khởi chạy Planner Node cho câu hỏi: %s", question)
+        from src.agents.schema_retriever import retrieve_schema_context
+    
+        schema_started = time.perf_counter()
+        schema_res = retrieve_schema_context(question)
+        _trace(
+            state,
+            "planning_context",
+            "completed",
+            "Đã lấy schema cần thiết để lập kế hoạch.",
+            duration_ms=(time.perf_counter() - schema_started) * 1000,
+        )
+        import inspect
+    
+        max_t = min(
+>           get_settings().max_analysis_tasks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            budget.max_tasks if budget is not None else HARD_MAX_TASKS,
+            HARD_MAX_TASKS,
+        )
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'max_analysis_tasks'
+E       During task with name 'planner' and id '40eb7335-4e2c-0d09-63d3-069e637a1e95'
+
+..\gate6-commits-j4fngl7z\src\agents\analytics\nodes.py:152: AttributeError
+__________________ test_planner_complex_question_multi_tasks __________________
+
+    @pytest.mark.asyncio
+    async def test_planner_complex_question_multi_tasks():
+        """Kiểm tra câu hỏi phức tạp phân tích nguyên nhân -> phân rã thành nhiều sub-tasks."""
+        question = "Tại sao doanh số ở Châu Âu giảm trong năm 1996 và do quốc gia nào?"
+    
+        mock_plan = AnalysisPlan(
+            goal="Điều tra sự sụt giảm doanh thu Châu Âu năm 1996",
+            hypotheses=["Doanh số giảm ở các quốc gia lớn như Đức hoặc Pháp"],
+            tasks=[
+                AnalysisTask(
+                    task_id="task_1",
+                    description="Tính tổng doanh thu Châu Âu năm 1995 so với 1996",
+                ),
+                AnalysisTask(
+                    task_id="task_2",
+                    description="Phân rã doanh thu theo từng quốc gia tại Châu Âu năm 1995 và 1996",
+                ),
+                AnalysisTask(
+                    task_id="task_3",
+                    description="Xác định nhóm mặt hàng có sản lượng bán giảm mạnh nhất tại quốc gia suy giảm",
+                ),
+            ],
+            max_tasks=3,
+        )
+    
+        mock_model = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=mock_plan)
+        mock_model.with_structured_output.return_value = mock_structured
+    
+        plan = await generate_analysis_plan(
+            question=question,
+            model=mock_model,
+            max_tasks=3,
+        )
+    
+        assert plan is not None
+        assert len(plan.tasks) == 3
+        assert plan.tasks[0].task_id == "task_1"
+        assert "Châu Âu" in plan.goal
+>       mock_model.with_structured_output.assert_called_once_with(AnalysisPlan)
+
+..\gate6-commits-j4fngl7z\tests\agents\test_analytics_planner.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:951: in assert_called_once_with
+    return self.assert_called_with(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <MagicMock name='mock.with_structured_output' id='1741738969872'>
+args = (<class 'src.models.artifacts.AnalysisPlan'>,), kwargs = {}
+
+    def assert_called_with(self, /, *args, **kwargs):
+        """assert that the last call was made with the specified arguments.
+    
+        Raises an AssertionError if the args and keyword args passed in are
+        different to the last call to the mock."""
+        if self.call_args is None:
+            expected = self._format_mock_call_signature(args, kwargs)
+            actual = 'not called.'
+            error_message = ('expected call not found.\nExpected: %s\n  Actual: %s'
+                    % (expected, actual))
+            raise AssertionError(error_message)
+    
+        def _error_message():
+            msg = self._format_mock_failure_message(args, kwargs)
+            return msg
+        expected = self._call_matcher(_Call((args, kwargs), two=True))
+        actual = self._call_matcher(self.call_args)
+        if actual != expected:
+            cause = expected if isinstance(expected, Exception) else None
+>           raise AssertionError(_error_message()) from cause
+E           AssertionError: expected call not found.
+E           Expected: with_structured_output(<class 'src.models.artifacts.AnalysisPlan'>)
+E             Actual: with_structured_output(<class 'src.models.analysis.PlanDraft'>)
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:939: AssertionError
+__________________________ test_synthesize_kpi_only ___________________________
+
+mock_second_artifact = QueryArtifact(artifact_id='c090a0a3-c9e4-4e1e-bf43-3952ee2c341b', task_id='task_2', approval_id=None, sql='SELECT coun...None, data_encoding=None, column_types={}, sql_hash='fd0c5f8de35b6bdb1843e4f39ccc98f71d903539f9901bcea1a9c7be3f57f29a')
+
+    @pytest.mark.asyncio
+    async def test_synthesize_kpi_only(mock_second_artifact):
+        """Kiểm tra kịch bản câu hỏi chỉ số đơn: Sinh 1 KPI Card với giá trị được trích xuất chính xác."""
+        decision = SynthesisDecision(
+            direct_answer="Tổng số đơn hàng là 1,500 đơn với tổng giá trị xấp xỉ 549,500 USD.",
+            detailed_insight=["Quy mô đơn hàng trung bình đạt khoảng 366 USD/đơn."],
+            selected_artifacts=[
+                ArtifactSpec(
+                    artifact_type="kpi",
+                    target_task_id="task_2",
+                    kpi_title="Tổng số lượng đơn",
+                    kpi_metric_column="total_orders",
+                    kpi_unit="Đơn hàng",
+                )
+            ],
+        )
+    
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=decision)
+        mock_llm.with_structured_output.return_value = mock_structured
+    
+        synthesizer = ResponseSynthesizer(model=mock_llm)
+        result = await synthesizer.synthesize(
+            question="Có bao nhiêu đơn hàng?",
+            artifacts=[mock_second_artifact],
+            session_id="session_kpi",
+        )
+    
+        assert isinstance(result, ResponsePackage)
+        assert result.direct_answer == decision.direct_answer
+>       assert result.layout == "focus"
+E       AssertionError: assert 'stacked' == 'focus'
+E         
+E         - focus
+E         + stacked
+
+..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py:147: AssertionError
+__________________ test_synthesize_column_case_insensitivity __________________
+
+mock_successful_artifact = QueryArtifact(artifact_id='0f6c73c6-ebdb-4d91-819d-66d23b0f6739', task_id='task_1', approval_id=None, sql='SELECT l_sh...None, data_encoding=None, column_types={}, sql_hash='ee0e5df24a82d25141a9eaba09984d4a643bc8540c435655742998343db049d1')
+
+    @pytest.mark.asyncio
+    async def test_synthesize_column_case_insensitivity(mock_successful_artifact):
+        """Kiểm tra P2 Fix: Tự động resolve cột không phân biệt chữ hoa/thường (L_SHIPMODE -> l_shipmode)."""
+        decision = SynthesisDecision(
+            direct_answer="Báo cáo phân tích doanh thu",
+            detailed_insight=[],
+            selected_artifacts=[
+                ArtifactSpec(
+                    artifact_type="chart",
+                    target_task_id="task_1",
+                    chart_type="bar",
+                    chart_title="Doanh thu theo hình thức vận chuyển",
+                    x_axis_column="L_SHIPMODE",  # In hoa
+                    y_axis_columns=["REVENUE"],  # In hoa
+                ),
+                ArtifactSpec(
+                    artifact_type="kpi",
+                    target_task_id="task_1",
+                    kpi_title="Doanh thu đầu tiên",
+                    kpi_metric_column="REVENUE",  # In hoa
+                ),
+            ],
+        )
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=decision)
+        mock_llm.with_structured_output.return_value = mock_structured
+    
+        synthesizer = ResponseSynthesizer(model=mock_llm)
+        result = await synthesizer.synthesize(
+            question="Test case-insensitive columns",
+            artifacts=[mock_successful_artifact],
+            session_id="session_case_insensitivity",
+        )
+    
+        chart = next(a for a in result.artifacts if isinstance(a, ChartArtifact))
+>       kpi = next(a for a in result.artifacts if isinstance(a, KpiArtifact))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py:378: StopIteration
+
+The above exception was the direct cause of the following exception:
+
+self = <Coroutine test_synthesize_column_case_insensitivity>
+
+    def runtest(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        runner = self._request.getfixturevalue(runner_fixture_id)
+        context = contextvars.copy_context()
+        synchronized_obj = _synchronize_coroutine(
+            getattr(*self._synchronization_target_attr), runner, context
+        )
+        with MonkeyPatch.context() as c:
+            c.setattr(*self._synchronization_target_attr, synchronized_obj)
+>           super().runtest()
+
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:905: in inner
+    runner.run(coro, context=context)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ProactorEventLoop running=False closed=False debug=False>
+future = <Task finished name='Task-23' coro=<test_synthesize_column_case_insensitivity() done, defined at C:\Users\kinng\AppDat...mmits-j4fngl7z\tests\agents\test_response_synthesizer.py:342> exception=RuntimeError('coroutine raised StopIteration')>
+
+    def run_until_complete(self, future):
+        """Run until the Future is done.
+    
+        If the argument is a coroutine, it is wrapped in a Task.
+    
+        WARNING: It would be disastrous to call run_until_complete()
+        with the same coroutine twice -- it would wrap it in two
+        different Tasks and that can't be good.
+    
+        Return the Future's result, or raise its exception.
+        """
+        self._check_closed()
+        self._check_running()
+    
+        new_task = not futures.isfuture(future)
+        future = tasks.ensure_future(future, loop=self)
+        if new_task:
+            # An exception is raised if the future didn't complete, so there
+            # is no need to log the "destroy pending task" message
+            future._log_destroy_pending = False
+    
+        future.add_done_callback(_run_until_complete_cb)
+        try:
+            self.run_forever()
+        except:
+            if new_task and future.done() and not future.cancelled():
+                # The coroutine raised a BaseException. Consume the exception
+                # to not log a warning, the caller doesn't have access to the
+                # local task.
+                future.exception()
+            raise
+        finally:
+            future.remove_done_callback(_run_until_complete_cb)
+        if not future.done():
+            raise RuntimeError('Event loop stopped before Future completed.')
+    
+>       return future.result()
+               ^^^^^^^^^^^^^^^
+E       RuntimeError: coroutine raised StopIteration
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_events.py:654: RuntimeError
+------------------------------ Captured log call ------------------------------
+WARNING  src.agents.analytics.response_synthesizer:response_synthesizer.py:197 Bỏ qua KpiArtifact không có fact_id từ task 'task_1' có 3 dòng (cấm lấy dòng đầu).
+___________ test_supervisor_shared_async_checkpointer_reuses_graph ____________
+
+    @pytest.mark.asyncio
+    async def test_supervisor_shared_async_checkpointer_reuses_graph():
+        """Test Phase 3: When shared async checkpointer is set, arun_supervisor reuses singleton graph."""
+        reset_supervisor_agent_singleton()
+        cp = MemorySaver()
+        set_shared_async_checkpointer(cp)
+    
+        mock_analyst = UserContext(
+            user_id="analyst_test",
+            session_id="session_lifecycle_1",
+            role=UserRole.ANALYST,
+        )
+    
+        # Lần 1: Khởi tạo và invoke
+        with patch("src.agents.supervisor.evaluate_input_preflight") as mock_preflight:
+            from src.models.artifacts import PreflightDecision, PreflightDecisionType
+    
+            mock_preflight.return_value = PreflightDecision(
+                decision=PreflightDecisionType.ALLOWED,
+                is_safe=True,
+                needs_clarification=False,
+            )
+    
+            agent_instance = get_supervisor_agent_singleton()
+            with patch.object(
+                agent_instance, "ainvoke", new_callable=AsyncMock
+            ) as mock_ainvoke:
+                mock_ainvoke.return_value = {"messages": []}
+    
+                res1 = await arun_supervisor(
+                    question="Lấy doanh thu",
+                    user_context=mock_analyst,
+                    session_id="session_lifecycle_1",
+                    tracer=Mock(),
+                )
+>               assert res1["status"] == "COMPLETED"
+E               AssertionError: assert 'ERROR' == 'COMPLETED'
+E                 
+E                 - COMPLETED
+E                 + ERROR
+
+..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py:131: AssertionError
+_______________ test_turn_trace_is_scoped_to_conversation_owner _______________
+
+api_headers = <function api_headers.<locals>.create at 0x0000019588848FE0>
+api_db = None
+
+    @pytest.mark.asyncio
+    async def test_turn_trace_is_scoped_to_conversation_owner(api_headers, api_db):
+        owner_headers = await api_headers("Analyst")
+        other_headers = await api_headers("Analyst")
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            conversation = await client.post(
+                "/api/v1/conversations", headers=owner_headers, json={"title": "Trace"}
+            )
+            conversation_id = conversation.json()["id"]
+            turn_id = uuid4()
+            event = TraceEvent(
+                event_id=1,
+                stage="analysis_task",
+                status="completed",
+                message="Task đã hoàn tất.",
+                task_id="task_1",
+                task_description="Tính doanh thu",
+                created_at="2026-11-18T00:00:00+00:00",
+                terminal=True,
+            )
+            async with get_session_factory()() as db:
+                conversation_row = await db.get(Conversation, conversation_id)
+                assistant = Message(
+                    conversation_id=conversation_id,
+                    turn_id=str(turn_id),
+                    sender="assistant",
+                    content="Hoàn tất",
+                    status="COMPLETED",
+                )
+                db.add(assistant)
+                await db.flush()
+                save_response(
+                    db,
+                    conversation_row,
+                    assistant,
+                    QueryResponse(
+                        session_id=conversation_id,
+                        turn_id=turn_id,
+                        question="Tính doanh thu",
+                        status="COMPLETED",
+                        trace_events=[event],
+                    ),
+                )
+                await db.commit()
+    
+            path = f"/api/v1/conversations/{conversation_id}/turns/{turn_id}/trace"
+            own_trace = await client.get(path, headers=owner_headers)
+            assert own_trace.status_code == 200
+            assert own_trace.headers["content-type"].startswith("text/event-stream")
+>           assert '"task_description":"Tính doanh thu"' in own_trace.text
+E           assert '"task_description":"Tính doanh thu"' in ''
+E            +  where '' = <Response [200 OK]>.text
+
+..\gate6-commits-j4fngl7z\tests\test_phase8_account_activity.py:169: AssertionError
+=========================== short test summary info ===========================
+ERROR ..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py::test_supervisor_shared_async_checkpointer_reuses_graph
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_analytics_graph.py::test_analytics_graph_single_query_flow
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_analytics_planner.py::test_planner_complex_question_multi_tasks
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py::test_synthesize_kpi_only
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py::test_synthesize_column_case_insensitivity
+FAILED ..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py::test_supervisor_shared_async_checkpointer_reuses_graph
+FAILED ..\gate6-commits-j4fngl7z\tests\test_phase8_account_activity.py::test_turn_trace_is_scoped_to_conversation_owner
+6 failed, 39 passed, 1 error in 23.37s

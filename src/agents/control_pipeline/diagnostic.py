@@ -4,6 +4,11 @@ from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from src.agents.analytics.query_budget import (
+    get_active_query_budget,
+    is_non_retryable_policy_violation,
+    remaining_active_seconds,
+)
 from src.agents.prompts import ERROR_DIAGNOSTIC_PROMPT
 from src.models.state import ControlState, DiagnosticResult
 from src.services import get_chat_model
@@ -164,7 +169,18 @@ def error_diagnostic_node(
         "error_message", ""
     )
 
-    active_llm = llm or get_diagnostic_llm()
+    active_budget = state.get("query_budget") or get_active_query_budget(
+        session_id=state.get("session_id")
+    )
+    skip_llm_diag = bool(state.get("skip_diagnostics"))
+    if active_budget is not None and (
+        active_budget.is_terminal
+        or remaining_active_seconds(active_budget) < 2.0
+        or is_non_retryable_policy_violation(state.get("status"), error_type)
+    ):
+        skip_llm_diag = True
+
+    active_llm = None if skip_llm_diag else (llm or get_diagnostic_llm())
     diag_result: DiagnosticResult | None = None
 
     if active_llm is not None:

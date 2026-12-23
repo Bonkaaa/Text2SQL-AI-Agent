@@ -1,0 +1,32 @@
+[
+  {
+    "path": "checkout-storage.json",
+    "bytes": 1559968,
+    "sha256": "fbb0b85de02bd5284966a0f12c0568bc75f109176af5ad4453f80ed1bf88bb63"
+  },
+  {
+    "path": "fixed-denominators.json",
+    "bytes": 693,
+    "sha256": "0ea0d20d88761b02ab808a1210395e5222b2eb675504ade0c64211c631765c16"
+  },
+  {
+    "path": "freeze-manifest.json",
+    "bytes": 5661,
+    "sha256": "2d6e59d81ffa26a1af62bc6e4e5420531d2492afdab3a0be50824774b35eec42"
+  },
+  {
+    "path": "python-distributions.json",
+    "bytes": 4388,
+    "sha256": "dfb7823c3c30da13cffe0780593d2d12678bad5bb136c3d35841042240fb8ed7"
+  },
+  {
+    "path": "runtime-inventory.json",
+    "bytes": 106626,
+    "sha256": "b89cac750b340fe1d88fd727df121cf3ba214ffa135d255242e2fb0a1cd0b244"
+  },
+  {
+    "path": "settings-verification.json",
+    "bytes": 117,
+    "sha256": "d6388f29f32ace8572d0d9249cec3274ce3304ce8f7fa3873c400a0072134bc7"
+  }
+]

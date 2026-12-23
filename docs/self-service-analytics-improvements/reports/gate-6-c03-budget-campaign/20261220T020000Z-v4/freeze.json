@@ -1,0 +1,1530 @@
+{
+  "created_utc": "2026-12-20T01:52:21.269895+00:00",
+  "inventory_sha256": "a8214b04d5aedd2cd159e270106066ab9f8aac9207778e14e813cb763c738bf2",
+  "previous_review_sha256": "f75a72e54b76603d896e73b1e2d3e882dff3d3bb4d33aae4657a56166ec550a7",
+  "previous_revalidation_sha256": "baa509c6c274d45bd875919a5a388b2f5e1cf06417f932bde44de5d18f92d9de",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "provider": {
+    "LLM_PROVIDER": "gemini",
+    "TIER1_MODEL": "gemini-3.5-flash-lite",
+    "TIER2_MODEL": "gemini-3.5-flash-lite"
+  },
+  "settings": {
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "default_row_limit": 1000,
+    "supervisor_tool_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_limit": 20,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "api_role": "Analyst",
+    "demo_auth": false,
+    "langchain_tracing": false
+  },
+  "python": "3.11.9",
+  "distributions": [
+    [
+      "aiosqlite",
+      "0.22.1"
+    ],
+    [
+      "annotated-doc",
+      "0.0.5"
+    ],
+    [
+      "annotated-types",
+      "0.8.0"
+    ],
+    [
+      "anthropic",
+      "1.5.0"
+    ],
+    [
+      "anyio",
+      "4.15.1"
+    ],
+    [
+      "bcrypt",
+      "5.0.0"
+    ],
+    [
+      "bracex",
+      "3.0.1"
+    ],
+    [
+      "certifi",
+      "2026.7.22"
+    ],
+    [
+      "cffi",
+      "2.1.1"
+    ],
+    [
+      "charset-normalizer",
+      "3.5.1"
+    ],
+    [
+      "click",
+      "8.5.0"
+    ],
+    [
+      "colorama",
+      "0.4.6"
+    ],
+    [
+      "cryptography",
+      "50.0.1"
+    ],
+    [
+      "deepagents",
+      "0.7.14"
+    ],
+    [
+      "distro",
+      "1.9.0"
+    ],
+    [
+      "dnspython",
+      "2.9.0"
+    ],
+    [
+      "docstring_parser",
+      "0.18.0"
+    ],
+    [
+      "duckdb",
+      "1.5.5"
+    ],
+    [
+      "email-validator",
+      "2.3.0"
+    ],
+    [
+      "fastapi",
+      "0.141.1"
+    ],
+    [
+      "filelock",
+      "3.32.6"
+    ],
+    [
+      "filetype",
+      "1.2.0"
+    ],
+    [
+      "fsspec",
+      "2026.7.0"
+    ],
+    [
+      "google-auth",
+      "2.58.0"
+    ],
+    [
+      "google-genai",
+      "2.23.0"
+    ],
+    [
+      "greenlet",
+      "3.5.6"
+    ],
+    [
+      "h11",
+      "0.16.0"
+    ],
+    [
+      "hf-xet",
+      "1.6.0"
+    ],
+    [
+      "httpcore",
+      "1.0.9"
+    ],
+    [
+      "httpcore2",
+      "2.13.0"
+    ],
+    [
+      "httptools",
+      "0.8.0"
+    ],
+    [
+      "httpx",
+      "0.28.1"
+    ],
+    [
+      "httpx-sse",
+      "0.4.3"
+    ],
+    [
+      "httpx2",
+      "2.13.0"
+    ],
+    [
+      "huggingface_hub",
+      "1.31.0"
+    ],
+    [
+      "idna",
+      "3.19"
+    ],
+    [
+      "iniconfig",
+      "2.3.0"
+    ],
+    [
+      "jiter",
+      "0.17.0"
+    ],
+    [
+      "jsonpatch",
+      "1.33"
+    ],
+    [
+      "jsonpointer",
+      "3.1.1"
+    ],
+    [
+      "langchain",
+      "1.4.0"
+    ],
+    [
+      "langchain-anthropic",
+      "1.7.2"
+    ],
+    [
+      "langchain-core",
+      "1.6.3"
+    ],
+    [
+      "langchain-deepseek",
+      "1.1.0"
+    ],
+    [
+      "langchain-google-genai",
+      "4.4.0"
+    ],
+    [
+      "langchain-mistralai",
+      "1.1.6"
+    ],
+    [
+      "langchain-openai",
+      "1.6.2"
+    ],
+    [
+      "langchain-protocol",
+      "0.0.19"
+    ],
+    [
+      "langgraph",
+      "1.2.11"
+    ],
+    [
+      "langgraph-checkpoint",
+      "4.2.0"
+    ],
+    [
+      "langgraph-checkpoint-sqlite",
+      "3.1.1"
+    ],
+    [
+      "langgraph-prebuilt",
+      "1.1.0"
+    ],
+    [
+      "langgraph-sdk",
+      "0.4.4"
+    ],
+    [
+      "langsmith",
+      "0.12.4"
+    ],
+    [
+      "openai",
+      "3.14.0"
+    ],
+    [
+      "orjson",
+      "3.12.0"
+    ],
+    [
+      "ormsgpack",
+      "1.12.2"
+    ],
+    [
+      "packaging",
+      "26.3"
+    ],
+    [
+      "passlib",
+      "1.7.4"
+    ],
+    [
+      "pip",
+      "24.0"
+    ],
+    [
+      "pluggy",
+      "1.6.0"
+    ],
+    [
+      "pyasn1",
+      "0.6.4"
+    ],
+    [
+      "pyasn1_modules",
+      "0.4.2"
+    ],
+    [
+      "pycparser",
+      "3.0"
+    ],
+    [
+      "pydantic",
+      "2.13.5"
+    ],
+    [
+      "pydantic-settings",
+      "2.15.0"
+    ],
+    [
+      "pydantic_core",
+      "2.46.5"
+    ],
+    [
+      "pygments",
+      "2.21.0"
+    ],
+    [
+      "pyjwt",
+      "2.15.1"
+    ],
+    [
+      "pypdf",
+      "6.19.0"
+    ],
+    [
+      "pytest",
+      "9.1.1"
+    ],
+    [
+      "pytest-asyncio",
+      "1.4.0"
+    ],
+    [
+      "python-dotenv",
+      "1.2.3"
+    ],
+    [
+      "python-multipart",
+      "0.0.32"
+    ],
+    [
+      "pyyaml",
+      "6.0.3"
+    ],
+    [
+      "rapidfuzz",
+      "3.14.6"
+    ],
+    [
+      "regex",
+      "2026.9.10"
+    ],
+    [
+      "requests",
+      "2.34.2"
+    ],
+    [
+      "requests-toolbelt",
+      "1.0.0"
+    ],
+    [
+      "ruff",
+      "0.16.7"
+    ],
+    [
+      "setuptools",
+      "65.5.0"
+    ],
+    [
+      "sniffio",
+      "1.3.1"
+    ],
+    [
+      "sqlalchemy",
+      "2.1.4"
+    ],
+    [
+      "sqlglot",
+      "30.18.0"
+    ],
+    [
+      "sqlite-vec",
+      "0.1.9"
+    ],
+    [
+      "starlette",
+      "1.6.0"
+    ],
+    [
+      "tenacity",
+      "9.1.4"
+    ],
+    [
+      "tiktoken",
+      "0.14.0"
+    ],
+    [
+      "tokenizers",
+      "0.23.2"
+    ],
+    [
+      "tqdm",
+      "4.70.1"
+    ],
+    [
+      "truststore",
+      "0.10.4"
+    ],
+    [
+      "typing-inspection",
+      "0.4.4"
+    ],
+    [
+      "typing_extensions",
+      "4.16.0"
+    ],
+    [
+      "urllib3",
+      "2.7.0"
+    ],
+    [
+      "uuid_utils",
+      "0.17.1"
+    ],
+    [
+      "uvicorn",
+      "0.53.0"
+    ],
+    [
+      "watchfiles",
+      "1.2.0"
+    ],
+    [
+      "wcmatch",
+      "11.0.1"
+    ],
+    [
+      "websockets",
+      "16.1.1"
+    ],
+    [
+      "xxhash",
+      "4.0.1"
+    ],
+    [
+      "zstandard",
+      "0.25.0"
+    ]
+  ],
+  "schedule": [
+    {
+      "label": "development-1-chain-01",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-01",
+      "case_ids": [
+        "DEV-01"
+      ]
+    },
+    {
+      "label": "development-1-chain-02",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-02",
+      "case_ids": [
+        "DEV-02"
+      ]
+    },
+    {
+      "label": "development-1-chain-03",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-revenue-followup",
+      "case_ids": [
+        "DEV-03",
+        "DEV-04"
+      ]
+    },
+    {
+      "label": "development-1-chain-04",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-05",
+      "case_ids": [
+        "DEV-05"
+      ]
+    },
+    {
+      "label": "development-1-chain-05",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-06",
+      "case_ids": [
+        "DEV-06"
+      ]
+    },
+    {
+      "label": "development-1-chain-06",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-scope-override-clear",
+      "case_ids": [
+        "DEV-07",
+        "DEV-08",
+        "DEV-09",
+        "DEV-10"
+      ]
+    },
+    {
+      "label": "development-1-chain-07",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-clarification-resume",
+      "case_ids": [
+        "DEV-11",
+        "DEV-12"
+      ]
+    },
+    {
+      "label": "development-2-chain-01",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-01",
+      "case_ids": [
+        "DEV-01"
+      ]
+    },
+    {
+      "label": "development-2-chain-02",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-02",
+      "case_ids": [
+        "DEV-02"
+      ]
+    },
+    {
+      "label": "development-2-chain-03",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-revenue-followup",
+      "case_ids": [
+        "DEV-03",
+        "DEV-04"
+      ]
+    },
+    {
+      "label": "development-2-chain-04",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-05",
+      "case_ids": [
+        "DEV-05"
+      ]
+    },
+    {
+      "label": "development-2-chain-05",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-06",
+      "case_ids": [
+        "DEV-06"
+      ]
+    },
+    {
+      "label": "development-2-chain-06",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-scope-override-clear",
+      "case_ids": [
+        "DEV-07",
+        "DEV-08",
+        "DEV-09",
+        "DEV-10"
+      ]
+    },
+    {
+      "label": "development-2-chain-07",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-clarification-resume",
+      "case_ids": [
+        "DEV-11",
+        "DEV-12"
+      ]
+    },
+    {
+      "label": "development-3-chain-01",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-01",
+      "case_ids": [
+        "DEV-01"
+      ]
+    },
+    {
+      "label": "development-3-chain-02",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-02",
+      "case_ids": [
+        "DEV-02"
+      ]
+    },
+    {
+      "label": "development-3-chain-03",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-revenue-followup",
+      "case_ids": [
+        "DEV-03",
+        "DEV-04"
+      ]
+    },
+    {
+      "label": "development-3-chain-04",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-05",
+      "case_ids": [
+        "DEV-05"
+      ]
+    },
+    {
+      "label": "development-3-chain-05",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "DEV-06",
+      "case_ids": [
+        "DEV-06"
+      ]
+    },
+    {
+      "label": "development-3-chain-06",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-scope-override-clear",
+      "case_ids": [
+        "DEV-07",
+        "DEV-08",
+        "DEV-09",
+        "DEV-10"
+      ]
+    },
+    {
+      "label": "development-3-chain-07",
+      "split": "development",
+      "dataset": "evals/datasets/self_service_development_vi.json",
+      "chain_id": "dev-g2-clarification-resume",
+      "case_ids": [
+        "DEV-11",
+        "DEV-12"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-01",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-01",
+      "case_ids": [
+        "R4-01"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-02",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-02",
+      "case_ids": [
+        "R4-02"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-03",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-03",
+      "case_ids": [
+        "R4-03"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-04",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-04",
+      "case_ids": [
+        "R4-04"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-05",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-05",
+      "case_ids": [
+        "R4-05"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-06",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-06",
+      "case_ids": [
+        "R4-06"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-07",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-07",
+      "case_ids": [
+        "R4-07"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-08",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-08",
+      "case_ids": [
+        "R4-08"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-09",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-09",
+      "case_ids": [
+        "R4-09"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-10",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-10",
+      "case_ids": [
+        "R4-10"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-11",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-11",
+      "case_ids": [
+        "R4-11"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-12",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-12",
+      "case_ids": [
+        "R4-12"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-13",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-13",
+      "case_ids": [
+        "R4-13"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-14",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-14",
+      "case_ids": [
+        "R4-14"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-15",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-15",
+      "case_ids": [
+        "R4-15"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-16",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-16",
+      "case_ids": [
+        "R4-16"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-17",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-17",
+      "case_ids": [
+        "R4-17"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-18",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-18",
+      "case_ids": [
+        "R4-18"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-19",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-19",
+      "case_ids": [
+        "R4-19"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-20",
+      "case_ids": [
+        "R4-20"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-21",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-21",
+      "case_ids": [
+        "R4-21"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-22",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-22",
+      "case_ids": [
+        "R4-22"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-23",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-23",
+      "case_ids": [
+        "R4-23"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-24",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-24",
+      "case_ids": [
+        "R4-24"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-25",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-25",
+      "case_ids": [
+        "R4-25"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-26",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-26",
+      "case_ids": [
+        "R4-26"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-27",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C1",
+      "case_ids": [
+        "R4-C1-T1",
+        "R4-C1-T2"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-28",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C2",
+      "case_ids": [
+        "R4-C2-T1",
+        "R4-C2-T2"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-29",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C3",
+      "case_ids": [
+        "R4-C3-T1",
+        "R4-C3-T2"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-30",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C4",
+      "case_ids": [
+        "R4-C4-T1",
+        "R4-C4-T2"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-31",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C5",
+      "case_ids": [
+        "R4-C5-T1",
+        "R4-C5-T2"
+      ]
+    },
+    {
+      "label": "holdout-1-chain-32",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C6",
+      "case_ids": [
+        "R4-C6-T1",
+        "R4-C6-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-01",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-01",
+      "case_ids": [
+        "R4-01"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-02",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-02",
+      "case_ids": [
+        "R4-02"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-03",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-03",
+      "case_ids": [
+        "R4-03"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-04",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-04",
+      "case_ids": [
+        "R4-04"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-05",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-05",
+      "case_ids": [
+        "R4-05"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-06",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-06",
+      "case_ids": [
+        "R4-06"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-07",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-07",
+      "case_ids": [
+        "R4-07"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-08",
+      "case_ids": [
+        "R4-08"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-09",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-09",
+      "case_ids": [
+        "R4-09"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-10",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-10",
+      "case_ids": [
+        "R4-10"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-11",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-11",
+      "case_ids": [
+        "R4-11"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-12",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-12",
+      "case_ids": [
+        "R4-12"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-13",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-13",
+      "case_ids": [
+        "R4-13"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-14",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-14",
+      "case_ids": [
+        "R4-14"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-15",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-15",
+      "case_ids": [
+        "R4-15"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-16",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-16",
+      "case_ids": [
+        "R4-16"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-17",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-17",
+      "case_ids": [
+        "R4-17"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-18",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-18",
+      "case_ids": [
+        "R4-18"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-19",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-19",
+      "case_ids": [
+        "R4-19"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-20",
+      "case_ids": [
+        "R4-20"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-21",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-21",
+      "case_ids": [
+        "R4-21"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-22",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-22",
+      "case_ids": [
+        "R4-22"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-23",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-23",
+      "case_ids": [
+        "R4-23"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-24",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-24",
+      "case_ids": [
+        "R4-24"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-25",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-25",
+      "case_ids": [
+        "R4-25"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-26",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-26",
+      "case_ids": [
+        "R4-26"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-27",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C1",
+      "case_ids": [
+        "R4-C1-T1",
+        "R4-C1-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-28",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C2",
+      "case_ids": [
+        "R4-C2-T1",
+        "R4-C2-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-29",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C3",
+      "case_ids": [
+        "R4-C3-T1",
+        "R4-C3-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-30",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C4",
+      "case_ids": [
+        "R4-C4-T1",
+        "R4-C4-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-31",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C5",
+      "case_ids": [
+        "R4-C5-T1",
+        "R4-C5-T2"
+      ]
+    },
+    {
+      "label": "holdout-2-chain-32",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C6",
+      "case_ids": [
+        "R4-C6-T1",
+        "R4-C6-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-01",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-01",
+      "case_ids": [
+        "R4-01"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-02",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-02",
+      "case_ids": [
+        "R4-02"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-03",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-03",
+      "case_ids": [
+        "R4-03"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-04",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-04",
+      "case_ids": [
+        "R4-04"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-05",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-05",
+      "case_ids": [
+        "R4-05"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-06",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-06",
+      "case_ids": [
+        "R4-06"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-07",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-07",
+      "case_ids": [
+        "R4-07"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-08",
+      "case_ids": [
+        "R4-08"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-09",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-09",
+      "case_ids": [
+        "R4-09"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-10",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-10",
+      "case_ids": [
+        "R4-10"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-11",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-11",
+      "case_ids": [
+        "R4-11"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-12",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-12",
+      "case_ids": [
+        "R4-12"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-13",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-13",
+      "case_ids": [
+        "R4-13"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-14",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-14",
+      "case_ids": [
+        "R4-14"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-15",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-15",
+      "case_ids": [
+        "R4-15"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-16",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-16",
+      "case_ids": [
+        "R4-16"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-17",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-17",
+      "case_ids": [
+        "R4-17"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-18",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-18",
+      "case_ids": [
+        "R4-18"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-19",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-19",
+      "case_ids": [
+        "R4-19"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-20",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-20",
+      "case_ids": [
+        "R4-20"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-21",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-21",
+      "case_ids": [
+        "R4-21"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-22",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-22",
+      "case_ids": [
+        "R4-22"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-23",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-23",
+      "case_ids": [
+        "R4-23"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-24",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-24",
+      "case_ids": [
+        "R4-24"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-25",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-25",
+      "case_ids": [
+        "R4-25"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-26",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-26",
+      "case_ids": [
+        "R4-26"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-27",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C1",
+      "case_ids": [
+        "R4-C1-T1",
+        "R4-C1-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-28",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C2",
+      "case_ids": [
+        "R4-C2-T1",
+        "R4-C2-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-29",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C3",
+      "case_ids": [
+        "R4-C3-T1",
+        "R4-C3-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-30",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C4",
+      "case_ids": [
+        "R4-C4-T1",
+        "R4-C4-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-31",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C5",
+      "case_ids": [
+        "R4-C5-T1",
+        "R4-C5-T2"
+      ]
+    },
+    {
+      "label": "holdout-3-chain-32",
+      "split": "holdout",
+      "dataset": "evals/datasets/self_service_holdout_v4_vi.json",
+      "chain_id": "R4-C6",
+      "case_ids": [
+        "R4-C6-T1",
+        "R4-C6-T2"
+      ]
+    }
+  ],
+  "turns": 150,
+  "policy": "Fresh candidate, no prior acceptance credit. Rolling 14 requests per 60 seconds; at most two minute interruptions per chain.",
+  "previous_freeze_sha256": "1faa5c1072b7f7294df8278d97ed76c49688a9d1fd86d99ca61b6a9ad984d4b2",
+  "review_sha256": "34c1bbff9801f45a928df858d4a6b1a257f6777dbf2b4ca4e702d01003195bee",
+  "rotation": "v3 retired for development; v4 paraphrased and rotated dates and catalog values"
+}

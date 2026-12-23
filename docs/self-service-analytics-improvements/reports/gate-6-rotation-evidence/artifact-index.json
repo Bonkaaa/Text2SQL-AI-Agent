@@ -1,0 +1,130 @@
+{
+  "files": [
+    {
+      "path": "candidate-freeze-manifest.json",
+      "bytes": 4631,
+      "sha256": "ec12b3225237027c0a4065676322edf942070662337ee069f32e99c82219160c"
+    },
+    {
+      "path": "development-preflight.log",
+      "bytes": 148,
+      "sha256": "66061d5c680de7ede4b42d5790457a2cd5bfe920819efb2c8be3e90bb08e30b2"
+    },
+    {
+      "path": "evals-regression.log",
+      "bytes": 290,
+      "sha256": "3708969f98ad945c32075d2683259d90bb0700109a177357d08972d420021559"
+    },
+    {
+      "path": "freeze.py.txt",
+      "bytes": 7923,
+      "sha256": "cbbaf8ae8b423997e421bf779e512e48713ac9c3f14689c447395e33df928d32"
+    },
+    {
+      "path": "holdout-preflight.log",
+      "bytes": 148,
+      "sha256": "11c227c3edb31a27e809b4bb5de3db2ec04c2923a9496b6a819e733b8238f495"
+    },
+    {
+      "path": "oracle-validation.json",
+      "bytes": 3794,
+      "sha256": "462a1dc4fa11574b44fe8532216b0a7aee52d71663c245e7904653ab6ac8084f"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/manifest.json",
+      "bytes": 2463,
+      "sha256": "952b612617610ad6a02b56357540fcdd5c1b4d06e98ae4ea2d5064433fd0b118"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/observations.json",
+      "bytes": 19145,
+      "sha256": "64d5f92b932620c20fba63a932638482f94620cee104dee39cc1f7657d0e7d6f"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/oracle-results.json",
+      "bytes": 232353,
+      "sha256": "dc31452aa8d1cabfa8a9da781e1e969f71406132baf1cdbc168ef5233e543663"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/review.json",
+      "bytes": 5440,
+      "sha256": "6ecb76745dd12aeb5ca3f6e090c7c24c0ca0584efb7185c1a4fe43724388a612"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/runner.log",
+      "bytes": 736,
+      "sha256": "9ec581ff8792c73125fb2d1407085bb9a6e53d37a863b71deda548943e973d9e"
+    },
+    {
+      "path": "preflight/20261218T135102Z-8f3890d5/summary.json",
+      "bytes": 934,
+      "sha256": "6e270da27058d65165f7f218ba0078803928d6f22da40bd7476400fc80829d01"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/manifest.json",
+      "bytes": 2472,
+      "sha256": "6dc7b7cc2fc8681054304f4157fa98083dc5308ccc60258944e8ef88b2a2b72b"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/observations.json",
+      "bytes": 7513,
+      "sha256": "07f8da3c1299d3f515009ce696de3cf737d4ae82fce11f12c30f483015634eba"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/oracle-results.json",
+      "bytes": 253736,
+      "sha256": "96ac8fdd571852d9fbd3c3f9327d24a0b24ab0d19e58ceac5157bc11e31077b7"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/review.json",
+      "bytes": 1958,
+      "sha256": "c5c59e3283a9da785db5291057272f9cc66d9c0220ff5e7277f72ca2bc19b32a"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/runner.log",
+      "bytes": 478,
+      "sha256": "36b279867e00d39cf8d521d93fb7c6c3a5073f5486be4243b7461c4d8368b1cc"
+    },
+    {
+      "path": "preflight/20261218T135107Z-08cd88d3/summary.json",
+      "bytes": 520,
+      "sha256": "ebbc7e87927fef7e6a26b6ca0663b22e7d0551c5117fa74225fd316596abad12"
+    },
+    {
+      "path": "python-distributions.json",
+      "bytes": 4794,
+      "sha256": "b31035d4a20239008adb58f6df38fae9930240560d56c81ae64b5281154b104b"
+    },
+    {
+      "path": "redaction-check.json",
+      "bytes": 934,
+      "sha256": "53a311a6052d123ee32631d579a151f0dba144f7f89d93fc36e27cc5e0a8f17f"
+    },
+    {
+      "path": "rotation-audit.json",
+      "bytes": 1037,
+      "sha256": "d1220edc0e13c3b7e77696584f0871cfddc76e9faba4b0b4f439b35b23600917"
+    },
+    {
+      "path": "rotation-report.md",
+      "bytes": 2664,
+      "sha256": "dd0d2c0caeff977c6dfef5e31db0442c48db0e350765a533c7e5480ede33f3a2"
+    },
+    {
+      "path": "rotation_v2.py.txt",
+      "bytes": 12960,
+      "sha256": "41892db91a65e037402848653b99e8696aa7f490870a871a0e3d3dc98615f5ad"
+    },
+    {
+      "path": "ruff.log",
+      "bytes": 21,
+      "sha256": "d5f91725eac629baa9734afc51a0818c50b67e4135f9a8bc08675023f04ae3d9"
+    },
+    {
+      "path": "runtime-inventory.json",
+      "bytes": 97862,
+      "sha256": "ee54362ab7872955e1dd0d79b1619828e3019db5a2560507693e6f39418214d2"
+    }
+  ],
+  "index_self_hash": "excluded"
+}

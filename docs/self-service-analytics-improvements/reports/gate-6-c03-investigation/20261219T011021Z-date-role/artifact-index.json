@@ -1,0 +1,35 @@
+{
+  "configured_secret_hits": 0,
+  "files": [
+    {
+      "path": "diagnose.py.txt",
+      "bytes": 10238,
+      "sha256": "6ee8ce8e2d7bb3f99ff69a65fef2e32baa136ca7a3869d4a3090521d9d6bd23c"
+    },
+    {
+      "path": "diagnosis.json",
+      "bytes": 2022,
+      "sha256": "f53a0b3189bf505d6d0fa4a734aadfa6e25abf854f90054ef729335f45e69ce5"
+    },
+    {
+      "path": "report.md",
+      "bytes": 4661,
+      "sha256": "9bc0fb0cc0538e8b10f481809f5a8744ce305909aa3e7e71627f1caea27efc3d"
+    },
+    {
+      "path": "row-comparison.json",
+      "bytes": 7150,
+      "sha256": "8761b65d2af2dcf29da7a3bb90c86b7a9acf7892897012578e497c0049e1d526"
+    },
+    {
+      "path": "source-hashes.json",
+      "bytes": 1810,
+      "sha256": "302d10a6419520229685267665f933c2d14ad9a3a9ba6b926a06f60d9d3b9fb4"
+    },
+    {
+      "path": "sql-replays.json",
+      "bytes": 2008,
+      "sha256": "a4e8a5cc91cfce99427558cbfefe570d383f0a53085597c876e5b407d858dd98"
+    }
+  ]
+}

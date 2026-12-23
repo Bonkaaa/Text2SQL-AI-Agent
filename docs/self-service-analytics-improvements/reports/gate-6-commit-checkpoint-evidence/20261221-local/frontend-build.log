@@ -1,0 +1,56 @@
+npm notice run text2sql-frontend@0.1.0 build
+npm notice run next build
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 16.1s
+   Linting and checking validity of types ...
+
+./app/(app)/analyses/page.tsx
+119:6  Warning: React Hook useCallback has an unnecessary dependency: 'user.id'. Either exclude it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/(app)/analyses/[id]/page.tsx
+187:6  Warning: React Hook useCallback has unnecessary dependencies: 'user.id' and 'user.role'. Either exclude them or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/(app)/overview/page.tsx
+151:6  Warning: React Hook useCallback has an unnecessary dependency: 'user.id'. Either exclude it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./app/(app)/sql/page.tsx
+117:6  Warning: React Hook useEffect has a missing dependency: 'run'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./components/workspace/ConversationPanel.tsx
+65:6  Warning: React Hook useEffect has a missing dependency: 'scrollToTurnId'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+   Collecting page data ...
+   Generating static pages (0/14) ...
+   Generating static pages (3/14) 
+   Generating static pages (6/14) 
+   Generating static pages (10/14) 
+ ✓ Generating static pages (14/14)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      130 B         102 kB
+├ ○ /_not-found                            999 B         103 kB
+├ ○ /analyses                            5.72 kB         153 kB
+├ ƒ /analyses/[id]                       11.2 kB         293 kB
+├ ○ /dashboard                           6.34 kB         237 kB
+├ ○ /data-sources                        9.76 kB         138 kB
+├ ○ /history                             7.04 kB         140 kB
+├ ○ /login                               5.62 kB         134 kB
+├ ○ /overview                            6.34 kB         158 kB
+├ ○ /saved-queries                         130 B         102 kB
+├ ○ /settings                            5.26 kB         134 kB
+├ ○ /sql                                 5.25 kB         134 kB
+└ ○ /workspace                           18.9 kB         301 kB
++ First Load JS shared by all             102 kB
+  ├ chunks/670d2131-17649548d0949b43.js  54.2 kB
+  ├ chunks/885-6d2e76c08d1fbb61.js       46.1 kB
+  └ other shared chunks (total)          2.04 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

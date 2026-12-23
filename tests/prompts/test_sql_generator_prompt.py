@@ -87,6 +87,11 @@ def test_sql_generator_prompt_structure():
     assert "SQL Generator" in SQL_GENERATOR_SYSTEM_PROMPT
     assert "TPC-H" in SQL_GENERATOR_SYSTEM_PROMPT
     assert "SELECT" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "search_tables_and_columns" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "get_column_samples_and_values" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "find_join_path" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "search_business_definition" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "TOOL CALLING WORKFLOW" in SQL_GENERATOR_SYSTEM_PROMPT
     assert (
         "dbt Semantic Metrics" in SQL_GENERATOR_SYSTEM_PROMPT
         or "công thức" in SQL_GENERATOR_SYSTEM_PROMPT.lower()
@@ -98,6 +103,17 @@ def test_sql_generator_prompt_structure():
     expected_vars = {"question", "schema_context", "dialect_rules"}
     assert set(SQL_GENERATOR_PROMPT.input_variables) == expected_vars
     assert len(SQL_GENERATOR_PROMPT.messages) == 2
+
+    # Kiểm tra 3 Quy tắc vàng TPC-H
+    assert "QUY TẮC VÀNG BẮT BUỘC TRÊN TPC-H" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "date_dim" not in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "store_sales" not in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "ss_sold_date_sk" not in SQL_GENERATOR_SYSTEM_PROMPT
+    assert "l_extendedprice * (1 - l_discount)" in SQL_GENERATOR_SYSTEM_PROMPT
+    assert (
+        "o_orderdate" in SQL_GENERATOR_SYSTEM_PROMPT
+        or "l_shipdate" in SQL_GENERATOR_SYSTEM_PROMPT
+    )
 
 
 def test_sql_generator_prompt_format_messages():

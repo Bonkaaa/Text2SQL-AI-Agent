@@ -1,0 +1,35 @@
+{
+  "run_id": "20261216T152505Z-c04-docker-recovery",
+  "observed_utc": "2026-12-16T15:28:49.515533+00:00",
+  "Docker_CLI": "responsive; version/ps/inspect/create/start/rm calls completed",
+  "attempt6": {
+    "present": false,
+    "running": false,
+    "cleanup_action": "no-op; exact name/inspect and final all-container inventory show absent",
+    "history": "cannot establish whether it was never created or later removed"
+  },
+  "other_C04_containers": "8 prior test/helper containers remain exited; untouched",
+  "own_readonly_helper": "created only for read-only storage audit, exited0 then removed without -v",
+  "C05": {
+    "state": "backend and frontend exited255 before this task; left untouched",
+    "finished_utc": "2026-12-16T15:20:06Z",
+    "finished_local": "2026-12-16 22:20:06 Asia/Bangkok",
+    "API_18086": "connection refused",
+    "UI_13006": "connection refused",
+    "root_cause": "unknown; OOMKilled false, State.Error empty, no claim of cause",
+    "storage": "5/5 files same path/bytes/mtime/hash as C04 last successful snapshot; all3 SQLite copy integrity checks ok",
+    "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3"
+  },
+  "disk_free_bytes": {
+    "C:/": 17267150848,
+    "D:/": 92064489472
+  },
+  "preservation": {
+    "old_C04_indexed_artifacts_unchanged": true,
+    "C05_manifest_unchanged": true,
+    "C05_service_start_stop_recreate": false,
+    "volumes_removed": false,
+    "product_changes": false,
+    "C06_or_tests_executed": false
+  }
+}

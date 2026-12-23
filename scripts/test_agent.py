@@ -11,11 +11,14 @@ hiển thị trực quan từng giai đoạn:
 """
 
 import argparse
+import asyncio
 import json
 import os
 import sys
 import time
+import uuid
 from pathlib import Path
+from typing import Any
 
 # Đảm bảo import được src khi chạy script trực tiếp
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -74,17 +77,13 @@ def format_table(columns: list[str], rows: list[dict], max_rows: int = 10) -> st
             col_widths[c] = max(col_widths[c], min(len(val_str), 30))
 
     sep_line = "+" + "+".join("-" * (col_widths[c] + 2) for c in columns) + "+"
-    header_line = (
-        "| " + " | ".join(f"{c:<{col_widths[c]}}" for c in columns) + " |"
-    )
+    header_line = "| " + " | ".join(f"{c:<{col_widths[c]}}" for c in columns) + " |"
 
     lines = [sep_line, header_line, sep_line]
     for r in display_rows:
         row_str = (
             "| "
-            + " | ".join(
-                f"{str(r.get(c, ''))[:30]:<{col_widths[c]}}" for c in columns
-            )
+            + " | ".join(f"{str(r.get(c, ''))[:30]:<{col_widths[c]}}" for c in columns)
             + " |"
         )
         lines.append(row_str)
@@ -96,11 +95,26 @@ def format_table(columns: list[str], rows: list[dict], max_rows: int = 10) -> st
     return "\n".join(lines)
 
 
+async def _run_cli_supervisor(question: str, user_context: UserContext) -> dict[str, Any]:
+    """Use the same asynchronous checkpoint backend as the API."""
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+    from src.agents.supervisor import arun_supervisor
+
+    path = Path(get_settings().checkpoints_db_path).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    async with AsyncSqliteSaver.from_conn_string(str(path)) as saver:
+        await saver.setup()
+        return await arun_supervisor(
+            question=question, user_context=user_context, session_id=user_context.session_id,
+            checkpointer=saver, execution_scope="cli_turn",
+        )
+
+
 def execute_test(
     question: str,
     provider: str | None = None,
     role: str = "analyst",
-    skip_clarification: bool = False,
     output_json_path: str | Path | None = None,
     session_id: str | None = None,
 ) -> dict:
@@ -120,7 +134,7 @@ def execute_test(
         "analyst": UserRole.ANALYST,
     }
     user_role = role_mapping.get(role.lower(), UserRole.ANALYST)
-    active_session_id = session_id or f"cli_{int(time.time())}"
+    active_session_id = session_id or f"cli_{uuid.uuid4().hex}"
     user_context = UserContext(
         user_id="test_user_cli",
         session_id=active_session_id,
@@ -132,7 +146,7 @@ def execute_test(
     print("\n" + "=" * 70)
     print("           KIỂM THỬ DEEP AGENT SUPERVISOR (TEXT-TO-SQL)")
     print("=" * 70)
-    print(f"[*] Câu hỏi       : \"{question}\"")
+    print(f'[*] Câu hỏi       : "{question}"')
     print(f"[*] Vai trò người : {user_role.value.upper()}")
     print(f"[*] LLM Provider  : {active_provider.upper()}")
     print(f"[*] Tier 1 Model  : {settings.tier1_model}")
@@ -143,20 +157,22 @@ def execute_test(
 
     start_time = time.perf_counter()
 
-    from src.agents.supervisor import run_supervisor
-
-    result = run_supervisor(
-        question=question,
-        user_context=user_context,
-        session_id=user_context.session_id,
-        skip_clarification=skip_clarification,
-    )
+    result = asyncio.run(_run_cli_supervisor(question, user_context))
 
     elapsed = round(time.perf_counter() - start_time, 2)
     status = result.get("status", "UNKNOWN")
+    resp_type = result.get("response_type")
 
-    print(f"\n[*] Thời gian hoàn thành: {elapsed}s | Trạng thái: {status}")
+    print(
+        f"\n[*] Thời gian hoàn thành: {elapsed}s | Trạng thái: {status}"
+        + (f" | ResponseType: {resp_type}" if resp_type else "")
+    )
     print("-" * 70)
+    ver_summary = result.get("verification")
+    if isinstance(ver_summary, dict) and ver_summary.get("requirement_verdicts"):
+        rvs = ver_summary["requirement_verdicts"]
+        satisfied_cnt = sum(1 for r in rvs if r.get("verdict") == "satisfied")
+        print(f"[*] Đối soát yêu cầu: {satisfied_cnt}/{len(rvs)} satisfied ({ver_summary.get('overall_verdict')})")
 
     # 1. Trường hợp cần làm rõ (Clarification Required)
     if status == "CLARIFICATION_REQUIRED":
@@ -203,18 +219,38 @@ def execute_test(
             print("\n--- PHẢN HỒI AN TOÀN TỪ HỆ THỐNG ---")
             print(final_answer)
 
+    elif status in {"PARTIAL", "TIMEOUT"}:
+        print(
+            f"\n[!] THỰC THI DỪNG THEO NGÂN SÁCH ({status}): {result.get('budget_terminal_reason')}"
+        )
+        if result.get("final_answer"):
+            print(result.get("final_answer"))
+
     # 4. Trường hợp lỗi hệ thống (Error)
     elif status == "ERROR":
         print(f"\n[-] THẤT BẠI: {result.get('error')}")
 
-    # 4. Lưu toàn bộ Output của Agent ra file JSON
+    # 4. Lưu toàn bộ Output của Agent ra file JSON theo chuẩn QueryResponse Schema
+    from src.utils.response_assembler import assemble_query_response
+
+    query_response = assemble_query_response(
+        result=result,
+        question=question,
+        session_id=user_context.session_id,
+        elapsed_ms=elapsed * 1000,
+        user_context=user_context,
+    )
+    qr_dict = query_response.model_dump(mode="json")
+
     serialized_messages = []
     for msg in result.get("messages", []):
         msg_type = getattr(msg, "type", type(msg).__name__)
         raw_c = getattr(msg, "content", str(msg))
         entry = {
             "type": msg_type,
-            "content": extract_message_text(raw_c) if isinstance(raw_c, list) else raw_c,
+            "content": extract_message_text(raw_c)
+            if isinstance(raw_c, list)
+            else raw_c,
         }
         if hasattr(msg, "tool_calls") and msg.tool_calls:
             entry["tool_calls"] = msg.tool_calls
@@ -223,17 +259,13 @@ def execute_test(
         serialized_messages.append(entry)
 
     final_payload = {
-        "session_id": user_context.session_id,
+        **qr_dict,
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "question": question,
         "user_role": user_role.value,
         "provider": active_provider,
         "tier1_model": settings.tier1_model,
         "tier2_model": settings.tier2_model,
-        "status": status,
         "execution_time_seconds": elapsed,
-        "final_answer": extract_message_text(result.get("final_answer")),
-        "is_ambiguous": result.get("is_ambiguous", False),
         "clarification": {
             "question": result.get("clarification_question"),
             "options": result.get("suggested_options", []),
@@ -242,13 +274,15 @@ def execute_test(
         if status == "CLARIFICATION_REQUIRED"
         else None,
         "files": result.get("files", {}),
-        "error": result.get("error"),
         "messages": serialized_messages,
     }
 
     tracer = result.get("tracer")
     trace_dir = tracer.get_trace_dir() if tracer else None
     if tracer:
+        # Lưu file trace chuẩn Output Schema (100% khớp với API Response)
+        tracer.log_artifact("query_response.json", qr_dict)
+        # Lưu file trace tổng quan gồm cả telemetry & chuỗi suy luận messages
         tracer.log_artifact("final_agent_output.json", final_payload)
 
     dest_path = (
@@ -268,6 +302,7 @@ def execute_test(
     print("\n" + "=" * 70)
     if trace_dir:
         print(f"[*] Thư mục traces phiên    : {trace_dir}")
+        print(f"[*] File QueryResponse trace : {trace_dir / 'query_response.json'}")
         print(f"[*] File JSON trace phiên   : {trace_dir / 'final_agent_output.json'}")
     print(f"[*] File JSON output mới nhất: {dest_path.resolve()}")
     print("=" * 70 + "\n")
@@ -284,10 +319,9 @@ def execute_test(
 def interactive_chat_session(
     provider: str | None = None,
     role: str = "analyst",
-    skip_clarification: bool = False,
 ) -> None:
     """Phiên chat tương tác nhiều lượt (Multi-turn Chat REPL) duy trì context qua Checkpointer."""
-    session_id = f"cli_chat_{int(time.time())}"
+    session_id = f"cli_chat_{uuid.uuid4().hex}"
     print("\n" + "=" * 70)
     print(f"       PHIÊN HỘI THOẠI ĐA LƯỢT (SESSION ID: {session_id})")
     print("=" * 70)
@@ -312,7 +346,6 @@ def interactive_chat_session(
             question=user_input,
             provider=provider,
             role=role,
-            skip_clarification=skip_clarification,
             session_id=session_id,
         )
         print("\n" + "-" * 70 + "\n")
@@ -326,7 +359,7 @@ def interactive_menu(provider: str | None, role: str) -> None:
         print("=" * 60)
         for item in SAMPLE_QUESTIONS:
             print(f"  [{item['id']}] ({item['category']})")
-            print(f"      \"{item['question']}\"")
+            print(f'      "{item["question"]}"')
         print("  [7] Nhập câu hỏi đơn lẻ tùy ý")
         print("  [8] Bắt đầu phiên chat tương tác nhiều lượt (Multi-turn Chat)")
         print("  [0] Thoát chương trình")
@@ -419,11 +452,6 @@ def main() -> None:
         default=None,
         help="Đường dẫn file JSON tùy chọn để ghi output cuối cùng (mặc định: outputs/latest_agent_output.json)",
     )
-    parser.add_argument(
-        "--skip-clarification",
-        action="store_true",
-        help="Bỏ qua bước kiểm tra làm rõ câu hỏi mơ hồ (Pre-flight Gatekeeper)",
-    )
     args = parser.parse_args()
 
     # Nếu người dùng chỉ định provider qua CLI, cập nhật vào env và reset settings cache
@@ -442,7 +470,9 @@ def main() -> None:
         and current_settings.gemini_api_key
         and not current_settings.gemini_api_key.startswith("your-gemini")
     ):
-        print("[*] Phát hiện GEMINI_API_KEY đã được cấu hình trong khi OPENAI_API_KEY để trống.")
+        print(
+            "[*] Phát hiện GEMINI_API_KEY đã được cấu hình trong khi OPENAI_API_KEY để trống."
+        )
         print("[*] Tự động chuyển provider mặc định sang GEMINI cho phiên chạy này.")
         os.environ["LLM_PROVIDER"] = "gemini"
         get_settings.cache_clear()
@@ -451,14 +481,12 @@ def main() -> None:
         interactive_chat_session(
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
         )
     elif args.question:
         execute_test(
             question=args.question,
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
             output_json_path=args.output,
         )
     elif args.sample_id:
@@ -475,7 +503,6 @@ def main() -> None:
             question=target["question"],
             provider=args.provider,
             role=args.role,
-            skip_clarification=args.skip_clarification,
             output_json_path=args.output,
         )
     elif args.num_questions is not None:
@@ -495,7 +522,6 @@ def main() -> None:
                 question=sample["question"],
                 provider=args.provider,
                 role=args.role,
-                skip_clarification=args.skip_clarification,
                 output_json_path=custom_out,
             )
             summaries.append(res)
@@ -507,7 +533,9 @@ def main() -> None:
             print(f"{'ID':<4} | {'Trạng thái':<22} | {'Thời gian':<10} | {'Câu hỏi'}")
             print("-" * 70)
             for idx, s in enumerate(summaries, 1):
-                q_short = s["question"][:32] + ("..." if len(s["question"]) > 32 else "")
+                q_short = s["question"][:32] + (
+                    "..." if len(s["question"]) > 32 else ""
+                )
                 print(f"{idx:<4} | {s['status']:<22} | {s['elapsed']}s | {q_short}")
             print("=" * 70 + "\n")
     else:

@@ -58,7 +58,7 @@ class TestSchemaRetrieverTools:
         found_tables = [r["table"] for r in results]
         assert "customer" in found_tables or "orders" in found_tables
 
-    def test_search_tables_and_columns_parts_supplier(self) -> None:
+    def test_search_tables_and_columns_part_supplier(self) -> None:
         """Tìm kiếm bảng liên quan đến linh kiện và nhà cung cấp."""
         results = search_tables_and_columns("giá linh kiện từ nhà cung cấp")
         found_tables = [r["table"] for r in results]
@@ -74,8 +74,8 @@ class TestSchemaRetrieverTools:
         assert len(results) <= 3
 
     def test_search_categorical_values_matching(self) -> None:
-        """Tìm kiếm giá trị phân loại danh mục trong câu hỏi."""
-        results = search_categorical_values("khách hàng ngành ô tô tại khu vực châu á")
+        """Tìm kiếm giá trị phân loại danh mục trong câu hỏi TPC-H."""
+        results = search_categorical_values("khách hàng phân khúc ô tô tại châu á")
         assert isinstance(results, list)
         assert len(results) >= 2
 
@@ -93,16 +93,19 @@ class TestSchemaRetrieverTools:
 class TestRetrieveSchemaContext:
     """Kiểm tra hàm tổng hợp ngữ cảnh schema context."""
 
-    def test_retrieve_schema_context_automobile_asia(self) -> None:
-        """Tổng hợp đầy đủ schema cho câu hỏi nghiệp vụ ngành ô tô châu Á."""
-        question = "Thống kê doanh thu khách hàng ngành ô tô ở khu vực Châu Á năm 1995"
+    def test_retrieve_schema_context_tpch_supply_chain(self) -> None:
+        """Tổng hợp đầy đủ schema cho câu hỏi nghiệp vụ chuỗi cung ứng TPC-H."""
+        question = "Thống kê doanh thu phân khúc ô tô tại khu vực Châu Á năm 1995"
         result = retrieve_schema_context(question)
 
         assert isinstance(result, SchemaContextResult)
-        # Bắt buộc phát hiện được các bảng cốt lõi
+        # Bắt buộc phát hiện được các bảng Fact và Dimension cốt lõi
+        assert (
+            "orders" in result.selected_tables or "lineitem" in result.selected_tables
+        )
         assert "customer" in result.selected_tables
-        assert "orders" in result.selected_tables
-        assert "lineitem" in result.selected_tables
+        assert "nation" in result.selected_tables  # Bridge table nối region
+        assert "region" in result.selected_tables
 
         # Bắt buộc phát hiện được categorical values
         assert result.categorical_filters.get("c_mktsegment") == "AUTOMOBILE"
@@ -111,7 +114,7 @@ class TestRetrieveSchemaContext:
         # Bắt buộc có join conditions giữa các bảng liên quan
         assert len(result.join_conditions) > 0
 
-        # Bắt buộc có công thức doanh thu
+        # Bắt buộc có công thức doanh thu thuần
         assert any("l_extendedprice" in f for f in result.metric_formulas)
 
         # Context markdown đầy đủ DDL và categorical context
@@ -122,11 +125,37 @@ class TestRetrieveSchemaContext:
         """Tổng hợp ngữ cảnh khi người dùng hoặc agent chỉ định trước bảng."""
         result = retrieve_schema_context(
             question="Xem thông tin linh kiện",
-            selected_tables=["part", "supplier"],
+            selected_tables=["part", "partsupp"],
         )
         assert "part" in result.selected_tables
-        assert "supplier" in result.selected_tables
+        assert "partsupp" in result.selected_tables
         assert "customer" not in result.selected_tables
+
+    def test_retrieve_schema_context_omits_hardcoded_dates_and_exposes_metric_metadata(
+        self,
+    ) -> None:
+        """Ngữ cảnh trả về không hardcode biên ngày 1992-1998, không gán USD/VAT và hiển thị metadata đầy đủ."""
+        result = retrieve_schema_context(
+            question="Tỷ lệ trễ hạn giao hàng theo nhà cung cấp",
+            selected_tables=["lineitem", "orders", "supplier"],
+        )
+        for forbidden in ("1992-01-01", "1998-08-02", "1992-01-02", "1998-12-01", "USD", "VAT"):
+            assert forbidden not in result.context_markdown
+        assert "Grain:" in result.context_markdown
+        assert "Aggregation:" in result.context_markdown
+        assert "Unit:" in result.context_markdown
+        assert "Date roles:" in result.context_markdown
+        assert "Limitations:" in result.context_markdown
+        assert "customer_geography" in result.context_markdown
+        assert "supplier_geography" in result.context_markdown
+        assert any(
+            "late_delivery_rate" in formula
+            and "grain:" in formula
+            and "aggregation:" in formula
+            and "unit:" in formula
+            and "default=receipt_date" in formula
+            for formula in result.metric_formulas
+        )
 
 
 class TestSubagentDictionarySpec:

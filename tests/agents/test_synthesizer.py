@@ -144,7 +144,7 @@ def test_synthesize_response_empty_data_fast_path():
 
     assert result.chart_type == "table"
     assert "không tìm thấy" in result.business_insight.lower()
-    assert result.recharts_config == {}
+    assert result.recharts_config == {"chart_type": "table"}
     assert result.summary_metrics == {"total_rows": 0}
     mock_llm.with_structured_output.assert_not_called()
 

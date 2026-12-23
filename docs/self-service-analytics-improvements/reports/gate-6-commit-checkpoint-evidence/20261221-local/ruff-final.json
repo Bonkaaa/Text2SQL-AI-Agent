@@ -1,0 +1,13 @@
+{
+  "label": "ruff",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-m",
+    "ruff",
+    "check",
+    "."
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z",
+  "exit_code": 0,
+  "duration_seconds": 0.67
+}

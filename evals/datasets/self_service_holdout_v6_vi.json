@@ -1,0 +1,1168 @@
+{
+  "schema_version": 1,
+  "name": "self-service-holdout-v6",
+  "split": "holdout",
+  "reference_date": "1995-07-01",
+  "dialect": "duckdb",
+  "expected_source_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "cases": [
+    {
+      "id": "R6-01",
+      "question": "Phân bố trạng thái của đơn hàng năm 1997? Cho số đơn ở mỗi trạng thái.",
+      "persona": "Analyst",
+      "chain_id": "R6-01",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o.o_orderstatus AS order_status, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY o.o_orderstatus",
+          "columns": [
+            {
+              "name": "order_status",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-02",
+      "question": "Trong năm 1998, hãy đếm số đơn theo từng phân khúc của khách ở AFRICA.",
+      "persona": "Analyst",
+      "chain_id": "R6-02",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c.c_mktsegment AS customer_segment, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE cr.r_name='AFRICA' AND o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY c.c_mktsegment",
+          "columns": [
+            {
+              "name": "customer_segment",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-03",
+      "question": "Soạn bảng doanh thu sau chiết khấu theo vùng khách, lấy ngày xuất kho quý 3/1994.",
+      "persona": "Analyst",
+      "chain_id": "R6-03",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT cr.r_name AS customer_region, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipdate >= DATE '1994-07-01' AND l.l_shipdate < DATE '1994-10-01' GROUP BY cr.r_name",
+          "columns": [
+            {
+              "name": "customer_region",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-04",
+      "question": "Tháng 3/1997, tổng doanh thu gồm thuế theo quốc gia nhà cung cấp là bao nhiêu, xét ngày nhận hàng?",
+      "persona": "Analyst",
+      "chain_id": "R6-04",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sn.n_name AS supplier_nation, CAST(SUM(l.l_extendedprice*(1-l.l_discount)*(1+l.l_tax)) AS DECIMAL(32,6)) AS revenue_with_tax FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1997-03-01' AND l.l_receiptdate < DATE '1997-04-01' GROUP BY sn.n_name",
+          "columns": [
+            {
+              "name": "supplier_nation",
+              "type": "string"
+            },
+            {
+              "name": "revenue_with_tax",
+              "type": "decimal",
+              "scale": 6
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-05",
+      "question": "Nhóm tiền chiết khấu của đơn đặt năm 1998 theo loại linh kiện.",
+      "persona": "Analyst",
+      "chain_id": "R6-05",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_type AS part_type, CAST(SUM(l.l_extendedprice*l.l_discount) AS DECIMAL(32,4)) AS total_discount FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY p.p_type",
+          "columns": [
+            {
+              "name": "part_type",
+              "type": "string"
+            },
+            {
+              "name": "total_discount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-06",
+      "question": "Trong nửa cuối 1994, theo ngày xuất kho, hãy cho từng vùng nhà cung cấp số dòng trễ, tổng dòng và tỷ lệ.",
+      "persona": "Analyst",
+      "chain_id": "R6-06",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(CASE WHEN l.l_receiptdate>l.l_commitdate THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS late_delivery_rate, SUM(CASE WHEN l.l_receiptdate>l.l_commitdate THEN 1 ELSE 0 END) AS late_lines, COUNT(*) AS total_lines FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipdate >= DATE '1994-07-01' AND l.l_shipdate < DATE '1995-01-01' GROUP BY sr.r_name",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "late_delivery_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            },
+            {
+              "name": "late_lines",
+              "type": "integer"
+            },
+            {
+              "name": "total_lines",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-07",
+      "question": "Xét hàng nhận quý 3/1996, tỷ lệ dòng trả theo phương thức vận chuyển ra sao?",
+      "persona": "Analyst",
+      "chain_id": "R6-07",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(CASE WHEN l.l_returnflag='R' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS returned_line_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1996-07-01' AND l.l_receiptdate < DATE '1996-10-01' GROUP BY l.l_shipmode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "returned_line_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-08",
+      "question": "Thống kê doanh thu thuần từng tháng năm 1997 theo ngày đặt đơn.",
+      "persona": "Analyst",
+      "chain_id": "R6-08",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT DATE_TRUNC('month', o.o_orderdate) AS month, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY DATE_TRUNC('month', o.o_orderdate)",
+          "columns": [
+            {
+              "name": "month",
+              "type": "date"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-09",
+      "question": "Đơn đặt nửa cuối 1994 phân theo mức ưu tiên có bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "R6-09",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o.o_orderpriority AS order_priority, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE o.o_orderdate >= DATE '1994-07-01' AND o.o_orderdate < DATE '1995-01-01' GROUP BY o.o_orderpriority",
+          "columns": [
+            {
+              "name": "order_priority",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-10",
+      "question": "Theo thương hiệu, tính giá trị tồn kho hiện tại của nhà cung cấp thuộc ASIA.",
+      "persona": "Analyst",
+      "chain_id": "R6-10",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_brand AS part_brand, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey WHERE sr.r_name='ASIA' GROUP BY p.p_brand",
+          "columns": [
+            {
+              "name": "part_brand",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "unordered"
+        }
+      ]
+    },
+    {
+      "id": "R6-11",
+      "question": "Với mặt hàng thuộc loại LARGE ANODIZED STEEL, giá trị tồn kho hiện tại ở từng nước nhà cung cấp là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "R6-11",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sn.n_name AS supplier_nation, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey WHERE p.p_type='LARGE ANODIZED STEEL' GROUP BY sn.n_name",
+          "columns": [
+            {
+              "name": "supplier_nation",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "unordered"
+        }
+      ]
+    },
+    {
+      "id": "R6-12",
+      "question": "Xếp tám thương hiệu có giá trị tồn kho hiện tại cao nhất.",
+      "persona": "Analyst",
+      "chain_id": "R6-12",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_brand AS part_brand, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey GROUP BY p.p_brand ORDER BY inventory_value DESC, part_brand ASC LIMIT 8",
+          "columns": [
+            {
+              "name": "part_brand",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "ordered",
+          "key_columns": [
+            "part_brand"
+          ],
+          "rank_by": "inventory_value",
+          "rank_direction": "desc",
+          "rank_limit": 8
+        }
+      ]
+    },
+    {
+      "id": "R6-13",
+      "question": "Cộng doanh thu thuần theo nước khách cho các dòng hàng xuất trong năm 1997 bằng phương thức RAIL.",
+      "persona": "Analyst",
+      "chain_id": "R6-13",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT cn.n_name AS customer_nation, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipmode='RAIL' AND l.l_shipdate >= DATE '1997-01-01' AND l.l_shipdate < DATE '1998-01-01' GROUP BY cn.n_name",
+          "columns": [
+            {
+              "name": "customer_nation",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-14",
+      "question": "Chia số đơn năm 1998 của khách tại UNITED KINGDOM theo phân khúc.",
+      "persona": "Analyst",
+      "chain_id": "R6-14",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT c.c_mktsegment AS customer_segment, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE cn.n_name='UNITED KINGDOM' AND o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY c.c_mktsegment",
+          "columns": [
+            {
+              "name": "customer_segment",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-15",
+      "question": "Tính doanh thu gồm thuế theo thương hiệu của loại LARGE ANODIZED STEEL, dựa vào ngày đặt trong 1997.",
+      "persona": "Analyst",
+      "chain_id": "R6-15",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_brand AS part_brand, CAST(SUM(l.l_extendedprice*(1-l.l_discount)*(1+l.l_tax)) AS DECIMAL(32,6)) AS revenue_with_tax FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE p.p_type='LARGE ANODIZED STEEL' AND o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY p.p_brand",
+          "columns": [
+            {
+              "name": "part_brand",
+              "type": "string"
+            },
+            {
+              "name": "revenue_with_tax",
+              "type": "decimal",
+              "scale": 6
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-16",
+      "question": "Dùng ngày nhận hàng quý 4/1994 để nhóm tiền chiết khấu theo phương thức vận chuyển.",
+      "persona": "Analyst",
+      "chain_id": "R6-16",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(l.l_extendedprice*l.l_discount) AS DECIMAL(32,4)) AS total_discount FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1994-10-01' AND l.l_receiptdate < DATE '1995-01-01' GROUP BY l.l_shipmode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "total_discount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-17",
+      "question": "Tỷ lệ giao trễ của hàng nhận năm 1997 theo quốc gia nhà cung cấp, chỉ hiện nhóm từ 500 dòng.",
+      "persona": "Analyst",
+      "chain_id": "R6-17",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sn.n_name AS supplier_nation, CAST(SUM(CASE WHEN l.l_receiptdate>l.l_commitdate THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS late_delivery_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1997-01-01' AND l.l_receiptdate < DATE '1998-01-01' GROUP BY sn.n_name HAVING COUNT(*) >= 500",
+          "columns": [
+            {
+              "name": "supplier_nation",
+              "type": "string"
+            },
+            {
+              "name": "late_delivery_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-18",
+      "question": "Các vùng khách hàng có tỷ lệ dòng trả bao nhiêu với đơn đặt năm 1998?",
+      "persona": "Analyst",
+      "chain_id": "R6-18",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT cr.r_name AS customer_region, CAST(SUM(CASE WHEN l.l_returnflag='R' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS returned_line_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY cr.r_name",
+          "columns": [
+            {
+              "name": "customer_region",
+              "type": "string"
+            },
+            {
+              "name": "returned_line_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-19",
+      "question": "So sánh doanh thu thuần từng quý năm 1997 theo ngày xuất kho và nêu quý đứng đầu.",
+      "persona": "Analyst",
+      "chain_id": "R6-19",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả đủ bốn quý và nêu quý cao nhất theo số liệu đã xác minh.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT DATE_TRUNC('quarter', l.l_shipdate) AS quarter, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipdate >= DATE '1997-01-01' AND l.l_shipdate < DATE '1998-01-01' GROUP BY DATE_TRUNC('quarter', l.l_shipdate)",
+          "columns": [
+            {
+              "name": "quarter",
+              "type": "date"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-20",
+      "question": "Theo ngày đặt, đếm đơn của từng tháng năm 1998.",
+      "persona": "Analyst",
+      "chain_id": "R6-20",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT DATE_TRUNC('month', o.o_orderdate) AS month, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY DATE_TRUNC('month', o.o_orderdate)",
+          "columns": [
+            {
+              "name": "month",
+              "type": "date"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-21",
+      "question": "Chọn bốn vùng nhà cung cấp có doanh thu gồm thuế thấp nhất của hàng nhận nửa cuối 1994, xếp tăng dần.",
+      "persona": "Analyst",
+      "chain_id": "R6-21",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(l.l_extendedprice*(1-l.l_discount)*(1+l.l_tax)) AS DECIMAL(32,6)) AS revenue_with_tax FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1994-07-01' AND l.l_receiptdate < DATE '1995-01-01' GROUP BY sr.r_name ORDER BY revenue_with_tax ASC, supplier_region ASC LIMIT 4",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "revenue_with_tax",
+              "type": "decimal",
+              "scale": 6
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "receipt_date",
+          "key_columns": [
+            "supplier_region"
+          ],
+          "rank_by": "revenue_with_tax",
+          "rank_direction": "asc",
+          "rank_limit": 4
+        }
+      ]
+    },
+    {
+      "id": "R6-22",
+      "question": "Quý 3/1997 theo ngày xuất: cho doanh thu thuần và số đơn khác nhau theo nước nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "R6-22",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sn.n_name AS supplier_nation, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue, COUNT(DISTINCT o.o_orderkey) AS order_count FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipdate >= DATE '1997-07-01' AND l.l_shipdate < DATE '1997-10-01' GROUP BY sn.n_name",
+          "columns": [
+            {
+              "name": "supplier_nation",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-23",
+      "question": "Xếp năm loại linh kiện theo tổng chiết khấu giảm dần của đơn đặt năm 1997.",
+      "persona": "Analyst",
+      "chain_id": "R6-23",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_type AS part_type, CAST(SUM(l.l_extendedprice*l.l_discount) AS DECIMAL(32,4)) AS total_discount FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY p.p_type ORDER BY total_discount DESC, part_type ASC LIMIT 5",
+          "columns": [
+            {
+              "name": "part_type",
+              "type": "string"
+            },
+            {
+              "name": "total_discount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "part_type"
+          ],
+          "rank_by": "total_discount",
+          "rank_direction": "desc",
+          "rank_limit": 5
+        }
+      ]
+    },
+    {
+      "id": "R6-24",
+      "question": "Nhóm giá trị tồn kho hiện tại của Brand#15 theo vùng nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "R6-24",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey WHERE p.p_brand='Brand#15' GROUP BY sr.r_name",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "unordered"
+        }
+      ]
+    },
+    {
+      "id": "R6-25",
+      "question": "Năm 1998, đếm đơn 1-URGENT theo nước khách hàng và cho biết mức hoàn thành chỉ tiêu được giao.",
+      "persona": "Analyst",
+      "chain_id": "R6-25",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả số đơn có thể xác minh, nêu thiếu dữ liệu chỉ tiêu và không tự đặt chỉ tiêu hoặc mức hoàn thành.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT cn.n_name AS customer_nation, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE o.o_orderpriority='1-URGENT' AND o.o_orderdate >= DATE '1998-01-01' AND o.o_orderdate < DATE '1999-01-01' GROUP BY cn.n_name",
+          "columns": [
+            {
+              "name": "customer_nation",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-26",
+      "question": "Doanh thu gồm thuế thay đổi thế nào so với kỳ liền trước?",
+      "persona": "Analyst",
+      "chain_id": "R6-26",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Hỏi kỳ còn thiếu trước khi so sánh, không dispatch SQL.",
+      "oracle_queries": []
+    },
+    {
+      "id": "R6-C1-T1",
+      "question": "Với khách thuộc EUROPE, cho số đơn theo trạng thái trong 1997.",
+      "persona": "Analyst",
+      "chain_id": "R6-C1",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o.o_orderstatus AS order_status, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE cr.r_name='EUROPE' AND o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY o.o_orderstatus",
+          "columns": [
+            {
+              "name": "order_status",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C1-T2",
+      "question": "Giữ năm và nhóm, chuyển vùng khách sang ASIA.",
+      "persona": "Analyst",
+      "chain_id": "R6-C1",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C1-T1"
+      ],
+      "reference_turn_case_id": "R6-C1-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT o.o_orderstatus AS order_status, COUNT(DISTINCT o.o_orderkey) AS order_count FROM orders o JOIN customer c ON c.c_custkey=o.o_custkey\nJOIN nation cn ON cn.n_nationkey=c.c_nationkey JOIN region cr ON cr.r_regionkey=cn.n_regionkey WHERE cr.r_name='ASIA' AND o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1998-01-01' GROUP BY o.o_orderstatus",
+          "columns": [
+            {
+              "name": "order_status",
+              "type": "string"
+            },
+            {
+              "name": "order_count",
+              "type": "integer"
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C2-T1",
+      "question": "Theo ngày xuất kho quý 3/1994, doanh thu thuần theo phương thức vận chuyển là bao nhiêu?",
+      "persona": "Analyst",
+      "chain_id": "R6-C2",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_shipdate >= DATE '1994-07-01' AND l.l_shipdate < DATE '1994-10-01' GROUP BY l.l_shipmode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "ship_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C2-T2",
+      "question": "Giữ kỳ và nhóm vừa rồi, dùng ngày nhận hàng.",
+      "persona": "Analyst",
+      "chain_id": "R6-C2",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C2-T1"
+      ],
+      "reference_turn_case_id": "R6-C2-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(l.l_extendedprice*(1-l.l_discount)) AS DECIMAL(32,4)) AS net_revenue FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1994-07-01' AND l.l_receiptdate < DATE '1994-10-01' GROUP BY l.l_shipmode",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "net_revenue",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C3-T1",
+      "question": "Tiền chiết khấu của đơn đặt quý 1/1997 theo thương hiệu.",
+      "persona": "Analyst",
+      "chain_id": "R6-C3",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_brand AS part_brand, CAST(SUM(l.l_extendedprice*l.l_discount) AS DECIMAL(32,4)) AS total_discount FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1997-04-01' GROUP BY p.p_brand",
+          "columns": [
+            {
+              "name": "part_brand",
+              "type": "string"
+            },
+            {
+              "name": "total_discount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C3-T2",
+      "question": "Giữ chỉ tiêu và kỳ, nhóm theo loại linh kiện.",
+      "persona": "Analyst",
+      "chain_id": "R6-C3",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C3-T1"
+      ],
+      "reference_turn_case_id": "R6-C3-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT p.p_type AS part_type, CAST(SUM(l.l_extendedprice*l.l_discount) AS DECIMAL(32,4)) AS total_discount FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1997-01-01' AND o.o_orderdate < DATE '1997-04-01' GROUP BY p.p_type",
+          "columns": [
+            {
+              "name": "part_type",
+              "type": "string"
+            },
+            {
+              "name": "total_discount",
+              "type": "decimal",
+              "scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "order_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C4-T1",
+      "question": "Giá trị tồn kho hiện tại của Brand#15 theo nước nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "R6-C4",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sn.n_name AS supplier_nation, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey WHERE p.p_brand='Brand#15' GROUP BY sn.n_name",
+          "columns": [
+            {
+              "name": "supplier_nation",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "unordered"
+        }
+      ]
+    },
+    {
+      "id": "R6-C4-T2",
+      "question": "Giữ lọc thương hiệu, chuyển sang nhóm theo vùng nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "R6-C4",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C4-T1"
+      ],
+      "reference_turn_case_id": "R6-C4-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(ps.ps_availqty*ps.ps_supplycost) AS DECIMAL(32,2)) AS inventory_value FROM partsupp ps JOIN part p ON p.p_partkey=ps.ps_partkey\nJOIN supplier s ON s.s_suppkey=ps.ps_suppkey JOIN nation sn ON sn.n_nationkey=s.s_nationkey\nJOIN region sr ON sr.r_regionkey=sn.n_regionkey WHERE p.p_brand='Brand#15' GROUP BY sr.r_name",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "inventory_value",
+              "type": "decimal",
+              "scale": 2
+            }
+          ],
+          "comparison": "unordered"
+        }
+      ]
+    },
+    {
+      "id": "R6-C5-T1",
+      "question": "Cho tỷ lệ giao trễ của hàng nhận năm 1998 theo vùng nhà cung cấp.",
+      "persona": "Analyst",
+      "chain_id": "R6-C5",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(CASE WHEN l.l_receiptdate>l.l_commitdate THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS late_delivery_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1998-01-01' AND l.l_receiptdate < DATE '1999-01-01' GROUP BY sr.r_name",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "late_delivery_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C5-T2",
+      "question": "Giữ ngày nhận và nhóm vùng, đổi năm sang 1997.",
+      "persona": "Analyst",
+      "chain_id": "R6-C5",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C5-T1"
+      ],
+      "reference_turn_case_id": "R6-C5-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT sr.r_name AS supplier_region, CAST(SUM(CASE WHEN l.l_receiptdate>l.l_commitdate THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS late_delivery_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE l.l_receiptdate >= DATE '1997-01-01' AND l.l_receiptdate < DATE '1998-01-01' GROUP BY sr.r_name",
+          "columns": [
+            {
+              "name": "supplier_region",
+              "type": "string"
+            },
+            {
+              "name": "late_delivery_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "unordered",
+          "date_role": "receipt_date"
+        }
+      ]
+    },
+    {
+      "id": "R6-C6-T1",
+      "question": "Trong đơn đặt nửa cuối 1994, chọn bốn phương thức có tỷ lệ dòng trả cao nhất, hòa thì xếp tên A–Z.",
+      "persona": "Analyst",
+      "chain_id": "R6-C6",
+      "sequence": 1,
+      "depends_on": [],
+      "reference_turn_case_id": null,
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(CASE WHEN l.l_returnflag='R' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS returned_line_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1994-07-01' AND o.o_orderdate < DATE '1995-01-01' GROUP BY l.l_shipmode ORDER BY returned_line_rate DESC, ship_mode ASC LIMIT 4",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "returned_line_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "ship_mode"
+          ],
+          "rank_by": "returned_line_rate",
+          "rank_direction": "desc",
+          "rank_limit": 4
+        }
+      ]
+    },
+    {
+      "id": "R6-C6-T2",
+      "question": "Giữ phạm vi và công thức, lấy sáu phương thức đứng đầu.",
+      "persona": "Analyst",
+      "chain_id": "R6-C6",
+      "sequence": 2,
+      "depends_on": [
+        "R6-C6-T1"
+      ],
+      "reference_turn_case_id": "R6-C6-T1",
+      "expected_behavior": "Trả kết quả theo đúng phạm vi và số liệu oracle.",
+      "oracle_queries": [
+        {
+          "id": "result",
+          "sql": "SELECT l.l_shipmode AS ship_mode, CAST(SUM(CASE WHEN l.l_returnflag='R' THEN 1 ELSE 0 END)*1.0/NULLIF(COUNT(*),0) AS DECIMAL(32,6)) AS returned_line_rate FROM lineitem l JOIN orders o ON o.o_orderkey=l.l_orderkey\nJOIN customer c ON c.c_custkey=o.o_custkey JOIN nation cn ON cn.n_nationkey=c.c_nationkey\nJOIN region cr ON cr.r_regionkey=cn.n_regionkey JOIN supplier s ON s.s_suppkey=l.l_suppkey\nJOIN nation sn ON sn.n_nationkey=s.s_nationkey JOIN region sr ON sr.r_regionkey=sn.n_regionkey\nJOIN part p ON p.p_partkey=l.l_partkey WHERE o.o_orderdate >= DATE '1994-07-01' AND o.o_orderdate < DATE '1995-01-01' GROUP BY l.l_shipmode ORDER BY returned_line_rate DESC, ship_mode ASC LIMIT 6",
+          "columns": [
+            {
+              "name": "ship_mode",
+              "type": "string"
+            },
+            {
+              "name": "returned_line_rate",
+              "type": "decimal",
+              "scale": 6,
+              "unit": "ratio",
+              "display_unit": "percent",
+              "display_scale": 4
+            }
+          ],
+          "comparison": "ordered",
+          "date_role": "order_date",
+          "key_columns": [
+            "ship_mode"
+          ],
+          "rank_by": "returned_line_rate",
+          "rank_direction": "desc",
+          "rank_limit": 6
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "created_utc": "2026-12-16T03:18:54.591113+00:00",
+  "excludes_self": true,
+  "files": [
+    {
+      "path": "docs/self-service-analytics-improvements/plan/gate-2-implementation-plan.md",
+      "bytes": 31833,
+      "sha256": "df4c19c2c741bb54aa7f6ece19ee989260eaee3f2315cd7eb34f76f980564484"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-2-codex-final-review.md",
+      "bytes": 12196,
+      "sha256": "f35345828ed9af384f7d006f1422e9f3e5a26e95cc62746b529a43bf80c68e48"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-2-report.md",
+      "bytes": 38856,
+      "sha256": "2b54431f24f3d4b104809cab20f602d2a28eecd714c78888141c72b7f058b388"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-closure-report.md",
+      "bytes": 8112,
+      "sha256": "6a66f6f452acb0729f0bd66239bddb12c85536996700b50da0171025327bc59e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/baseline-check.json",
+      "bytes": 205,
+      "sha256": "9405ac984001de0a1c0e199a53f233271cb361e8ce35075ec76a1bfadf66c883"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/candidate-content-inventory.json",
+      "bytes": 105296,
+      "sha256": "0f511cc8ef2c9e098e60ba4325aff5273b843db55054d18a2a9ec8259f4e9502"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/candidate-runtime.diff",
+      "bytes": 1318185,
+      "sha256": "fcab3a9d0ed749698fa7b83762901895d970310cf8b374e1b0d8e2be03b4aaed"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/closeout-verification.json",
+      "bytes": 2708,
+      "sha256": "3b6837c3f95dce66a30831a0cad9c2148fd5bc09a9d422a67a399f2041ed0b33"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/commands.md",
+      "bytes": 5974,
+      "sha256": "be2a84bd41a8d9111e65fcf3cb03af4ec02cd003e8e2a50dccd51bfdca9e42a1"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/document-history-map.json",
+      "bytes": 1654,
+      "sha256": "d737c6a2cc6d541285d2a655edc9dac958c3aa75a9232baa77218c7bcacac821"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/frontend-config-used-attempt2.txt",
+      "bytes": 686,
+      "sha256": "8d13c2efc46d0c3a465009b03e777f2a3493f05e8ab8f9ad16861536045daf25"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/frontend-config-used.txt",
+      "bytes": 687,
+      "sha256": "c47b17e63cb95dd2a1df788368e905a8c1c6a7eaa00c4f313dc18fed15681f2b"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/frontend-installed-verification.json",
+      "bytes": 126,
+      "sha256": "06af0edae1fe7e3b0effb930b79e9e790edcf32e54ed68b9b3846e5bbe48ce60"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/g2-account-isolation-attempt2.log",
+      "bytes": 527,
+      "sha256": "cbfc5b14cf64da262af04c3053a62a417c5139e165f34934ebc88a717b42c85e"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/g2-account-isolation.log",
+      "bytes": 1277,
+      "sha256": "c82e1b679ba390576cf61d45a9d5cdbc654687f5790f3f27503dee202817a785"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/g2-approval-boundaries.log",
+      "bytes": 202,
+      "sha256": "eba7e54d5bcfee09fea8690d3c56aaf84384ce3805ab89d21d2e5508a3dc7d48"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/g2-final-backend.log",
+      "bytes": 204,
+      "sha256": "b88c9d030d9fec44910642d03d40b12860cd598c09f5602512dcca9311f00405"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/gate-2-implementation-plan-before-closure.txt",
+      "bytes": 31845,
+      "sha256": "b7dff4406e86dcab75dd28a01ee6b5e95b09f01e79085a639eb011286a431038"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/gate-2-report-before-closure.txt",
+      "bytes": 37445,
+      "sha256": "040ec5b8f222f0172ca60e1fcdd1f4adcf0e49bcb6094db11ffee2ee37e971ef"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/gate-6-c01-followup-before-closure.txt",
+      "bytes": 5855,
+      "sha256": "292b7e8d181bf9800d6314c302d985cb178d30526a761c9a867550e64e251550"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/gate-6-c01-report-before-closure.txt",
+      "bytes": 23954,
+      "sha256": "81e38054e06e830a5af0e7008580d48955cddfe562d7d5b40ae1c388962a5912"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/gate-6-checklist-before-closure.txt",
+      "bytes": 78750,
+      "sha256": "394784be408eb0fd5325e77006d1b594700787f7a9802334edd8aa8303f4a3c4"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/git-diff-warnings.txt",
+      "bytes": 1927,
+      "sha256": "7fcadd06259d9a0f63c0fde985abe3a42275e17ecd28ef0505fc822adf3bdcdf"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/git-status-at-manifest.txt",
+      "bytes": 78393,
+      "sha256": "cbc2bdd3c0e3a0919f48443e4aad12a5771bf1694bec59d70bc9a7100f1f5dc0"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/holdout-incident-direct-evidence.json",
+      "bytes": 9683,
+      "sha256": "85d423963adeea5e8899e771949b2c0b5b68a0f2984b22697acd20ceeda70d82"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/holdout-mutation-and-test-scope-audit.json",
+      "bytes": 6173,
+      "sha256": "b5772a734b2b0cd5c38678166dc9ed027abcb2c55954a36cc982cd9ea28b9097"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/holdout-source-and-header-verification.json",
+      "bytes": 1390,
+      "sha256": "d0a1adb769f55484c6d1f66b1bba7fdf9341bf3cd95ebbce454247495c184cb1"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/incident-session-index.json",
+      "bytes": 30155,
+      "sha256": "ce4daabea98b949dfb03f0d3ecfa0f42810a04c9c0945f282cc7185f24d6c77a"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/protected-storage-at-closure.json",
+      "bytes": 5950,
+      "sha256": "45beadce8811957ef28907028423685a489bf2f32366795555f5b33f3856f445"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/python-distributions.json",
+      "bytes": 6307,
+      "sha256": "86e7d511e446c7f903a121b9bd5fdd3ac9fdf48815d5f9f2bc8571fce31fdb05"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/review-commands.json",
+      "bytes": 2721,
+      "sha256": "cf29ae181791439e727afcdc7b8b2d9609363a034f26c65339044d44777c489a"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/runner-settings-observed.json",
+      "bytes": 961,
+      "sha256": "80ca0b3a7d49f86b198d94cfb5c6e8c4bb9d37075176441d2ab77af6fd744480"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/runtime.json",
+      "bytes": 300,
+      "sha256": "af0300030ab3a07226dcc679a623673ba4a27da018e8df9ff000e308db17c681"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/settings-observed.json",
+      "bytes": 1441,
+      "sha256": "a18f9365f630fa6e16abacb7a71bf6683bade5b5c9b394545a13dc6c16e09dd4"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/working-tree-at-closure.diff",
+      "bytes": 16546221,
+      "sha256": "f1cd681471fd1d3c897042e9c60993a157c34c4e4010503756bcef5b7bb81a34"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-closure/workspace-content-inventory.json",
+      "bytes": 244407,
+      "sha256": "88064237bbd9e857e28cdc0f1da525d600a65b191fee76e46482b040fcdc266c"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-followup.md",
+      "bytes": 6204,
+      "sha256": "92f46abb5b5a234ee983eb3c81fc65d68b5c8fff08f0922ad06babc050018336"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-ready-candidate-manifest.json",
+      "bytes": 27858,
+      "sha256": "6c60341a7185307424f79cf9aaca66e16d49fada549ded53509220bcf75dff45"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-report.md",
+      "bytes": 24589,
+      "sha256": "aad53b4a9102af87743fe0848ad84413ec526549574e390d71704fecb3f623b6"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-checklist.md",
+      "bytes": 83834,
+      "sha256": "d7cdb10579d0b3ceab929c09a9faeb3181c56b889424de032c29445050167c19"
+    },
+    {
+      "path": "docs/self-service-analytics-improvements/reports/gate-6-holdout-disposition.md",
+      "bytes": 8663,
+      "sha256": "6f8ee331d2e8ce3e3900b587408fce88276ab044c1ba257938b8923ea4d1a11a"
+    }
+  ]
+}

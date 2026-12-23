@@ -1,0 +1,185 @@
+{
+  "utc": "2026-12-20T01:23:45.168249+00:00",
+  "gate_verdict": "FAIL",
+  "scheduled_chains": 117,
+  "accounted_chains": 117,
+  "scheduled_turns": 150,
+  "capture_counts": {
+    "captured": 130,
+    "worker_error": 7,
+    "skipped_dependency": 9
+  },
+  "numeric_counts": {
+    "not_assessed": 85,
+    "pass": 58,
+    "needs_review": 1,
+    "fail": 2
+  },
+  "http": [
+    [
+      "batch-001",
+      379,
+      "200",
+      ""
+    ],
+    [
+      "batch-001",
+      14,
+      "429",
+      "minute"
+    ],
+    [
+      "batch-001",
+      96,
+      "503",
+      ""
+    ],
+    [
+      "batch-002",
+      475,
+      "200",
+      ""
+    ],
+    [
+      "batch-002",
+      13,
+      "429",
+      "minute"
+    ],
+    [
+      "batch-002",
+      12,
+      "503",
+      ""
+    ],
+    [
+      "batch-003",
+      90,
+      "200",
+      ""
+    ],
+    [
+      "batch-003",
+      2,
+      "429",
+      "minute"
+    ],
+    [
+      "batch-003",
+      2,
+      "503",
+      ""
+    ]
+  ],
+  "findings": [
+    {
+      "label": "development-1-chain-02",
+      "case_id": "DEV-02",
+      "type": "needs_review",
+      "oracle": null,
+      "reason": "sql_date_role_missing_or_conflicting"
+    },
+    {
+      "label": "development-3-chain-01",
+      "case_id": "DEV-01",
+      "type": "fail",
+      "oracle": "segment_contribution",
+      "reason": "result_values_mismatch"
+    },
+    {
+      "label": "holdout-1-chain-02",
+      "type": "terminal_failure",
+      "reason": "R3-02 semantic rejection before dispatch; retry budget exhausted"
+    },
+    {
+      "label": "holdout-1-chain-26",
+      "type": "terminal_failure",
+      "reason": "R3-26 expected clarification; received ERROR/blocked without SQL"
+    },
+    {
+      "label": "holdout-1-chain-27",
+      "type": "terminal_failure",
+      "reason": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-30",
+      "type": "terminal_failure",
+      "reason": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-32",
+      "type": "terminal_failure",
+      "reason": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "type": "not_assessed",
+      "reason": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-2-chain-14",
+      "type": "terminal_failure",
+      "reason": "R3-14 retry_budget_exhausted"
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "type": "not_assessed",
+      "reason": "R3-20 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-2-chain-27",
+      "type": "terminal_failure",
+      "reason": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-30",
+      "type": "terminal_failure",
+      "reason": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-32",
+      "type": "terminal_failure",
+      "reason": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-3-chain-02",
+      "type": "terminal_failure",
+      "reason": "R3-02 retry_budget_exhausted"
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "type": "not_assessed",
+      "reason": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-3-chain-19",
+      "case_id": "R3-19",
+      "type": "fail",
+      "oracle": "result",
+      "reason": "actual_value_invalid"
+    },
+    {
+      "label": "holdout-3-chain-20",
+      "type": "not_assessed",
+      "reason": "R3-20 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-3-chain-27",
+      "type": "terminal_failure",
+      "reason": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-3-chain-30",
+      "type": "terminal_failure",
+      "reason": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-3-chain-32",
+      "type": "terminal_failure",
+      "reason": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    }
+  ],
+  "manual_quality_review": "pending",
+  "review_model": "gpt-6.1-sol xhigh",
+  "review_verdict": "NO"
+}

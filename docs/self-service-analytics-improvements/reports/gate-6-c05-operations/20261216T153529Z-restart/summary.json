@@ -1,0 +1,64 @@
+{
+  "containers": [
+    {
+      "name": "g6-c05-20261216-123547-clean-backend-1",
+      "unchanged": {
+        "id": true,
+        "name": true,
+        "image": true,
+        "config_sha256": true,
+        "host_config_sha256": true,
+        "mounts_sha256": true
+      },
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "g6-c05-20261216-123547-clean-frontend-1",
+      "unchanged": {
+        "id": true,
+        "name": true,
+        "image": true,
+        "config_sha256": true,
+        "host_config_sha256": true,
+        "mounts_sha256": true
+      },
+      "running": true,
+      "health": null
+    }
+  ],
+  "manifest_unchanged": true,
+  "http": {
+    "ready_http": 200,
+    "ready_body": {
+      "status": "ready",
+      "checks": {
+        "application_database": "ready",
+        "warehouse": "ready",
+        "checkpointer": "ready",
+        "pending_store": "ready"
+      }
+    },
+    "ui_http": 200,
+    "ui_final_path": "/login",
+    "ui_html": true,
+    "ui_assets": [
+      {
+        "path": "/_next/static/css/57a9380481fdb846.css",
+        "status": 200
+      },
+      {
+        "path": "/_next/static/chunks/webpack-3fcacae817f3ffab.js",
+        "status": 200
+      },
+      {
+        "path": "/_next/static/chunks/4bd1b696-409494caf8c83275.js",
+        "status": 200
+      },
+      {
+        "path": "/_next/static/chunks/255-d1a5c4d6b601e986.js",
+        "status": 200
+      }
+    ]
+  }
+}

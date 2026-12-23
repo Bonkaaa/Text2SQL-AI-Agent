@@ -1,0 +1,102 @@
+// TPC-H OLAP Analytical Warehouse (DuckDB — data/tpch.duckdb)
+// 8 bảng chuẩn TPC-H Benchmark
+
+Project tpch_olap_duckdb {
+  database_type: 'DuckDB'
+  Note: 'Kho dữ liệu phân tích OLAP chuẩn TPC-H (8 bảng, chỉ đọc)'
+}
+
+Table region {
+  r_regionkey integer [pk, not null]
+  r_name varchar [not null]
+  r_comment varchar [not null]
+  Note: 'Danh mục 5 khu vực địa lý'
+}
+
+Table nation {
+  n_nationkey integer [pk, not null]
+  n_name varchar [not null]
+  n_regionkey integer [not null, ref: > region.r_regionkey]
+  n_comment varchar [not null]
+  Note: 'Danh mục 25 quốc gia'
+}
+
+Table customer {
+  c_custkey bigint [pk, not null]
+  c_name varchar [not null]
+  c_address varchar [not null, note: 'PII - Blocked for Analyst']
+  c_nationkey integer [not null, ref: > nation.n_nationkey]
+  c_phone varchar [not null, note: 'PII - Blocked for Analyst']
+  c_acctbal decimal(15,2) [not null, note: 'PII - Blocked for Analyst']
+  c_mktsegment varchar [not null]
+  c_comment varchar [not null]
+  Note: 'Hồ sơ khách hàng doanh nghiệp'
+}
+
+Table supplier {
+  s_suppkey bigint [pk, not null]
+  s_name varchar [not null]
+  s_address varchar [not null, note: 'PII - Blocked for Analyst']
+  s_nationkey integer [not null, ref: > nation.n_nationkey]
+  s_phone varchar [not null, note: 'PII - Blocked for Analyst']
+  s_acctbal decimal(15,2) [not null, note: 'PII - Blocked for Analyst']
+  s_comment varchar [not null]
+  Note: 'Hồ sơ nhà cung cấp'
+}
+
+Table part {
+  p_partkey bigint [pk, not null]
+  p_name varchar [not null]
+  p_mfgr varchar [not null]
+  p_brand varchar [not null]
+  p_type varchar [not null]
+  p_size integer [not null]
+  p_container varchar [not null]
+  p_retailprice decimal(15,2) [not null]
+  p_comment varchar [not null]
+  Note: 'Danh mục sản phẩm / linh kiện'
+}
+
+Table partsupp {
+  ps_partkey bigint [pk, not null, ref: > part.p_partkey]
+  ps_suppkey bigint [pk, not null, ref: > supplier.s_suppkey]
+  ps_availqty bigint [not null]
+  ps_supplycost decimal(15,2) [not null]
+  ps_comment varchar [not null]
+  Note: 'Tồn kho & giá vốn theo cặp sản phẩm - nhà cung cấp'
+}
+
+Table orders {
+  o_orderkey bigint [pk, not null]
+  o_custkey bigint [not null, ref: > customer.c_custkey]
+  o_orderstatus varchar [not null]
+  o_totalprice decimal(15,2) [not null]
+  o_orderdate date [not null]
+  o_orderpriority varchar [not null]
+  o_clerk varchar [not null]
+  o_shippriority integer [not null]
+  o_comment varchar [not null]
+  Note: 'Đơn đặt hàng'
+}
+
+Table lineitem {
+  l_orderkey bigint [pk, not null, ref: > orders.o_orderkey]
+  l_linenumber bigint [pk, not null]
+  l_partkey bigint [not null]
+  l_suppkey bigint [not null]
+  l_quantity decimal(15,2) [not null]
+  l_extendedprice decimal(15,2) [not null]
+  l_discount decimal(15,2) [not null]
+  l_tax decimal(15,2) [not null]
+  l_returnflag varchar [not null]
+  l_linestatus varchar [not null]
+  l_shipdate date [not null]
+  l_commitdate date [not null]
+  l_receiptdate date [not null]
+  l_shipinstruct varchar [not null]
+  l_shipmode varchar [not null]
+  l_comment varchar [not null]
+  Note: 'Chi tiết dòng hàng (Fact table)'
+}
+
+Ref: lineitem.(l_partkey, l_suppkey) > partsupp.(ps_partkey, ps_suppkey)

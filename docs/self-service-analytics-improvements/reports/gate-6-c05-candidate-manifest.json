@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "package": "G6-C05 / T4",
+  "run_id": "20261216T123547Z-c05",
+  "created_utc": "2026-12-16T12:58:10.100430+00:00",
+  "status": "LOCAL_REVIEW_READY_WITH_LIMITATIONS",
+  "acceptance_eligible": false,
+  "acceptance_live_executed": false,
+  "later_packages_executed": false,
+  "input": {
+    "path": "gate-6-c02-candidate-manifest.json",
+    "sha256": "4c0a072c8fc69ef842a33217ca93b501bd2624639a44b826fc699ffd68bfd126"
+  },
+  "git": {
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "tracked_diff_head_sha256": "07cb7f54635979e2ae914fe83e8c5bda2d0cc34277d96f19aaa012e60449ff4a",
+    "staged_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status_sha256": "3917ac4c35b274ea864f044b9bfd79c9f4ecdbb739ada14413f8fa7f2d0fbca4",
+    "status_note": "NUL-separated status hash; displayed file uses newlines. Diff snapshot precedes report/checklist completion."
+  },
+  "runtime_content": {
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "runtime_entries": 529,
+    "runtime_sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+    "changes_from_c02": [],
+    "protected_entries": 8523
+  },
+  "c02_runtime_sha256": "7fc0521e96aca3b24d61fa7ca3b311d6473aae5749bd13fabc92214faaff049a",
+  "input_hashes_match": true,
+  "storage_integrity": {
+    "before_count": 8523,
+    "after_count": 8523,
+    "changed_paths": [],
+    "before_sha256": "c397be746aa2928d624dab494a969d7fc3cda80f0db7b1de0c79cb111c15a6b7",
+    "after_sha256": "c397be746aa2928d624dab494a969d7fc3cda80f0db7b1de0c79cb111c15a6b7"
+  },
+  "warehouse": {
+    "sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "counts": {
+      "region": 5,
+      "nation": 25,
+      "supplier": 1000,
+      "customer": 15000,
+      "part": 20000,
+      "partsupp": 80000,
+      "orders": 150000,
+      "lineitem": 600572
+    },
+    "wal_exists": false,
+    "source": "data/tpch.duckdb",
+    "same_c02": true,
+    "provenance": "Byte copy of checkout warehouse, stable before/after copy; G0 match per C02. Original generation seed unverified.",
+    "source_wal": "Absent at copy; original never seeded or written"
+  },
+  "settings": {
+    "app_env": "production",
+    "enable_demo_auth": false,
+    "llm_provider": "gemini",
+    "tier1_model": "gemini-3.5-flash-lite",
+    "tier2_model": "gemini-3.5-flash-lite",
+    "llm_temperature": 0.0,
+    "llm_max_tokens": 2048,
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "database_url": "sqlite+aiosqlite:////app/state/app/app.db",
+    "checkpoints_db_path": "/app/state/checkpoints/checkpoints.sqlite",
+    "pending_approvals_db_path": "/app/state/pending/pending.sqlite",
+    "duckdb_path": "/app/warehouse/tpch.duckdb",
+    "enable_trace_logging": false,
+    "hitl_enabled": true,
+    "max_bytes_scanned": 1073741824,
+    "hitl_rows_threshold": 1500000,
+    "hitl_budget_ratio_threshold": 0.4,
+    "query_timeout_seconds": 30
+  },
+  "schemas": {
+    "app": {
+      "exists": true,
+      "user_version": 0,
+      "schema_version": 38,
+      "tables": [
+        "account_activity",
+        "audit_logs",
+        "conversations",
+        "messages",
+        "pending_approvals",
+        "saved_analyses",
+        "saved_queries",
+        "sql_runs",
+        "users"
+      ],
+      "migration_versions": {},
+      "schema_sha256": "f218990246491a143dba7bc7f255472ba02b2137892c6f5ac76b0545ed99f5fd"
+    },
+    "checkpoint": {
+      "exists": true,
+      "user_version": 0,
+      "schema_version": 2,
+      "tables": [
+        "checkpoints",
+        "writes"
+      ],
+      "migration_versions": {},
+      "schema_sha256": "aa6b9be5d9014c07cd3b855a18df91a6e54ae0b92b5fa08720783b56f272dae9"
+    },
+    "pending": {
+      "exists": true,
+      "user_version": 0,
+      "schema_version": 10,
+      "tables": [
+        "pending_approvals",
+        "session_ownership"
+      ],
+      "migration_versions": {},
+      "schema_sha256": "f60bebe060f851a42c3d29aa175cd2ab5306955b25de3d65e9d5bfb9c7dd00cd"
+    }
+  },
+  "environment": {
+    "host": "Windows-10-10.0.22000-SP0",
+    "container": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "runtime_details": "container-runtime-aligned.json",
+    "dependency_comparison": {
+      "shared_changed": [
+        {
+          "name": "orjson",
+          "c02": "3.12.0",
+          "linux": "3.13.0"
+        },
+        {
+          "name": "packaging",
+          "c02": "26.3",
+          "linux": "26.4"
+        },
+        {
+          "name": "setuptools",
+          "c02": "65.5.0",
+          "linux": "79.0.1"
+        }
+      ],
+      "linux_only": [
+        "uvloop",
+        "wheel"
+      ],
+      "c02_only": [
+        "colorama",
+        "pypdf"
+      ]
+    },
+    "docker_details": "docker-final.json"
+  },
+  "deployment": {
+    "project": "g6-c05-20261216-123547-clean",
+    "ui": "http://127.0.0.1:13006",
+    "api": "http://127.0.0.1:18086",
+    "compose": "compose.clean.public.json",
+    "compose_sha256": "e5f8ceb8bd92e6b5dfdde4b05038ff59c4832a55dadd6899901710f92813c3bb",
+    "private_root": "C:\\Users\\kinng\\AppData\\Local\\Temp\\querypilot-g6-c05-20261216T123547Z-c05",
+    "images": {
+      "g6-c05-20261216-123547-backend-aligned": "sha256:c6865ba25df8b22d3515e48876681814f95f7eb225b03bef6cfd92696b3bfae4 linux/amd64",
+      "g6-c05-20261216-123547-frontend": "sha256:6e1c0772d61b23444f70aaf902d7af6bad61f5973396e3fbd6510397f4c49556 linux/amd64"
+    },
+    "context_inventory_sha256": "a37c8fc8fcd32ab60f6aa4019663f161e44748f70fa310c19e23a9bd79f00d0a",
+    "constraints_sha256": "dd4383f03f6a65fa4220ebcd59d6b79d27472e5cac34d8b3dd8aa090430b49a6",
+    "initial_project": "g6-c05-20261216-123547 (stopped, volumes retained)"
+  },
+  "evidence": "gate-6-c05-evidence/20261216T123547Z-c05",
+  "report": "gate-6-c05-report.md",
+  "limitations": [
+    "C02 Windows and Linux dependencies differ in three shared versions; see dependency-comparison.json.",
+    "No full Linux regression or acceptance was run in C05.",
+    "Approval replay HTTP success does not establish dispatch count; C04 owns instrumentation.",
+    "Sensitive saved export used a synthetic fixture; real sensitive ask was blocked.",
+    "UI matrix and narrative quality remain unassessed."
+  ]
+}

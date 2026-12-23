@@ -10,6 +10,7 @@ from src.agents.supervisor import (
     run_supervisor,
 )
 from src.api.main import app
+from src.models.analysis import AnalysisContext, ResolvedMetricRef, ResolvedPeriod
 from src.models.rbac import UserContext, UserRole
 
 
@@ -32,7 +33,10 @@ def test_check_hitl_pending_positive():
     is_hitl, reason, sql, est_bytes = check_hitl_pending(messages)
 
     assert is_hitl is True
-    assert sql == "SELECT l_orderkey, SUM(l_extendedprice) FROM lineitem GROUP BY l_orderkey"
+    assert (
+        sql
+        == "SELECT l_orderkey, SUM(l_extendedprice) FROM lineitem GROUP BY l_orderkey"
+    )
     assert est_bytes == 181969200
     assert "Khối lượng quét lớn" in reason
     assert "lineitem" in reason
@@ -57,6 +61,24 @@ def test_check_hitl_pending_negative():
 
     assert is_hitl is False
     assert reason is None
+    assert sql is None
+    assert est_bytes is None
+
+
+def test_check_hitl_pending_keeps_text_extractor_patch_point(monkeypatch):
+    import src.agents.supervisor as supervisor_mod
+
+    monkeypatch.setattr(
+        supervisor_mod, "extract_message_text", lambda _content: "BLOCKED_HITL"
+    )
+
+    is_hitl, reason, sql, est_bytes = supervisor_mod.check_hitl_pending([object()])
+
+    assert is_hitl is True
+    assert (
+        reason
+        == "Truy vấn có mức độ rủi ro cao hoặc chi phí lớn, cần người quản trị phê duyệt."
+    )
     assert sql is None
     assert est_bytes is None
 
@@ -91,7 +113,15 @@ def test_run_supervisor_pending_approval_flow():
         user_context=user,
         session_id="sess_hitl_unit_01",
         agent=MockAgent(),
-        skip_clarification=True,
+        bound_context=AnalysisContext(
+            context_id="ctx_hitl_sync",
+            context_hash="d" * 64,
+            original_question="Xem bảng lineitem",
+            metrics=[
+                ResolvedMetricRef(metric_id="order_count", definition_source="catalog")
+            ],
+            period=ResolvedPeriod(kind="all_available"),
+        ),
     )
 
     assert result["status"] == "PENDING_APPROVAL"
@@ -133,7 +163,15 @@ async def test_arun_supervisor_pending_approval_flow():
         user_context=user,
         session_id="sess_hitl_unit_02",
         agent=MockAsyncAgent(),
-        skip_clarification=True,
+        bound_context=AnalysisContext(
+            context_id="ctx_hitl_async",
+            context_hash="e" * 64,
+            original_question="Xem toàn bộ đơn hàng",
+            metrics=[
+                ResolvedMetricRef(metric_id="order_count", definition_source="catalog")
+            ],
+            period=ResolvedPeriod(kind="all_available"),
+        ),
     )
 
     assert result["status"] == "PENDING_APPROVAL"
@@ -144,13 +182,49 @@ async def test_arun_supervisor_pending_approval_flow():
 
 
 @pytest.mark.asyncio
-async def test_ask_query_api_returns_pending_approval(monkeypatch):
+async def test_ask_query_api_returns_pending_approval(monkeypatch, api_headers):
     """Kiểm tra endpoint POST /api/v1/query/ask trả về status PENDING_APPROVAL và requires_hitl=True."""
+    import uuid
+
+    from src.agents.control_pipeline.pending_store import (
+        PendingApproval,
+        get_pending_store,
+    )
+    from src.models.artifacts import AnalysisPlan, AnalysisTask
+
     async def mock_arun(*args, **kwargs):
+        sess_id = kwargs["session_id"]
+        context = kwargs["user_context"]
+        plan = AnalysisPlan(
+            goal=kwargs["question"],
+            tasks=[
+                AnalysisTask(
+                    task_id="task_1",
+                    description=kwargs["question"],
+                    status="BLOCKED_HITL",
+                )
+            ],
+        )
+        get_pending_store().save(
+            PendingApproval(
+                session_id=sess_id,
+                turn_id=context.turn_id,
+                task_id="task_1",
+                user_context=context,
+                sql="SELECT * FROM lineitem",
+                estimated_bytes=181969200,
+                snapshot={
+                    "plan": plan.model_dump(mode="json"),
+                    "artifacts": [],
+                    "question": kwargs["question"],
+                    "analysis_mode": "DIRECT",
+                },
+            )
+        )
         return {
             "status": "PENDING_APPROVAL",
             "question": "Thống kê chi tiết lineitem",
-            "session_id": "sess_api_hitl_01",
+            "session_id": sess_id,
             "is_ambiguous": False,
             "requires_hitl": True,
             "hitl_reason": "Dung lượng quét lớn trên bảng lineitem",
@@ -166,11 +240,15 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
+        headers = await api_headers("Analyst")
+        created = await client.post("/api/v1/conversations", headers=headers, json={})
         response = await client.post(
             "/api/v1/query/ask",
+            headers=headers,
             json={
                 "question": "Thống kê chi tiết lineitem",
-                "session_id": "sess_api_hitl_01",
+                "session_id": created.json()["id"],
+                "turn_id": str(uuid.uuid4()),
             },
         )
         assert response.status_code == 200
@@ -179,4 +257,5 @@ async def test_ask_query_api_returns_pending_approval(monkeypatch):
         assert data["requires_hitl"] is True
         assert data["sql"] == "SELECT * FROM lineitem"
         assert data["estimated_cost_bytes"] == 181969200
-        assert "phê duyệt" in data["final_answer"].lower()
+        assert "xác nhận tài nguyên" in data["final_answer"].lower()
+        assert data["approval"]["approval_id"] == data["approval_id"]

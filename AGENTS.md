@@ -6,13 +6,17 @@
 
 ## 1. TỔNG QUAN DỰ ÁN & KIẾN TRÚC
 
-- **Tên dự án**: AI Agent Text-to-SQL Self-Service Analytics cho dữ liệu doanh nghiệp (Chuẩn TPC-H Benchmark - Phân phối & Chuỗi cung ứng).
-- **Tài liệu nghiệp vụ & kiến trúc gốc**:
-  - Đề tài & yêu cầu chấm điểm: `DETAI.md`
-  - Thiết kế kiến trúc chi tiết v2.0: `docs/agent-architecture-v2.md`
-  - Đặc tả yêu cầu sản phẩm: `docs/PRD.md`
-  - Thiết kế kiến trúc hệ thống 3 tầng: `docs/ARCHITECTURE.md`
-  - Từ điển dữ liệu & Schema 8 bảng TPC-H: `docs/DATABASE_SCHEMA.md`
+- **Tên dự án**: AI Agent Text-to-SQL Self-Service Analytics cho dữ liệu doanh nghiệp (Chuẩn TPC-H Benchmark 8 bảng - Phân phối B2B/B2C & Chuỗi cung ứng: Orders, Lineitem, Customer, Supplier, Part, Partsupp, Nation, Region).
+- **Tài liệu nghiệp vụ & kiến trúc chuẩn hiện hành (`docs/current/`)**:
+  - Mục lục điều hướng tài liệu: `docs/README.md`
+  - Kiến trúc tổng quan hệ thống 3 tầng: `docs/current/SYSTEM_ARCHITECTURE.md`
+  - Kiến trúc chi tiết AI Agent v4: `docs/current/AGENT_ARCHITECTURE.md`
+  - Từ điển ngữ nghĩa & Schema (8 bảng TPC-H + 8 bảng App DB): `docs/current/DATABASE_SCHEMA.md`
+  - Đặc tả yêu cầu sản phẩm: `docs/current/PRD.md`
+  - Hợp đồng dữ liệu liên tác nhân & luồng E2E: `docs/current/DATA_FLOW_AND_CONTRACTS.md`
+  - Đặc tả giao diện 8 màn hình Next.js 14: `docs/current/FRONTEND_SPEC.md`
+  - Hướng dẫn cài đặt & vận hành: `docs/current/SETUP_AND_OPERATIONS.md`
+  - Hồ sơ quyết định kiến trúc (ADR 0001–0007): `docs/decisions/`
 - **Mô hình cốt lõi (Hybrid Architecture)**:
   1. **Tầng suy luận (DeepAgents Harness)**: Supervisor điều phối + Question Clarification + Schema & Categorical Value Retriever + SQL Generator + Response Synthesizer.
   2. **Tầng kiểm soát tất định (LangGraph Control Pipeline)**: Đóng gói dưới dạng Subgraph kiểm duyệt cứng: AST Sanitizer (`sqlglot`), RBAC Policy, Cost Guard (Dry-run), HITL Approval (`interrupt`), Warehouse Executor (Timeout/Limit) và Audit Logger.
@@ -35,6 +39,14 @@ Các nguyên tắc an toàn này có độ ưu tiên cao nhất, Agent phải tu
    - Cơ chế tự sửa lỗi truy vấn (Self-correction) không được vượt quá 3 lần retry. Nếu thất bại sau 3 lần, bắt buộc kích hoạt graceful failure và log audit.
 5. **GIỮ NGUYÊN KIẾN TRÚC TẤT ĐỊNH**:
    - Không chuyển các bước kiểm duyệt an toàn (RBAC, Dry-run cost, Audit Log) sang cho LLM tự quyết. Các bước này bắt buộc nằm trong LangGraph deterministic nodes bằng code thuần.
+6. **3 QUY TẮC VÀNG CHO TRUY VẤN TPC-H (TPC-H GOLDEN RULES)**:
+   - **Quy tắc ngày tháng (Natural DATE Columns)**: Các bảng TPC-H sử dụng cột ngày tự nhiên (`o_orderdate`, `l_shipdate`, `l_commitdate`, `l_receiptdate`) có kiểu `DATE`. Tuyệt đối **KHÔNG JOIN `date_dim`** (bảng này không tồn tại trong TPC-H). Để lọc theo năm/tháng/quý, sử dụng cú pháp chuẩn DuckDB: `EXTRACT(year FROM o_orderdate) = 1995` hoặc `o_orderdate BETWEEN '1995-01-01' AND '1995-12-31'`.
+   - **Quy tắc tính toán doanh thu thuần & tồn kho (Metrics & Formulas)**:
+     - Doanh thu thuần (Net Revenue): `SUM(l_extendedprice * (1 - l_discount))`
+     - Doanh thu sau thuế (Gross Revenue with Tax): `SUM(l_extendedprice * (1 - l_discount) * (1 + l_tax))`
+     - Giá trị hàng tồn kho (Inventory Supply Value): `SUM(ps_availqty * ps_supplycost)`
+     - Chiết khấu (Discount Amount): `SUM(l_extendedprice * l_discount)`
+   - **Quy tắc bảo vệ PII & RBAC (Fail-Closed Zero-Trust RBAC)**: Các cột định danh và thông tin tài chính cá nhân/nhà cung cấp nhạy cảm (`c_phone`, `c_address`, `c_acctbal`, `s_phone`, `s_address`, `s_acctbal`) thuộc diện quản lý PII nghiêm ngặt. Hệ thống áp dụng triết lý Fail-Closed Zero-Trust RBAC: Người dùng có vai trò Analyst bị chặn hoàn toàn truy vấn (`BLOCKED_RBAC`) tại Control Pipeline ngay khi câu SQL tham chiếu bất kỳ cột PII nào; chỉ vai trò Admin mới có quyền truy cập dữ liệu nhạy cảm này.
 
 ---
 
@@ -100,9 +112,11 @@ text2sql-agent/
 ├── pyproject.toml             # Cấu hình build & packaging
 ├── ruff.toml                  # Cấu hình linter & formatter
 ├── .env.example               # Mẫu biến môi trường
-├── docs/                      # Tài liệu thiết kế kỹ thuật
-│   ├── agent-architecture-v2.md # Kiến trúc chi tiết hệ thống v2.0
-│   └── data-01-agent-architecture.md
+├── docs/                      # Tài liệu thiết kế kỹ thuật (đọc docs/README.md trước)
+│   ├── current/               # Bộ 7 tài liệu chuẩn hiện hành (Single Source of Truth)
+│   ├── decisions/             # Hồ sơ quyết định kiến trúc (ADR 0001-0007)
+│   ├── evaluations/           # Golden dataset & kết quả đánh giá thực nghiệm
+│   └── archive/               # Lưu trữ tài liệu lịch sử & các phiên bản cũ
 ├── evals/                     # Bộ benchmark & kịch bản kiểm thử Execution Accuracy
 │   ├── datasets/              # 50 câu hỏi mẫu tiếng Việt kèm ground-truth SQL
 │   └── benchmark_runner.py    # Runner đo VSR, EX, Self-correction rate
@@ -153,10 +167,24 @@ text2sql-agent/
 
 Khi nhận một task từ người dùng, Agent thực hiện tuần tự:
 
-1. **Hiểu rõ yêu cầu**: Đọc kỹ bối cảnh, đối chiếu với `docs/agent-architecture-v2.md` và `DETAI.md`.
+1. **Hiểu rõ yêu cầu**: Đọc kỹ bối cảnh, đối chiếu với `docs/current/AGENT_ARCHITECTURE.md` và `docs/current/PRD.md`.
 2. **Kiểm tra hiện trạng code**: Sử dụng các công cụ tìm kiếm và đọc file (`grep_search`, `view_file`) để nắm rõ các hàm và module đã có sẵn trước khi viết mới.
 3. **Viết code tập trung & tối giản**: Không thêm phụ thuộc thư viện không cần thiết; tuân thủ cấu trúc thư mục tại Mục 4.
 4. **Tự kiểm thử & Xác minh (Verification Step)**:
    - Chạy `ruff check .` để đảm bảo code không có lỗi cú pháp hoặc vi phạm linting.
    - Chạy `pytest tests/` (hoặc test liên quan trực tiếp đến module vừa sửa) để bảo đảm tính đúng đắn.
 5. **Báo cáo kết quả ngắn gọn**: Trình bày rõ các file đã tạo/sửa, lý do thay đổi và kết quả test đã chạy.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

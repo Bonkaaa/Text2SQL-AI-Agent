@@ -1,0 +1,4149 @@
+........................................................................ [  6%]
+........................................F...F........................... [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 26%]
+...................F....F............................................... [ 33%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+.......................................................FFFFFFFFFFFFFFFFF [ 53%]
+FFFFFFFFFFFFFFFFFF...................................................... [ 60%]
+........................................................................ [ 66%]
+.......................................................................s [ 73%]
+sssssss...FE..........................................................F. [ 79%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+............................................................FFFF........ [100%]
+=================================== ERRORS ====================================
+_ ERROR at teardown of test_supervisor_shared_async_checkpointer_reuses_graph _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5EC72D50>
+
+    @pytest.fixture(autouse=True)
+    def offline_graph_resources(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Generator[None, None, None]:
+        """Exercise real graphs with only memory storage and an offline chat model."""
+        model = FakeListChatModel(responses=["offline"])
+        for target in (
+            "src.agents.supervisor.get_chat_model",
+            "src.agents.sql_generator.get_chat_model",
+        ):
+            monkeypatch.setattr(target, Mock(return_value=model))
+    
+        conn = duckdb.connect(":memory:")
+        monkeypatch.setattr(
+            "src.agents.control_pipeline.nodes.get_duckdb_connector",
+            Mock(return_value=DuckDBConnector(connection=conn)),
+        )
+        monkeypatch.setattr("src.agents.control_pipeline.nodes.log_audit_event", Mock())
+        forbidden_io = Mock(
+            side_effect=AssertionError("Configured resources are forbidden")
+        )
+        for target in (
+            "sqlite3.connect",
+            "duckdb.connect",
+            "src.agents.supervisor.get_default_checkpointer",
+            "src.utils.db_connector.get_duckdb_connector",
+            "src.utils.tpch_seeder.seed_tpch_data",
+            "src.database.session.get_engine",
+            "src.services.llm_service.init_chat_model",
+        ):
+            monkeypatch.setattr(target, forbidden_io)
+        reset_sql_generator_agent_singleton()
+        reset_supervisor_agent_singleton()
+        set_shared_async_checkpointer(MemorySaver())
+        try:
+            yield
+        finally:
+            reset_supervisor_agent_singleton()
+            reset_sql_generator_agent_singleton()
+            conn.close()
+>           forbidden_io.assert_not_called()
+
+..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Mock id='1496197562832'>
+
+    def assert_not_called(self):
+        """assert that the mock was never called.
+        """
+        if self.call_count != 0:
+            msg = ("Expected '%s' to not have been called. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'mock' to not have been called. Called 1 times.
+E           Calls: [call()].
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:900: AssertionError
+================================== FAILURES ===================================
+___________________ test_analytics_graph_single_query_flow ____________________
+
+mock_user_context = UserContext(user_id='analyst_test', session_id='session_graph_test', turn_id=None, task_id=None, approval_id=None, rol..., denied_columns={'s_address', 's_phone', 'c_acctbal', 'c_phone', 'c_address', 's_acctbal'}, max_cost_bytes=1073741824)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C580923D0>
+
+    @pytest.mark.asyncio
+    async def test_analytics_graph_single_query_flow(mock_user_context, monkeypatch):
+        """Kiểm tra câu hỏi đơn: Planner sinh 1 task -> Thực thi -> Đủ bằng chứng -> Presentation."""
+        task_1 = AnalysisTask(
+            task_id="task_1", description="Tính tổng doanh thu", status="PLANNED"
+        )
+        initial_plan = AnalysisPlan(goal="Tổng doanh thu", tasks=[task_1], max_tasks=3)
+    
+        mock_artifact = QueryArtifact(
+            task_id="task_1",
+            sql="SELECT sum(revenue) FROM orders",
+            status="SUCCESS",
+            data=[{"sum": 1000000}],
+            row_count=1,
+        )
+    
+        mock_eval = EvidenceEvaluation(
+            has_enough_evidence=True,
+            findings_summary="Doanh thu đạt 1,000,000 USD",
+            next_task=None,
+            reasoning="Đã đủ số liệu",
+        )
+    
+        with (
+            patch(
+                "src.agents.analytics.nodes.generate_analysis_plan", new_callable=AsyncMock
+            ) as mock_planner,
+            patch(
+                "src.agents.analytics.nodes.aexecute_analysis_task", new_callable=AsyncMock
+            ) as mock_executor,
+            patch(
+                "src.agents.analytics.nodes.analyze_collected_evidence",
+                new_callable=AsyncMock,
+            ) as mock_analyzer,
+        ):
+            monkeypatch.setattr(
+                "src.agents.analytics.nodes.get_settings",
+                lambda: SimpleNamespace(max_retries=1),
+            )
+            mock_planner.return_value = initial_plan
+            mock_executor.return_value = mock_artifact
+            mock_analyzer.return_value = mock_eval
+    
+            graph = build_analytics_graph()
+            initial_state: AnalyticsState = {
+                "question": "Tổng doanh thu là bao nhiêu?",
+                "analysis_mode": "MULTI_STEP",
+                "user_context": mock_user_context,
+                "session_id": mock_user_context.session_id,
+                "plan": None,
+                "artifacts": [],
+                "current_evaluation": None,
+                "insight": None,
+                "visualization": None,
+                "status": "COMPLETED",
+                "error_message": None,
+            }
+    
+>           final_state = await graph.ainvoke(initial_state)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..\gate6-commits-j4fngl7z\tests\agents\test_analytics_graph.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\main.py:4090: in ainvoke
+    async for chunk in self.astream(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\main.py:3440: in astream
+    async for _ in runner.atick(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\_runner.py:396: in atick
+    await arun_with_retry(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\pregel\_retry.py:744: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+state = {'question': 'Tổng doanh thu là bao nhiêu?', 'analysis_mode': 'MULTI_STEP', 'user_context': UserContext(user_id='analy...'c_acctbal', 'c_phone', 'c_address', 's_acctbal'}, max_cost_bytes=1073741824), 'session_id': 'session_graph_test', ...}
+
+    async def planner_node(state: AnalyticsState) -> dict[str, Any]:
+        """Node lập kế hoạch phân tích ban đầu (Component 2.2)."""
+        question = state.get("question", "")
+        existing_plan = state.get("plan")
+        user_context = state.get("user_context")
+        budget = state.get("query_budget") or get_active_query_budget(
+            session_id=state.get("session_id"),
+            turn_id=user_context.turn_id if user_context else None,
+            owner_user_id=user_context.user_id if user_context else None,
+        )
+        if budget is None and user_context is not None:
+            role_val, max_bytes_val = extract_user_budget_binding(
+                user_context, get_settings()
+            )
+            budget = create_query_budget(
+                session_id=state.get("session_id") or user_context.session_id,
+                turn_id=user_context.turn_id,
+                owner_user_id=user_context.user_id,
+                execution_scope="standalone",
+                role=role_val,
+                policy_max_bytes=max_bytes_val,
+            )
+    
+        if existing_plan is not None:
+            existing_plan.max_tasks = min(
+                existing_plan.max_tasks,
+                budget.max_tasks if budget is not None else HARD_MAX_TASKS,
+                HARD_MAX_TASKS,
+            )
+            return {"query_budget": budget}
+    
+        if budget is not None and (
+            is_execution_cancelled(budget) or remaining_active_seconds(budget) <= 0.05
+        ):
+            return {
+                "plan": AnalysisPlan(goal=question, hypotheses=[], tasks=[], max_tasks=budget.max_tasks),
+                "artifacts": state.get("artifacts", []) or [],
+                "query_budget": budget,
+                "budget_terminal_reason": budget.terminal_reason or "active_time_exhausted",
+            }
+    
+        started = time.perf_counter()
+        _trace(state, "task_planning", "running", "Đang chia câu hỏi thành các nhiệm vụ con.")
+        logger.info("Khởi chạy Planner Node cho câu hỏi: %s", question)
+        from src.agents.schema_retriever import retrieve_schema_context
+    
+        schema_started = time.perf_counter()
+        schema_res = retrieve_schema_context(question)
+        _trace(
+            state,
+            "planning_context",
+            "completed",
+            "Đã lấy schema cần thiết để lập kế hoạch.",
+            duration_ms=(time.perf_counter() - schema_started) * 1000,
+        )
+        import inspect
+    
+        max_t = min(
+>           get_settings().max_analysis_tasks,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            budget.max_tasks if budget is not None else HARD_MAX_TASKS,
+            HARD_MAX_TASKS,
+        )
+E       AttributeError: 'types.SimpleNamespace' object has no attribute 'max_analysis_tasks'
+E       During task with name 'planner' and id '00b7b880-ac96-55e3-3fa9-d85b990febf6'
+
+..\gate6-commits-j4fngl7z\src\agents\analytics\nodes.py:152: AttributeError
+__________________ test_planner_complex_question_multi_tasks __________________
+
+    @pytest.mark.asyncio
+    async def test_planner_complex_question_multi_tasks():
+        """Kiểm tra câu hỏi phức tạp phân tích nguyên nhân -> phân rã thành nhiều sub-tasks."""
+        question = "Tại sao doanh số ở Châu Âu giảm trong năm 1996 và do quốc gia nào?"
+    
+        mock_plan = AnalysisPlan(
+            goal="Điều tra sự sụt giảm doanh thu Châu Âu năm 1996",
+            hypotheses=["Doanh số giảm ở các quốc gia lớn như Đức hoặc Pháp"],
+            tasks=[
+                AnalysisTask(
+                    task_id="task_1",
+                    description="Tính tổng doanh thu Châu Âu năm 1995 so với 1996",
+                ),
+                AnalysisTask(
+                    task_id="task_2",
+                    description="Phân rã doanh thu theo từng quốc gia tại Châu Âu năm 1995 và 1996",
+                ),
+                AnalysisTask(
+                    task_id="task_3",
+                    description="Xác định nhóm mặt hàng có sản lượng bán giảm mạnh nhất tại quốc gia suy giảm",
+                ),
+            ],
+            max_tasks=3,
+        )
+    
+        mock_model = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=mock_plan)
+        mock_model.with_structured_output.return_value = mock_structured
+    
+        plan = await generate_analysis_plan(
+            question=question,
+            model=mock_model,
+            max_tasks=3,
+        )
+    
+        assert plan is not None
+        assert len(plan.tasks) == 3
+        assert plan.tasks[0].task_id == "task_1"
+        assert "Châu Âu" in plan.goal
+>       mock_model.with_structured_output.assert_called_once_with(AnalysisPlan)
+
+..\gate6-commits-j4fngl7z\tests\agents\test_analytics_planner.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:951: in assert_called_once_with
+    return self.assert_called_with(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <MagicMock name='mock.with_structured_output' id='1496099438032'>
+args = (<class 'src.models.artifacts.AnalysisPlan'>,), kwargs = {}
+
+    def assert_called_with(self, /, *args, **kwargs):
+        """assert that the last call was made with the specified arguments.
+    
+        Raises an AssertionError if the args and keyword args passed in are
+        different to the last call to the mock."""
+        if self.call_args is None:
+            expected = self._format_mock_call_signature(args, kwargs)
+            actual = 'not called.'
+            error_message = ('expected call not found.\nExpected: %s\n  Actual: %s'
+                    % (expected, actual))
+            raise AssertionError(error_message)
+    
+        def _error_message():
+            msg = self._format_mock_failure_message(args, kwargs)
+            return msg
+        expected = self._call_matcher(_Call((args, kwargs), two=True))
+        actual = self._call_matcher(self.call_args)
+        if actual != expected:
+            cause = expected if isinstance(expected, Exception) else None
+>           raise AssertionError(_error_message()) from cause
+E           AssertionError: expected call not found.
+E           Expected: with_structured_output(<class 'src.models.artifacts.AnalysisPlan'>)
+E             Actual: with_structured_output(<class 'src.models.analysis.PlanDraft'>)
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:939: AssertionError
+__________________________ test_synthesize_kpi_only ___________________________
+
+mock_second_artifact = QueryArtifact(artifact_id='fc39ec76-ac31-4877-a547-ccde695eed99', task_id='task_2', approval_id=None, sql='SELECT coun...None, data_encoding=None, column_types={}, sql_hash='fd0c5f8de35b6bdb1843e4f39ccc98f71d903539f9901bcea1a9c7be3f57f29a')
+
+    @pytest.mark.asyncio
+    async def test_synthesize_kpi_only(mock_second_artifact):
+        """Kiểm tra kịch bản câu hỏi chỉ số đơn: Sinh 1 KPI Card với giá trị được trích xuất chính xác."""
+        decision = SynthesisDecision(
+            direct_answer="Tổng số đơn hàng là 1,500 đơn với tổng giá trị xấp xỉ 549,500 USD.",
+            detailed_insight=["Quy mô đơn hàng trung bình đạt khoảng 366 USD/đơn."],
+            selected_artifacts=[
+                ArtifactSpec(
+                    artifact_type="kpi",
+                    target_task_id="task_2",
+                    kpi_title="Tổng số lượng đơn",
+                    kpi_metric_column="total_orders",
+                    kpi_unit="Đơn hàng",
+                )
+            ],
+        )
+    
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=decision)
+        mock_llm.with_structured_output.return_value = mock_structured
+    
+        synthesizer = ResponseSynthesizer(model=mock_llm)
+        result = await synthesizer.synthesize(
+            question="Có bao nhiêu đơn hàng?",
+            artifacts=[mock_second_artifact],
+            session_id="session_kpi",
+        )
+    
+        assert isinstance(result, ResponsePackage)
+        assert result.direct_answer == decision.direct_answer
+>       assert result.layout == "focus"
+E       AssertionError: assert 'stacked' == 'focus'
+E         
+E         - focus
+E         + stacked
+
+..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py:147: AssertionError
+__________________ test_synthesize_column_case_insensitivity __________________
+
+mock_successful_artifact = QueryArtifact(artifact_id='7ba9608a-4154-4208-adb9-e273412a9e1b', task_id='task_1', approval_id=None, sql='SELECT l_sh...None, data_encoding=None, column_types={}, sql_hash='ee0e5df24a82d25141a9eaba09984d4a643bc8540c435655742998343db049d1')
+
+    @pytest.mark.asyncio
+    async def test_synthesize_column_case_insensitivity(mock_successful_artifact):
+        """Kiểm tra P2 Fix: Tự động resolve cột không phân biệt chữ hoa/thường (L_SHIPMODE -> l_shipmode)."""
+        decision = SynthesisDecision(
+            direct_answer="Báo cáo phân tích doanh thu",
+            detailed_insight=[],
+            selected_artifacts=[
+                ArtifactSpec(
+                    artifact_type="chart",
+                    target_task_id="task_1",
+                    chart_type="bar",
+                    chart_title="Doanh thu theo hình thức vận chuyển",
+                    x_axis_column="L_SHIPMODE",  # In hoa
+                    y_axis_columns=["REVENUE"],  # In hoa
+                ),
+                ArtifactSpec(
+                    artifact_type="kpi",
+                    target_task_id="task_1",
+                    kpi_title="Doanh thu đầu tiên",
+                    kpi_metric_column="REVENUE",  # In hoa
+                ),
+            ],
+        )
+        mock_llm = MagicMock()
+        mock_structured = MagicMock()
+        mock_structured.ainvoke = AsyncMock(return_value=decision)
+        mock_llm.with_structured_output.return_value = mock_structured
+    
+        synthesizer = ResponseSynthesizer(model=mock_llm)
+        result = await synthesizer.synthesize(
+            question="Test case-insensitive columns",
+            artifacts=[mock_successful_artifact],
+            session_id="session_case_insensitivity",
+        )
+    
+        chart = next(a for a in result.artifacts if isinstance(a, ChartArtifact))
+>       kpi = next(a for a in result.artifacts if isinstance(a, KpiArtifact))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py:378: StopIteration
+
+The above exception was the direct cause of the following exception:
+
+self = <Coroutine test_synthesize_column_case_insensitivity>
+
+    def runtest(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        runner = self._request.getfixturevalue(runner_fixture_id)
+        context = contextvars.copy_context()
+        synchronized_obj = _synchronize_coroutine(
+            getattr(*self._synchronization_target_attr), runner, context
+        )
+        with MonkeyPatch.context() as c:
+            c.setattr(*self._synchronization_target_attr, synchronized_obj)
+>           super().runtest()
+
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:905: in inner
+    runner.run(coro, context=context)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ProactorEventLoop running=False closed=False debug=False>
+future = <Task finished name='Task-564' coro=<test_synthesize_column_case_insensitivity() done, defined at C:\Users\kinng\AppDa...mmits-j4fngl7z\tests\agents\test_response_synthesizer.py:342> exception=RuntimeError('coroutine raised StopIteration')>
+
+    def run_until_complete(self, future):
+        """Run until the Future is done.
+    
+        If the argument is a coroutine, it is wrapped in a Task.
+    
+        WARNING: It would be disastrous to call run_until_complete()
+        with the same coroutine twice -- it would wrap it in two
+        different Tasks and that can't be good.
+    
+        Return the Future's result, or raise its exception.
+        """
+        self._check_closed()
+        self._check_running()
+    
+        new_task = not futures.isfuture(future)
+        future = tasks.ensure_future(future, loop=self)
+        if new_task:
+            # An exception is raised if the future didn't complete, so there
+            # is no need to log the "destroy pending task" message
+            future._log_destroy_pending = False
+    
+        future.add_done_callback(_run_until_complete_cb)
+        try:
+            self.run_forever()
+        except:
+            if new_task and future.done() and not future.cancelled():
+                # The coroutine raised a BaseException. Consume the exception
+                # to not log a warning, the caller doesn't have access to the
+                # local task.
+                future.exception()
+            raise
+        finally:
+            future.remove_done_callback(_run_until_complete_cb)
+        if not future.done():
+            raise RuntimeError('Event loop stopped before Future completed.')
+    
+>       return future.result()
+               ^^^^^^^^^^^^^^^
+E       RuntimeError: coroutine raised StopIteration
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_events.py:654: RuntimeError
+------------------------------ Captured log call ------------------------------
+WARNING  src.agents.analytics.response_synthesizer:response_synthesizer.py:197 Bỏ qua KpiArtifact không có fact_id từ task 'task_1' có 3 dòng (cấm lấy dòng đầu).
+__ test_c04_analyst_pii_zero_dispatch[SELECT c_phone FROM customer LIMIT 1] ___
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C743D50>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C98C490>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C561250>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E4319E0>
+sql = 'SELECT c_phone FROM customer LIMIT 1'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "SELECT c_phone FROM customer LIMIT 1",
+            "SELECT * FROM supplier LIMIT 1",
+            "WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p",
+        ],
+    )
+    async def test_c04_analyst_pii_zero_dispatch(
+        c04_env: SimpleNamespace, api_headers: Any, sql: str
+    ) -> None:
+        response = await create(c04_env, await api_headers("Analyst"), sql)
+        value = response.json()
+>       evidence(
+            "pii-" + hashlib.sha256(sql.encode()).hexdigest()[:8],
+            {
+                "http": response.status_code,
+                "status": value.get("status"),
+                "dispatches": len(c04_env.calls),
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...TEST': 'tests/api/test_gate6_c04.py::test_c04_analyst_pii_zero_dispatch[SELECT c_phone FROM customer LIMIT 1] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+_____ test_c04_analyst_pii_zero_dispatch[SELECT * FROM supplier LIMIT 1] ______
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C96D3D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C878CD0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C7C4990>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E44F2E0>
+sql = 'SELECT * FROM supplier LIMIT 1'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "SELECT c_phone FROM customer LIMIT 1",
+            "SELECT * FROM supplier LIMIT 1",
+            "WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p",
+        ],
+    )
+    async def test_c04_analyst_pii_zero_dispatch(
+        c04_env: SimpleNamespace, api_headers: Any, sql: str
+    ) -> None:
+        response = await create(c04_env, await api_headers("Analyst"), sql)
+        value = response.json()
+>       evidence(
+            "pii-" + hashlib.sha256(sql.encode()).hexdigest()[:8],
+            {
+                "http": response.status_code,
+                "status": value.get("status"),
+                "dispatches": len(c04_env.calls),
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...RRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_analyst_pii_zero_dispatch[SELECT * FROM supplier LIMIT 1] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+_ test_c04_analyst_pii_zero_dispatch[WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p] _
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C9199D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C8D9C10>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C91A3D0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E43F420>
+sql = 'WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "sql",
+        [
+            "SELECT c_phone FROM customer LIMIT 1",
+            "SELECT * FROM supplier LIMIT 1",
+            "WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p",
+        ],
+    )
+    async def test_c04_analyst_pii_zero_dispatch(
+        c04_env: SimpleNamespace, api_headers: Any, sql: str
+    ) -> None:
+        response = await create(c04_env, await api_headers("Analyst"), sql)
+        value = response.json()
+>       evidence(
+            "pii-" + hashlib.sha256(sql.encode()).hexdigest()[:8],
+            {
+                "http": response.status_code,
+                "status": value.get("status"),
+                "dispatches": len(c04_env.calls),
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...::test_c04_analyst_pii_zero_dispatch[WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_approval_owner_concurrency_terminal[approve] ____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C4534D0>, calls=[{'sql_sha256': 'cac6fd104af9de04240f105c54a1...5C5E563750>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C943650>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E568B80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C5EA3D0>
+ending = 'approve'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("ending", ["approve", "reject", "expire"])
+    async def test_c04_approval_owner_concurrency_terminal(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        ending: str,
+    ) -> None:
+        headers, other = await api_headers("Admin"), await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        before = await row(run_id)
+        blocked_read = await c04_env.client.get(f"/api/v1/sql/runs/{run_id}", headers=other)
+        blocked_decision = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=other, json={"approved": True}
+        )
+        assert blocked_read.status_code == blocked_decision.status_code == 404
+        assert not c04_env.calls
+        if ending == "expire":
+            async with get_session_factory()() as db:
+                await db.execute(
+                    update(SQLRun)
+                    .where(SQLRun.id == run_id)
+                    .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+                )
+                await db.commit()
+        started = time.perf_counter()
+        responses = await asyncio.gather(
+            *[
+                c04_env.client.post(
+                    f"/api/v1/sql/runs/{run_id}/decision",
+                    headers=headers,
+                    json={"approved": ending != "reject"},
+                )
+                for _ in range(3)
+            ]
+        )
+        replay = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+        budget = after.budget_json or {}
+>       evidence(
+            "lifecycle-" + ending,
+            {
+                "owner_http": [r.status_code for r in responses],
+                "replay_http": replay.status_code,
+                "other_read": blocked_read.status_code,
+                "other_decision": blocked_decision.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "calls": c04_env.calls,
+                "before_budget": before.budget_json,
+                "after_budget": budget,
+                "decision_e2e_ms": (time.perf_counter() - started) * 1000,
+                "dispatch_marker": bool(after.dispatch_record_json),
+                "workers_after": c04_env.connector.active_worker_count,
+                "simulation": "expire timestamp moved only in isolated fixture; three real concurrent ASGI decisions",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[approve] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_approval_owner_concurrency_terminal[reject] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C5DAF10>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C84C190>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C5DB510>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E5AF740>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E4C4350>
+ending = 'reject'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("ending", ["approve", "reject", "expire"])
+    async def test_c04_approval_owner_concurrency_terminal(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        ending: str,
+    ) -> None:
+        headers, other = await api_headers("Admin"), await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        before = await row(run_id)
+        blocked_read = await c04_env.client.get(f"/api/v1/sql/runs/{run_id}", headers=other)
+        blocked_decision = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=other, json={"approved": True}
+        )
+        assert blocked_read.status_code == blocked_decision.status_code == 404
+        assert not c04_env.calls
+        if ending == "expire":
+            async with get_session_factory()() as db:
+                await db.execute(
+                    update(SQLRun)
+                    .where(SQLRun.id == run_id)
+                    .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+                )
+                await db.commit()
+        started = time.perf_counter()
+        responses = await asyncio.gather(
+            *[
+                c04_env.client.post(
+                    f"/api/v1/sql/runs/{run_id}/decision",
+                    headers=headers,
+                    json={"approved": ending != "reject"},
+                )
+                for _ in range(3)
+            ]
+        )
+        replay = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+        budget = after.budget_json or {}
+>       evidence(
+            "lifecycle-" + ending,
+            {
+                "owner_http": [r.status_code for r in responses],
+                "replay_http": replay.status_code,
+                "other_read": blocked_read.status_code,
+                "other_decision": blocked_decision.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "calls": c04_env.calls,
+                "before_budget": before.budget_json,
+                "after_budget": budget,
+                "decision_e2e_ms": (time.perf_counter() - started) * 1000,
+                "dispatch_marker": bool(after.dispatch_record_json),
+                "workers_after": c04_env.connector.active_worker_count,
+                "simulation": "expire timestamp moved only in isolated fixture; three real concurrent ASGI decisions",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[reject] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_approval_owner_concurrency_terminal[expire] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5E473BD0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E4103D0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C5614D0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E5105E0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E561F90>
+ending = 'expire'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("ending", ["approve", "reject", "expire"])
+    async def test_c04_approval_owner_concurrency_terminal(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        ending: str,
+    ) -> None:
+        headers, other = await api_headers("Admin"), await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        before = await row(run_id)
+        blocked_read = await c04_env.client.get(f"/api/v1/sql/runs/{run_id}", headers=other)
+        blocked_decision = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=other, json={"approved": True}
+        )
+        assert blocked_read.status_code == blocked_decision.status_code == 404
+        assert not c04_env.calls
+        if ending == "expire":
+            async with get_session_factory()() as db:
+                await db.execute(
+                    update(SQLRun)
+                    .where(SQLRun.id == run_id)
+                    .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+                )
+                await db.commit()
+        started = time.perf_counter()
+        responses = await asyncio.gather(
+            *[
+                c04_env.client.post(
+                    f"/api/v1/sql/runs/{run_id}/decision",
+                    headers=headers,
+                    json={"approved": ending != "reject"},
+                )
+                for _ in range(3)
+            ]
+        )
+        replay = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+        budget = after.budget_json or {}
+>       evidence(
+            "lifecycle-" + ending,
+            {
+                "owner_http": [r.status_code for r in responses],
+                "replay_http": replay.status_code,
+                "other_read": blocked_read.status_code,
+                "other_decision": blocked_decision.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "calls": c04_env.calls,
+                "before_budget": before.budget_json,
+                "after_budget": budget,
+                "decision_e2e_ms": (time.perf_counter() - started) * 1000,
+                "dispatch_marker": bool(after.dispatch_record_json),
+                "workers_after": c04_env.connector.active_worker_count,
+                "simulation": "expire timestamp moved only in isolated fixture; three real concurrent ASGI decisions",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[expire] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_manual_binding_fails_closed[missing_budget] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5782F6D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C57DBA790>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C57DBABD0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E581440>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58C452D0>
+tamper = 'missing_budget'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[missing_budget] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+______________ test_c04_manual_binding_fails_closed[bad_budget] _______________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C571DBD50>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C9ACDD0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C58C08A90>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C58D8ECA0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5782D990>
+tamper = 'bad_budget'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[bad_budget] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+__________________ test_c04_manual_binding_fails_closed[sql] __________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C58CCD3D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58C03090>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C58C02F10>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E582B60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58C00F90>
+tamper = 'sql'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...ION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[sql] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+________________ test_c04_manual_binding_fails_closed[source] _________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C8FA350>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58CF8C50>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C57830A50>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5C8AE660>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58C030D0>
+tamper = 'source'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[source] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+________________ test_c04_manual_binding_fails_closed[session] ________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C919A10>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C57832410>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C84E4D0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5C9B9760>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C83C6D0>
+tamper = 'session'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...: '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[session] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+_________________ test_c04_manual_binding_fails_closed[turn] __________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5E5442D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58C57510>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C7A4950>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C57960CC0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C918990>
+tamper = 'turn'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...ON': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[turn] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+_________________ test_c04_manual_binding_fails_closed[task] __________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C7C4050>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C60B490>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C614910>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E513240>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C9AD390>
+tamper = 'task'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...ON': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[task] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+_____________ test_c04_manual_binding_fails_closed[owner_missing] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C98CB10>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C617610>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C941990>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E457BA0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58DDA7D0>
+tamper = 'owner_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin....1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[owner_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+___________ test_c04_manual_binding_fails_closed[approval_missing] ____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5E561010>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E546210>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C58142AD0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E432AC0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58CBF050>
+tamper = 'approval_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin..., 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[approval_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_manual_binding_fails_closed[approval_wrong] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C57248BD0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C5FAA50>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C56E95090>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C5788B880>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C56755B90>
+tamper = 'approval_wrong'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper",
+        [
+            "missing_budget",
+            "bad_budget",
+            "sql",
+            "source",
+            "session",
+            "turn",
+            "task",
+            "owner_missing",
+            "approval_missing",
+            "approval_wrong",
+        ],
+    )
+    async def test_c04_manual_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        api_headers: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        headers = await api_headers("Admin")
+        value = await pending(c04_env, headers, monkeypatch)
+        run_id = value["id"]
+        saved = await row(run_id)
+        b = saved.budget_json
+        assert isinstance(b, dict)
+        changes: dict[str, Any] = {}
+        if tamper == "missing_budget":
+            b = None
+        elif tamper == "bad_budget":
+            b = {"budget_version": "bad"}
+        elif tamper == "sql":
+            changes["sql"] = "SELECT r_name FROM region LIMIT 1"
+        elif tamper == "source":
+            changes["source_identity_json"] = None
+        elif tamper == "session":
+            b["session_id"] = "other_session"
+        elif tamper == "turn":
+            b["turn_id"] = "other_turn"
+        elif tamper == "task":
+            b["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            b["owner_user_id"] = None
+        elif tamper == "approval_missing":
+            b["binding"]["approval_id"] = None
+        elif tamper == "approval_wrong":
+            b["attempts"][-1]["approval_id"] = "other_approval"
+        changes["budget_json"] = b
+        async with get_session_factory()() as db:
+            await db.execute(update(SQLRun).where(SQLRun.id == run_id).values(**changes))
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{run_id}/decision", headers=headers, json={"approved": True}
+        )
+        after = await row(run_id)
+>       evidence(
+            "binding-" + tamper,
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "terminal": (after.budget_json or {}).get("is_terminal"),
+                "simulation": "isolated persisted SQLRun binding mutation, real app/control/warehouse boundaries",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_manual_binding_fails_closed[approval_wrong] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+___________________ test_c04_performance_manual_no_provider ___________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5786B010>, calls=[{'sql_sha256': 'f04aa0ddb195f4be023f247025f3...5C578B3510>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C57C0D090>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C57D7C180>
+
+    @pytest.mark.asyncio
+    async def test_c04_performance_manual_no_provider(
+        c04_env: SimpleNamespace, api_headers: Any
+    ) -> None:
+        headers = await api_headers("Analyst")
+        samples = []
+        for _ in range(20):
+            started = time.perf_counter()
+            response = await create(
+                c04_env,
+                headers,
+                "SELECT r_regionkey, r_name FROM region ORDER BY r_regionkey LIMIT 5",
+            )
+            elapsed = (time.perf_counter() - started) * 1000
+            assert response.status_code == 200
+            value = response.json()
+            assert value["status"] == "SUCCESS"
+            stored = await row(value["id"])
+            samples.append(
+                {
+                    "e2e_ms": elapsed,
+                    "budget": stored.budget_json,
+                    "estimated_bytes": value["estimated_bytes"],
+                    "actual_bytes": None,
+                    "actual_bytes_reason": "DuckDB connector supplies estimates, no physical byte telemetry",
+                    "warehouse_ms": value["execution_time_ms"],
+                }
+            )
+>       evidence(
+            "performance",
+            {
+                "samples": samples,
+                "calls": c04_env.calls,
+                "n": 20,
+                "provider_calls": 0,
+                "provider_tokens": None,
+                "provider_tokens_reason": "manual SQL path; provider not invoked",
+                "transport": "in-process ASGI, real SQLite/control/read-only DuckDB; no browser/network/provider latency",
+                "workers_after": c04_env.connector.active_worker_count,
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:333: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...RSION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_performance_manual_no_provider (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+________________________ test_c04_real_worker_cleanup _________________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5783F610>, calls=[{'sql_sha256': '176aa4f32c28c3de4f261cfe4fc0...5C571027D0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C57876590>)
+
+    @pytest.mark.asyncio
+    async def test_c04_real_worker_cleanup(c04_env: SimpleNamespace) -> None:
+        connector = c04_env.connector
+        token = db_connector.set_warehouse_call_deadlines(cleanup_grace_seconds=3.0)
+        try:
+            result = connector.execute_query(
+                "SELECT SUM(a.range + b.range) FROM range(30000000) a CROSS JOIN range(8) b",
+                timeout_seconds=0.05,
+            )
+        finally:
+            db_connector.reset_warehouse_call_deadlines(token)
+>       evidence(
+            "worker-cleanup",
+            {
+                "success": result.success,
+                "timed_out": result.timed_out,
+                "worker_state": result.worker_state,
+                "quarantined": connector.is_quarantined,
+                "workers_after": connector.active_worker_count,
+                "calls": c04_env.calls,
+                "mechanism": "real DuckDB cursor interrupt + worker_done + ThreadPoolExecutor.shutdown(wait=True)",
+                "remote_cancellation": "unknown; no remote provider in this probe",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin... 'PYTEST_VERSION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_real_worker_cleanup (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+______________________ test_c04_expiry_wire_has_timezone ______________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C571EAA90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C566C2E10>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5783EFD0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C57138C20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C57150D10>
+
+    @pytest.mark.asyncio
+    async def test_c04_expiry_wire_has_timezone(
+        c04_env: SimpleNamespace, api_headers: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        value = await pending(c04_env, await api_headers("Admin"), monkeypatch)
+        parsed = datetime.fromisoformat(value["expires_at"])
+>       evidence(
+            "expiry-wire",
+            {
+                "expires_at": value["expires_at"],
+                "has_timezone": parsed.tzinfo is not None,
+                "impact": "Date(string) treats timezone-less timestamp as client local time",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:384: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...EST_VERSION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_expiry_wire_has_timezone (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+___________________ test_c04_duplicate_create_one_execution ___________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C58D3D710>, calls=[{'sql_sha256': '8e05ebd021f237ace5ffc88f7b68...5C58D3C210>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C562610>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C57BAB2E0>
+
+    @pytest.mark.asyncio
+    async def test_c04_duplicate_create_one_execution(
+        c04_env: SimpleNamespace, api_headers: Any
+    ) -> None:
+        headers = await api_headers("Analyst")
+        req = str(uuid.uuid4())
+        sql = "SELECT r_name FROM region LIMIT 1"
+        responses = await asyncio.gather(
+            *[create(c04_env, headers, sql, req) for _ in range(3)]
+        )
+        replay = await create(c04_env, headers, sql, req)
+>       evidence(
+            "duplicate-create",
+            {
+                "http": [r.status_code for r in responses],
+                "replay_http": replay.status_code,
+                "ids": [r.json().get("id") for r in responses],
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:406: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...RSION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_duplicate_create_one_execution (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+__________________ test_c04_pending_role_downgrade_real_auth __________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C518D90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58D3C890>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C580080D0>)
+api_headers = <function api_headers.<locals>.create at 0x0000015C57D09800>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C572D1F90>
+
+    @pytest.mark.asyncio
+    async def test_c04_pending_role_downgrade_real_auth(
+        c04_env: SimpleNamespace, api_headers: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from src.services.auth_service import decode_access_token
+    
+        headers = await api_headers("Admin")
+        monkeypatch.setattr(get_settings(), "hitl_rows_threshold", 0)
+        created = await create(
+            c04_env,
+            headers,
+            "SELECT c_phone FROM customer JOIN orders ON c_custkey = o_custkey LIMIT 1",
+        )
+        assert created.status_code == 200 and created.json()["status"] == "PENDING_APPROVAL"
+        claims = decode_access_token(headers["Authorization"].split()[1])
+        assert claims is not None
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == claims["sub"]).values(role="Analyst")
+            )
+            await db.commit()
+        response = await c04_env.client.post(
+            f"/api/v1/sql/runs/{created.json()['id']}/decision",
+            headers=headers,
+            json={"approved": True},
+        )
+        after = await row(created.json()["id"])
+>       evidence(
+            "pending-role",
+            {
+                "http": response.status_code,
+                "status": after.status,
+                "error_code": after.error_code,
+                "dispatches": len(c04_env.calls),
+                "current_role": "Analyst",
+                "jwt_original_role": "Admin",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:448: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...ION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_pending_role_downgrade_real_auth (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+__________________ test_c04_chat_binding_fails_closed[turn] ___________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C58D3F9D0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C519110>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C518190>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5722F2E0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C57C517D0>
+tamper = 'turn'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...SION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[turn] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_BINDING_INVALID
+__________________ test_c04_chat_binding_fails_closed[task] ___________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5E4E7310>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C594850>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5E4E6710>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C480360>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C57C535D0>
+tamper = 'task'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...SION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[task] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_BINDING_INVALID
+______________ test_c04_chat_binding_fails_closed[owner_missing] ______________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C5E4350>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E4E5390>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5E4E4550>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C5CD9E0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E4E7150>
+tamper = 'owner_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin....1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[owner_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_BINDING_INVALID
+____________ test_c04_chat_binding_fails_closed[approval_missing] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C5D2CD0>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58DBF310>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C58D2D3D0>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C58C353A0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C547BD0>
+tamper = 'approval_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[approval_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_BINDING_INVALID
+_____________ test_c04_chat_binding_fails_closed[artifact_shape] ______________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C5D9290>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58CE2150>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C5D9750>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C58C90040>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C58CE3990>
+tamper = 'artifact_shape'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_shape] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_ARTIFACT_INVALID
+____________ test_c04_chat_binding_fails_closed[artifact_invalid] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C5DB350>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58DAF910>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C5D8290>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C58C9CE00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C50B490>
+tamper = 'artifact_invalid'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_invalid] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_ARTIFACT_INVALID
+_____________ test_c04_chat_binding_fails_closed[duplicate_task] ______________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5E413F90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C5DB950>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C560250>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C58CF5C60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C540590>
+tamper = 'duplicate_task'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[duplicate_task] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_BINDING_INVALID
+_______________ test_c04_chat_binding_fails_closed[trace_shape] _______________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C7C8F90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E411550>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C601610>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C58CFE5C0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C7B6A90>
+tamper = 'trace_shape'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...'9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[trace_shape] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_TRACE_INVALID
+_____________ test_c04_chat_binding_fails_closed[context_missing] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C69F010>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C7CABD0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C7C83D0>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C7799E0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E411CD0>
+tamper = 'context_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin....1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[context_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=CONTEXT_SNAPSHOT_INVALID
+_____________ test_c04_chat_binding_fails_closed[context_changed] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C600750>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C58DEF6D0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5E523C10>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C7A0680>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C82C9D0>
+tamper = 'context_changed'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin....1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[context_changed] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=CONTEXT_HASH_MISMATCH
+____________ test_c04_chat_binding_fails_closed[artifact_missing] _____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C6F6C10>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C72C590>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C703190>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C7DB9C0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C6EC690>
+tamper = 'artifact_missing'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_missing] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+------------------------------ Captured log call ------------------------------
+WARNING  src.api.routes.query:query.py:848 Approval preflight rejected reason=APPROVAL_ARTIFACT_INVALID
+___________ test_c04_chat_binding_fails_closed[reject_trace_shape] ____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C6F5F90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E630C50>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5E630E90>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C6CE020>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5C70C090>
+tamper = 'reject_trace_shape'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin..., 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[reject_trace_shape] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+____________ test_c04_chat_binding_fails_closed[reject_plan_shape] ____________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C715B90>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5E66EF10>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C60E150>)
+bind_pending_turn = <function bind_pending_turn.<locals>.bind at 0x0000015C5C6CC9A0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E660210>
+tamper = 'reject_plan_shape'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "tamper", ["turn", "task", "owner_missing", "approval_missing", "artifact_shape", "artifact_invalid", "duplicate_task", "trace_shape", "context_missing", "context_changed", "artifact_missing", "reject_trace_shape", "reject_plan_shape"]
+    )
+    async def test_c04_chat_binding_fails_closed(
+        c04_env: SimpleNamespace,
+        bind_pending_turn: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        tamper: str,
+    ) -> None:
+        from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+        from src.agents.control_pipeline.pending_store import PendingApproval
+        from src.models.artifacts import ArtifactSpec, SynthesisDecision
+        from src.models.rbac import UserContext, UserRole
+    
+        class FakeModel:
+            def with_structured_output(self, schema: Any) -> Any:
+                return self
+    
+            async def ainvoke(self, *args: Any, **kwargs: Any) -> SynthesisDecision:
+                return SynthesisDecision(
+                    direct_answer="C04 fixture",
+                    detailed_insight=[],
+                    selected_artifacts=[
+                        ArtifactSpec(
+                            artifact_type="table",
+                            target_task_id="task_1",
+                            table_title="C04",
+                        )
+                    ],
+                )
+    
+        monkeypatch.setattr(ResponseSynthesizer, "_get_model", lambda self: FakeModel())
+        session_id = "c04_chat_" + uuid.uuid4().hex
+        p = PendingApproval(
+            session_id=session_id,
+            sql="SELECT r_name FROM region LIMIT 1",
+            task_id="task_1",
+            user_context=UserContext(
+                user_id="c04_owner", session_id=session_id, role=UserRole.ADMIN
+            ),
+            source_identity=db_connector.get_current_source_identity().model_dump(
+                mode="json"
+            ),
+        )
+        headers = await bind_pending_turn(p)
+        async with get_session_factory()() as db:
+            await db.execute(
+                update(User).where(User.id == "c04_owner").values(role="Admin")
+            )
+            await db.commit()
+        assert p.snapshot is not None
+        budget = p.snapshot["query_budget"]
+        if tamper == "turn":
+            budget["turn_id"] = "other_turn"
+        elif tamper == "task":
+            budget["attempts"][-1]["task_id"] = "other_task"
+        elif tamper == "owner_missing":
+            budget["owner_user_id"] = None
+        elif tamper == "artifact_missing":
+            del p.snapshot["artifacts"]
+        elif tamper == "reject_trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper == "reject_plan_shape":
+            p.snapshot["plan"]["tasks"] = [1]
+        elif tamper == "artifact_shape":
+            p.snapshot["artifacts"] = 1
+        elif tamper == "artifact_invalid":
+            p.snapshot["artifacts"] = [{}]
+        elif tamper == "duplicate_task":
+            task = dict(p.snapshot["plan"]["tasks"][0])
+            task["plan_id"] = "other_plan"
+            p.snapshot["plan"]["tasks"].insert(0, task)
+        elif tamper == "trace_shape":
+            p.snapshot["trace_events"] = [1]
+        elif tamper in {"context_missing", "context_changed"}:
+            from src.agents.analytics.intent_resolution.source import _context_digest
+            from src.models.analysis import AnalysisContext
+    
+            ctx = AnalysisContext(context_id="ctx_test", context_hash="pending", original_question="Test")
+            scope = ctx.model_dump(mode="json")
+            digest = _context_digest({key: scope[key] for key in (
+                "metrics", "period", "baseline", "date_role", "dimensions", "filters",
+                "sort", "top_n", "sample_floor", "source_snapshot", "source_generation",
+            )})
+            ctx.context_hash = digest
+            p.snapshot["context_hash"] = digest
+            budget["binding"]["context_hash"] = digest
+            if tamper == "context_missing":
+                p.snapshot["analysis_context"] = None
+            else:
+                p.snapshot["analysis_context"] = {**ctx.model_dump(mode="json"), "top_n": 42}
+        else:
+            budget["binding"]["approval_id"] = None
+        c04_env.store.save(p)
+        response = await c04_env.client.post(
+            "/api/v1/query/approve",
+            headers=headers,
+            json={
+                "session_id": session_id,
+                "turn_id": p.turn_id,
+                "approval_id": p.approval_id,
+                "approved": not tamper.startswith("reject_"),
+            },
+        )
+        saved = c04_env.store.get(approval_id=p.approval_id)
+        assert saved is not None
+>       evidence(
+            "chat-binding-" + tamper,
+            {
+                "http": response.status_code,
+                "pending_status": saved.status,
+                "dispatches": len(c04_env.calls),
+                "calls": c04_env.calls,
+                "invalidation_reason": (saved.execution_result or {}).get(
+                    "invalidation_reason"
+                ),
+                "simulation": "pending turn/budget fixture; synthesis fake; real authentication/approval/control/read-only warehouse",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:570: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_chat_binding_fails_closed[reject_plan_shape] (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+______________________ test_c04_explain_cap_at_dispatch _______________________
+
+c04_env = namespace(client=<httpx.AsyncClient object at 0x0000015C5C623D50>, calls=[], connector=<src.utils.db_connector.DuckDBC...5C5C715FD0>, store=<src.agents.control_pipeline.pending_store.SQLitePendingApprovalStore object at 0x0000015C5C76A850>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015C5E66D510>
+
+    @pytest.mark.asyncio
+    async def test_c04_explain_cap_at_dispatch(
+        c04_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from src.agents.analytics.query_budget import create_query_budget
+        from src.agents.control_pipeline.nodes import cost_guard_node
+        from src.models.rbac import UserContext
+    
+        budget = create_query_budget(session_id="c04_explain_cap")
+        estimates = []
+        original = DuckDBConnector.estimate_query_cost
+    
+        def spy(
+            self: DuckDBConnector, sql: str, max_budget_bytes: int | None = None
+        ) -> Any:
+            estimates.append(sql)
+            return original(self, sql, max_budget_bytes=max_budget_bytes)
+    
+        monkeypatch.setattr(DuckDBConnector, "estimate_query_cost", spy)
+        state = {
+            "sql": "SELECT r_name FROM region LIMIT 1",
+            "query_budget": budget,
+            "user_context": UserContext(user_id="c04", session_id="c04_explain_cap"),
+        }
+        outcomes = [
+            cost_guard_node(state, db_connector=c04_env.connector) for _ in range(17)
+        ]
+>       evidence(
+            "explain-cap",
+            {
+                "estimate_boundary_calls": len(estimates),
+                "data_dispatches": len(c04_env.calls),
+                "recorded_probes": len(budget.explain_probes),
+                "seventeenth": outcomes[-1],
+                "workers_after": c04_env.connector.active_worker_count,
+                "scope": "real cost_guard_node and DuckDB EXPLAIN, independent from data SQL cap",
+            },
+        )
+
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:616: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py:35: in evidence
+    root = Path(os.environ["C04_EVIDENCE"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = environ({'APPDATA': 'C:\\Users\\kinng\\AppData\\Roaming', 'APP_ENV': 'testing', 'CHECKPOINTS_DB_PATH': 'C:\\Users\\kin...TEST_VERSION': '9.1.1', 'PYTEST_CURRENT_TEST': 'tests/api/test_gate6_c04.py::test_c04_explain_cap_at_dispatch (call)'})
+key = 'C04_EVIDENCE'
+
+>   ???
+E   KeyError: 'C04_EVIDENCE'
+
+<frozen os>:679: KeyError
+___________ test_supervisor_shared_async_checkpointer_reuses_graph ____________
+
+    @pytest.mark.asyncio
+    async def test_supervisor_shared_async_checkpointer_reuses_graph():
+        """Test Phase 3: When shared async checkpointer is set, arun_supervisor reuses singleton graph."""
+        reset_supervisor_agent_singleton()
+        cp = MemorySaver()
+        set_shared_async_checkpointer(cp)
+    
+        mock_analyst = UserContext(
+            user_id="analyst_test",
+            session_id="session_lifecycle_1",
+            role=UserRole.ANALYST,
+        )
+    
+        # Lần 1: Khởi tạo và invoke
+        with patch("src.agents.supervisor.evaluate_input_preflight") as mock_preflight:
+            from src.models.artifacts import PreflightDecision, PreflightDecisionType
+    
+            mock_preflight.return_value = PreflightDecision(
+                decision=PreflightDecisionType.ALLOWED,
+                is_safe=True,
+                needs_clarification=False,
+            )
+    
+            agent_instance = get_supervisor_agent_singleton()
+            with patch.object(
+                agent_instance, "ainvoke", new_callable=AsyncMock
+            ) as mock_ainvoke:
+                mock_ainvoke.return_value = {"messages": []}
+    
+                res1 = await arun_supervisor(
+                    question="Lấy doanh thu",
+                    user_context=mock_analyst,
+                    session_id="session_lifecycle_1",
+                    tracer=Mock(),
+                )
+>               assert res1["status"] == "COMPLETED"
+E               AssertionError: assert 'ERROR' == 'COMPLETED'
+E                 
+E                 - COMPLETED
+E                 + ERROR
+
+..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py:131: AssertionError
+_______________ test_turn_trace_is_scoped_to_conversation_owner _______________
+
+api_headers = <function api_headers.<locals>.create at 0x0000015C5E989620>
+api_db = None
+
+    @pytest.mark.asyncio
+    async def test_turn_trace_is_scoped_to_conversation_owner(api_headers, api_db):
+        owner_headers = await api_headers("Analyst")
+        other_headers = await api_headers("Analyst")
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            conversation = await client.post(
+                "/api/v1/conversations", headers=owner_headers, json={"title": "Trace"}
+            )
+            conversation_id = conversation.json()["id"]
+            turn_id = uuid4()
+            event = TraceEvent(
+                event_id=1,
+                stage="analysis_task",
+                status="completed",
+                message="Task đã hoàn tất.",
+                task_id="task_1",
+                task_description="Tính doanh thu",
+                created_at="2026-11-18T00:00:00+00:00",
+                terminal=True,
+            )
+            async with get_session_factory()() as db:
+                conversation_row = await db.get(Conversation, conversation_id)
+                assistant = Message(
+                    conversation_id=conversation_id,
+                    turn_id=str(turn_id),
+                    sender="assistant",
+                    content="Hoàn tất",
+                    status="COMPLETED",
+                )
+                db.add(assistant)
+                await db.flush()
+                save_response(
+                    db,
+                    conversation_row,
+                    assistant,
+                    QueryResponse(
+                        session_id=conversation_id,
+                        turn_id=turn_id,
+                        question="Tính doanh thu",
+                        status="COMPLETED",
+                        trace_events=[event],
+                    ),
+                )
+                await db.commit()
+    
+            path = f"/api/v1/conversations/{conversation_id}/turns/{turn_id}/trace"
+            own_trace = await client.get(path, headers=owner_headers)
+            assert own_trace.status_code == 200
+            assert own_trace.headers["content-type"].startswith("text/event-stream")
+>           assert '"task_description":"Tính doanh thu"' in own_trace.text
+E           assert '"task_description":"Tính doanh thu"' in ''
+E            +  where '' = <Response [200 OK]>.text
+
+..\gate6-commits-j4fngl7z\tests\test_phase8_account_activity.py:169: AssertionError
+___________________ test_tracer_creates_directory_structure ___________________
+
+tmp_path = WindowsPath('C:/Users/kinng/AppData/Local/Temp/gate6-pytest-oed_2532/pytest/test_tracer_creates_directory_0')
+
+    def test_tracer_creates_directory_structure(tmp_path):
+        """Kiểm tra SessionTracer tạo đúng cấu trúc thư mục {timestamp}_{session_id[:8]}."""
+        session_id = "session-abc-12345678"
+        tracer = SessionTracer(session_id=session_id, base_dir=tmp_path)
+    
+        trace_dir = tracer.get_trace_dir()
+>       assert trace_dir.exists()
+               ^^^^^^^^^^^^^^^^
+E       AttributeError: 'NoneType' object has no attribute 'exists'
+
+..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py:16: AttributeError
+___________________ test_tracer_log_text_and_sql_artifacts ____________________
+
+tmp_path = WindowsPath('C:/Users/kinng/AppData/Local/Temp/gate6-pytest-oed_2532/pytest/test_tracer_log_text_and_sql_a0')
+
+    def test_tracer_log_text_and_sql_artifacts(tmp_path):
+        """Kiểm tra ghi tệp .md và .sql giữ nguyên định dạng và font tiếng Việt UTF-8."""
+        tracer = SessionTracer(session_id="session-test-text", base_dir=tmp_path)
+    
+        # Ghi Markdown context
+        md_content = "# Ngữ cảnh Lược đồ\n- Bảng: `orders`, `customer`\n- Phân khúc: Ô tô"
+        md_path = tracer.log_artifact("02_schema_context.md", md_content)
+    
+>       assert md_path is not None
+E       assert None is not None
+
+..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py:31: AssertionError
+________________ test_tracer_log_json_dict_and_pydantic_model _________________
+
+tmp_path = WindowsPath('C:/Users/kinng/AppData/Local/Temp/gate6-pytest-oed_2532/pytest/test_tracer_log_json_dict_and_0')
+
+    def test_tracer_log_json_dict_and_pydantic_model(tmp_path):
+        """Kiểm tra ghi dữ liệu dict và Pydantic model sang file .json chuẩn UTF-8."""
+        tracer = SessionTracer(session_id="session-test-json", base_dir=tmp_path)
+    
+        # Ghi Dict thông thường
+        question_data = {
+            "question": "Top 5 khách hàng năm 1995",
+            "role": "Analyst",
+            "dialect": "duckdb",
+        }
+        q_path = tracer.log_artifact("00_question.json", question_data)
+>       assert q_path is not None
+E       assert None is not None
+
+..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py:55: AssertionError
+______________________ test_tracer_log_summary_metadata _______________________
+
+tmp_path = WindowsPath('C:/Users/kinng/AppData/Local/Temp/gate6-pytest-oed_2532/pytest/test_tracer_log_summary_metada0')
+
+    def test_tracer_log_summary_metadata(tmp_path):
+        """Kiểm tra ghi tệp metadata.json tóm tắt phiên truy vấn."""
+        tracer = SessionTracer(session_id="session-test-meta", base_dir=tmp_path)
+    
+        meta_path = tracer.log_summary(
+            status="SUCCESS",
+            total_time_ms=450.5,
+            retry_count=1,
+            question="Doanh thu 1995",
+        )
+    
+>       assert meta_path is not None
+E       assert None is not None
+
+..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py:92: AssertionError
+=========================== short test summary info ===========================
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:79: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:117: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:159: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:176: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:232: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:293: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:366: Run via scripts/run_chat_first_backend.py
+SKIPPED [1] ..\gate6-commits-j4fngl7z\tests\test_chat_first_baseline.py:471: Run via scripts/run_chat_first_backend.py
+ERROR ..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py::test_supervisor_shared_async_checkpointer_reuses_graph
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_analytics_graph.py::test_analytics_graph_single_query_flow
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_analytics_planner.py::test_planner_complex_question_multi_tasks
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py::test_synthesize_kpi_only
+FAILED ..\gate6-commits-j4fngl7z\tests\agents\test_response_synthesizer.py::test_synthesize_column_case_insensitivity
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_analyst_pii_zero_dispatch[SELECT c_phone FROM customer LIMIT 1]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_analyst_pii_zero_dispatch[SELECT * FROM supplier LIMIT 1]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_analyst_pii_zero_dispatch[WITH p AS (SELECT c_acctbal FROM customer) SELECT SUM(c_acctbal) FROM p]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[approve]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[reject]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_approval_owner_concurrency_terminal[expire]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[missing_budget]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[bad_budget]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[sql]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[source]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[session]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[turn]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[task]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[owner_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[approval_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_manual_binding_fails_closed[approval_wrong]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_performance_manual_no_provider
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_real_worker_cleanup
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_expiry_wire_has_timezone
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_duplicate_create_one_execution
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_pending_role_downgrade_real_auth
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[turn]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[task]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[owner_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[approval_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_shape]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_invalid]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[duplicate_task]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[trace_shape]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[context_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[context_changed]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[artifact_missing]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[reject_trace_shape]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_chat_binding_fails_closed[reject_plan_shape]
+FAILED ..\gate6-commits-j4fngl7z\tests\api\test_gate6_c04.py::test_c04_explain_cap_at_dispatch
+FAILED ..\gate6-commits-j4fngl7z\tests\test_graph_lifecycle.py::test_supervisor_shared_async_checkpointer_reuses_graph
+FAILED ..\gate6-commits-j4fngl7z\tests\test_phase8_account_activity.py::test_turn_trace_is_scoped_to_conversation_owner
+FAILED ..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py::test_tracer_creates_directory_structure
+FAILED ..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py::test_tracer_log_text_and_sql_artifacts
+FAILED ..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py::test_tracer_log_json_dict_and_pydantic_model
+FAILED ..\gate6-commits-j4fngl7z\tests\utils\test_session_tracer.py::test_tracer_log_summary_metadata
+45 failed, 1026 passed, 8 skipped, 1 error in 243.75s (0:04:03)

@@ -1,12 +1,34 @@
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models.chat_models import BaseChatModel
 
-from src.config import get_settings
+from src.agents.analytics.query_budget import (
+    BudgetExhaustedError,
+    compute_provider_call_params,
+    get_active_query_budget,
+)
+from src.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
+
+
+def llm_configuration_ready(settings: Settings) -> bool:
+    """Kiểm tra cấu hình cục bộ, không gửi yêu cầu đến nhà cung cấp."""
+    keys = {
+        "openai": settings.openai_api_key,
+        "gemini": settings.gemini_api_key,
+        "deepseek": settings.deepseek_api_key,
+        "mistral": settings.mistral_api_key,
+    }
+    key = (keys.get(settings.llm_provider) or "").strip()
+    models = (settings.tier1_model, settings.tier2_model)
+    return bool(
+        key
+        and not key.lower().startswith(("your-", "sk-your-", "your_", "sk-your_"))
+        and all(model and model.strip() for model in models)
+    )
 
 
 def get_chat_model(
@@ -15,6 +37,8 @@ def get_chat_model(
     temperature: float | None = None,
     max_tokens: int | None = None,
     provider: Literal["openai", "gemini", "deepseek", "mistral"] | None = None,
+    timeout: float | None = None,
+    max_retries: int | None = None,
 ) -> BaseChatModel | None:
     """Khởi tạo Chat Model trung tâm cho toàn bộ hệ thống thông qua init_chat_model.
 
@@ -60,6 +84,19 @@ def get_chat_model(
                 settings.tier1_model if tier == "tier1" else settings.tier2_model
             )
 
+    active_budget = get_active_query_budget()
+    resolved_timeout, resolved_retries = compute_provider_call_params(
+        active_budget,
+        provider=active_provider,
+        explicit_timeout=timeout,
+        explicit_max_retries=max_retries,
+    )
+    extra_kwargs: dict[str, Any] = {}
+    if resolved_timeout is not None:
+        extra_kwargs["timeout"] = resolved_timeout
+    if resolved_retries is not None:
+        extra_kwargs["max_retries"] = resolved_retries
+
     try:
         if active_provider == "openai":
             if not settings.openai_api_key:
@@ -73,6 +110,7 @@ def get_chat_model(
                 api_key=settings.openai_api_key,
                 temperature=temp,
                 max_tokens=max_toks,
+                **extra_kwargs,
             )
 
         elif active_provider == "gemini":
@@ -87,6 +125,7 @@ def get_chat_model(
                 api_key=settings.gemini_api_key,
                 temperature=temp,
                 max_tokens=max_toks,
+                **extra_kwargs,
             )
 
         elif active_provider == "deepseek":
@@ -101,6 +140,7 @@ def get_chat_model(
                 api_key=settings.deepseek_api_key,
                 temperature=temp,
                 max_tokens=max_toks,
+                **extra_kwargs,
             )
 
         elif active_provider == "mistral":
@@ -115,8 +155,11 @@ def get_chat_model(
                 api_key=settings.mistral_api_key,
                 temperature=temp,
                 max_tokens=max_toks,
+                **extra_kwargs,
             )
 
+    except BudgetExhaustedError:
+        raise
     except Exception as exc:  # noqa: BLE001
         logger.warning(
             "Lỗi khi khởi tạo Chat Model (%s / %s): %s.",

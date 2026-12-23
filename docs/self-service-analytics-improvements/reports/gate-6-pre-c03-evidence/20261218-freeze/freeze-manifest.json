@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "status": "READY_FOR_C03",
+  "frozen": true,
+  "freeze_kind": "logical content snapshot, no filesystem lock",
+  "created_utc": "2026-12-18T05:02:28.151998+00:00",
+  "runtime_sha256": "cf0486af52eae9f1678f2219795a711635ca6ce62ba13c5322bea39e2fafa9e5",
+  "runtime_entries": 535,
+  "runtime_inventory_sha256": "b89cac750b340fe1d88fd727df121cf3ba214ffa135d255242e2fb0a1cd0b244",
+  "head": "82573df39bda285f69027b8fe76e79da55f70290",
+  "branch": "codex/chat-first-baseline",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "warehouse_row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "source_provenance_limit": "Existing local TPC-H warehouse, bytes and 8 row counts match G0 manifests; original generation command/seed not independently observed. No original opened by connector, migrated or seeded; byte copy opened read_only.",
+  "oracle_component_hashes": [
+    {
+      "path": "evals/self_service_runner.py",
+      "bytes": 117275,
+      "sha256": "14136e0d914d22df1bde9995de5cdd0073412e1eec6f9f0fc98558693c61020d",
+      "tracked": false
+    },
+    {
+      "path": "evals/self_service_period_projection.py",
+      "bytes": 10463,
+      "sha256": "31bd4cd16e8e2b0cfb4837436021e78e15d4d8fe197273242ddeb02f10017770",
+      "tracked": false
+    },
+    {
+      "path": "evals/self_service_contracts.py",
+      "bytes": 14961,
+      "sha256": "3319adfc87fe0408526a911a520cd11ad09198a8991b26aaaae73185746013c3",
+      "tracked": false
+    },
+    {
+      "path": "evals/self_service_oracle.py",
+      "bytes": 25105,
+      "sha256": "36f3bdc18e181d9a09d7db6ffb6796ceb8199a218fcbf9d4cce49fef3f02807b",
+      "tracked": false
+    },
+    {
+      "path": "evals/self_service_worker.py",
+      "bytes": 29637,
+      "sha256": "b8213c8541f41195ce205a0164192cff8263cddfceb1838fb4c52088e5d83b8d",
+      "tracked": false
+    },
+    {
+      "path": "scripts/run_chat_first_backend.py",
+      "bytes": 11912,
+      "sha256": "33778697616ac131a87a58d30ccaab4e2578a30d45b4ab130bdfa841c425d8ed",
+      "tracked": true
+    },
+    {
+      "path": "tests/evals/test_self_service_runner.py",
+      "bytes": 118681,
+      "sha256": "aa8f1e5ed6ab2a2295801a8dd90dd27a266eb3fdf9596ac0bf935c5d1538bdde",
+      "tracked": false
+    }
+  ],
+  "dependency_files": [
+    {
+      "path": "pyproject.toml",
+      "sha256": "2c712be6a298f1b234d60e7ef80300d253e936b5a8aa0603d578041758f3b15d"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "5d62b02009c272e0fc8eb19ffc43361bb8a78e73c7d4ace8c98c83734fc98093"
+    },
+    {
+      "path": "constraints-c06.txt",
+      "sha256": "3ed6d94b614cef239a409945ed6d8807a36af3ce556b962f203fcb1e4546053d"
+    },
+    {
+      "path": "src/frontend/package.json",
+      "sha256": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879"
+    },
+    {
+      "path": "src/frontend/package-lock.json",
+      "sha256": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550"
+    }
+  ],
+  "python_distributions_sha256": "dfb7823c3c30da13cffe0780593d2d12678bad5bb136c3d35841042240fb8ed7",
+  "python": "3.11.9",
+  "node": "v24.16.0",
+  "npm": "12.2.1",
+  "linux_image": "sha256:b715ed62669ac44659af0a7f81ebc15a61426640a228c691af1acfbbd39afc93",
+  "planned_live_settings": {
+    "LLM_PROVIDER": "gemini",
+    "TIER1_MODEL": "gemini-3.5-flash-lite",
+    "TIER2_MODEL": "gemini-3.5-flash-lite"
+  },
+  "live_allowlist": {
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "default_row_limit": 1000,
+    "supervisor_tool_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_limit": 20,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "api_role": "Analyst",
+    "demo_auth": false,
+    "langchain_tracing": false
+  },
+  "settings_policy": "Enforce allowlist in isolated worker and verify at each launch; credentials excluded",
+  "denominators_sha256": "0ea0d20d88761b02ab808a1210395e5222b2eb675504ade0c64211c631765c16",
+  "source_denominators_sha256": "ee54aa8b3903e2817aa6d38919c1845bab949f3184fe57a35203675a8d43060e",
+  "demo_sha256": "d3e8ea383ef9a1db871f6a2298d0744f6efa214bc5d8d652a2788238ab5ca2b6",
+  "storage_snapshot_sha256": "fbb0b85de02bd5284966a0f12c0568bc75f109176af5ad4453f80ed1bf88bb63",
+  "reviewers": {
+    "code": "Sol 6.1 XHigh G04; C02 scorer review recorded",
+    "narrative": "Codex separate post-capture rubric review; Gemini application generates answers",
+    "narrative_status": "PENDING_REVIEW"
+  },
+  "waivers": [
+    {
+      "scope": "Workspace HITL at exact 360x800 and real Chrome 200% zoom",
+      "decision": "User accepted deferral before C03",
+      "risk": "Potential clipping/reflow remains unverified",
+      "status": "WAIVED"
+    }
+  ],
+  "known_failures": {
+    "linux_failed": 13,
+    "new_vs_baseline": 0,
+    "teardown_errors": 1,
+    "skipped": 8,
+    "disposition": "Existing baseline; full Linux FAIL, Windows wrapper passes"
+  },
+  "evidence": "gate-6-pre-c03-g04-recheck.md",
+  "acceptance_live_executed": false,
+  "gate_6_pass": false,
+  "invalidation": "Runtime, source, oracle, dataset, dependency, settings or storage policy changes require revalidation and refreeze."
+}

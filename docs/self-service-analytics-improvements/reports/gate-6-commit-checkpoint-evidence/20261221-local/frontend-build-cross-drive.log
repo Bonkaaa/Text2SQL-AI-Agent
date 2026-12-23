@@ -1,0 +1,13 @@
+npm notice run text2sql-frontend@0.1.0 build
+npm notice run next build
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+Failed to compile.
+
+Module not found: Error: Can't resolve './D:/Text2SQL-AI-Agent/src/frontend/node_modules/next/dist/client/next.js' in 'C:\Users\kinng\AppData\Local\Temp\gate6-web-4rbuefxb'
+
+Module not found: Error: Can't resolve './D:/Text2SQL-AI-Agent/src/frontend/node_modules/next/dist/client/app-next.js' in 'C:\Users\kinng\AppData\Local\Temp\gate6-web-4rbuefxb'
+
+
+> Build failed because of webpack errors

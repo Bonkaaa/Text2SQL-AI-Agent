@@ -1,0 +1,32 @@
+{
+  "label": "ruff-evidence",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-m",
+    "ruff",
+    "check",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\align_build.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\approval_export_probe.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\final_context_inventory.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\finalize_manifest.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\migration_probe.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\persistence_probe.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\prepare_candidate.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\prepare_migration_fixture.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\runtime_probe.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\smoke.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\snapshot.py",
+    "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c05-evidence\\20261216T123547Z-c05\\ui_rerun_probe.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\c03_campaign.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\c03_refreeze.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\c03_refreeze_v5.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\c03_refreeze_v7.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\rotate_c03_holdout.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\rotate_c03_holdout_v5.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\rotate_c03_holdout_v6.py",
+    "D:\\Text2SQL-AI-Agent\\scripts\\smoke_intent_draft_provider.py"
+  ],
+  "cwd": "D:\\Text2SQL-AI-Agent",
+  "exit_code": 0,
+  "duration_seconds": 0.18
+}

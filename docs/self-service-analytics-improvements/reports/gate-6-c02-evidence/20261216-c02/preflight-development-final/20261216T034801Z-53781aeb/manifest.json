@@ -1,0 +1,68 @@
+{
+  "schema_version": 2,
+  "scorer_version": "g6-c02-v1",
+  "scorer_sha256": "14136e0d914d22df1bde9995de5cdd0073412e1eec6f9f0fc98558693c61020d",
+  "run_id": "20261216T034801Z-53781aeb",
+  "run_label": "g6-c02-development-final",
+  "created_at": "2026-12-16T03:48:02.734239+00:00",
+  "git_commit": "82573df39bda285f69027b8fe76e79da55f70290",
+  "app_code_dirty": true,
+  "app_source_sha256": "24ccf53d0163e6b0b2af6b9d0c510abb5bcedc20024e0003b732ad90ca887ce1",
+  "dataset": "self_service_development_vi.json",
+  "dataset_schema_version": 2,
+  "dataset_sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+  "split": "development",
+  "warehouse_name": "tpch.duckdb",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "runtime": {
+    "python": "3.11.9",
+    "duckdb": "1.5.5",
+    "sqlglot": "30.18.0"
+  },
+  "platform": "win32",
+  "provider": {
+    "mode": "offline"
+  },
+  "timeouts_seconds": {
+    "startup": 60,
+    "case": 180,
+    "shutdown_grace": 10
+  },
+  "settings_allowlist": {
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "default_row_limit": 1000,
+    "supervisor_tool_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_limit": 20,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "api_role": "Analyst",
+    "demo_auth": false,
+    "langchain_tracing": false
+  },
+  "settings_enforcement": {
+    "application_settings": "Passed to the worker and enforced by app configuration where consumed.",
+    "max_retries": "Application setting, clamped to the task executor hard maximum of three retries.",
+    "runner_watchdogs": "startup, case, and shutdown_grace values are enforced by the parent process.",
+    "not_observed": [
+      "No claim is made that every application setting has a runtime enforcement hook.",
+      "Settings outside settings_allowlist are not included in this manifest."
+    ]
+  }
+}

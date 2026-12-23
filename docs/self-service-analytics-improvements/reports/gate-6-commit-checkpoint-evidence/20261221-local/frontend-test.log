@@ -1,0 +1,70 @@
+npm notice run text2sql-frontend@0.1.0 test
+npm notice run vitest run
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 C:/Users/kinng/AppData/Local/Temp/gate6-web-4rbuefxb
+
+ ✓ components/analyses/__tests__/analysis-contract.test.ts  (11 tests) 17ms
+ ✓ hooks/__tests__/useWorkspace-multiturn.test.ts  (30 tests) 609ms
+ ✓ hooks/__tests__/useWorkspace.test.ts  (7 tests) 882ms
+ ✓ components/workspace/__tests__/analysis-scope-bar.test.tsx  (5 tests) 644ms
+ ✓ app/(app)/analyses/__tests__/analyses-list.test.tsx  (5 tests) 2339ms
+ ✓ components/workspace/__tests__/conversation.test.tsx  (11 tests) 898ms
+ ✓ components/workspace/__tests__/results.test.tsx  (8 tests) 1405ms
+ ✓ app/(app)/history/__tests__/history.test.tsx  (4 tests) 1132ms
+ ✓ app/(app)/workspace/__tests__/workspace-integration.test.tsx  (3 tests) 1927ms
+ ✓ components/workspace/views/ChartView.test.tsx  (18 tests) 2791ms
+ ✓ app/(app)/overview/__tests__/overview.test.tsx  (9 tests) 6507ms
+ ✓ lib/__tests__/api-client-phase3.test.ts  (7 tests) 71ms
+ ✓ hooks/__tests__/workspace-trace-stream.test.ts  (9 tests) 382ms
+ ✓ components/workspace/__tests__/verification-summary.test.tsx  (4 tests) 535ms
+ ✓ hooks/__tests__/workspace-message-state.test.ts  (13 tests) 15ms
+ ✓ context/__tests__/AuthContext.test.tsx  (2 tests) 397ms
+ ✓ components/layout/__tests__/AppSidebar.test.tsx  (6 tests) 1164ms
+ ✓ context/__tests__/auth.test.tsx  (5 tests) 519ms
+ ✓ components/workspace/views/__tests__/sql-viewer.test.tsx  (6 tests) 582ms
+ ✓ app/(app)/analyses/[id]/__tests__/analysis-detail.test.tsx  (15 tests) 10254ms
+ ✓ lib/__tests__/api-client.test.ts  (4 tests) 23ms
+ ✓ context/__tests__/theme-preference.test.tsx  (2 tests) 493ms
+ ✓ components/analyses/__tests__/save-analysis-dialog.test.tsx  (3 tests) 728ms
+ ✓ components/workspace/__tests__/conversation-drawer.test.tsx  (3 tests) 627ms
+ ✓ components/workspace/__tests__/trace-live.test.tsx  (5 tests) 602ms
+ ✓ lib/__tests__/sql-formatter.test.ts  (10 tests) 19ms
+ ✓ data/__tests__/catalog.test.ts  (4 tests) 14ms
+ ✓ context/__tests__/language.test.tsx  (5 tests) 67ms
+ ✓ app/(auth)/login/__tests__/login.test.tsx  (6 tests) 1255ms
+ ✓ hooks/__tests__/useQueryHistory.test.ts  (1 test) 170ms
+ ✓ components/sources/__tests__/schema-components.test.tsx  (3 tests) 663ms
+ ✓ app/(app)/settings/__tests__/settings.test.tsx  (4 tests) 732ms
+ ✓ hooks/__tests__/useSettings.test.ts  (4 tests) 55ms
+ ✓ lib/__tests__/storage.test.ts  (4 tests) 18ms
+ ✓ tests/FullAppSmokeIntegration.test.tsx  (7 tests) 1028ms
+ ✓ components/workspace/__tests__/workspace-notifications.test.tsx  (2 tests) 354ms
+ ✓ app/(app)/dashboard/__tests__/dashboard-kpi.test.tsx  (2 tests) 353ms
+ ✓ components/layout/__tests__/NotificationBell.test.tsx  (1 test) 443ms
+ ✓ app/(app)/workspace/__tests__/save-query-flow.test.tsx  (1 test) 1068ms
+ ✓ app/(app)/data-sources/__tests__/data-sources-integration.test.tsx  (1 test) 718ms
+ ✓ hooks/__tests__/useSavedQueries.test.ts  (3 tests) 143ms
+ ✓ components/layout/__tests__/DatabaseSwitcher.test.tsx  (1 test) 374ms
+ ✓ components/auth/__tests__/AuthGuard.test.tsx  (2 tests) 94ms
+ ✓ lib/__tests__/localized-numbers.test.ts  (2 tests) 6ms
+ ✓ app/(app)/saved-queries/__tests__/saved-queries.test.tsx  (1 test) 5ms
+ ✓ components/workspace/__tests__/task-description.test.tsx  (2 tests) 69ms
+stderr | app/(app)/dashboard/__tests__/dashboard-chart.test.tsx > Dashboard activity chart > renders the seven days supplied by the server
+The width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(220) or use aspect(undefined) to control the
+       height and width.
+
+ ✓ app/(app)/dashboard/__tests__/dashboard-chart.test.tsx  (1 test) 69ms
+
+ Test Files  47 passed (47)
+      Tests  262 passed (262)
+   Start at  17:01:36
+   Duration  43.71s (transform 7.45s, setup 39.85s, collect 101.18s, tests 43.26s, environment 182.82s, prepare 37.90s)
+
+npm notice
+npm notice New patch version of npm available! 12.2.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

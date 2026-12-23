@@ -1,0 +1,443 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1635" height="1025" viewBox="0 0 1635 1025">
+<defs>
+  <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#E2E8F0"/>
+  </pattern>
+  <filter id="card-shadow" x="-5%" y="-5%" width="112%" height="112%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect width="1635" height="1025" fill="#FFFFFF"/>
+<rect width="1635" height="1025" fill="url(#dot-grid)"/>
+<rect x="0" y="0" width="1635" height="74" fill="#FFFFFF" opacity="0.96"/>
+<line x1="0" y1="74" x2="1635" y2="74" stroke="#E2E8F0" stroke-width="1.2"/>
+<text x="32" y="34" fill="#0F172A" font-size="20" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">ERD Cơ Sở Dữ Liệu Ứng Dụng &amp; Người Dùng (OLTP — SQLite)</text>
+<text x="32" y="56" fill="#475569" font-size="12.5" font-family="Segoe UI, Inter, Arial, sans-serif">data/app.db  •  8 bảng SQLAlchemy 2.0 ORM  •  Tài khoản, Hội thoại, SQL Workbench, HITL &amp; Audit Log</text>
+<rect x="0" y="979" width="1635" height="46" fill="#FFFFFF" opacity="0.96"/>
+<line x1="0" y1="979" x2="1635" y2="979" stroke="#E2E8F0" stroke-width="1.2"/>
+<rect x="32" y="990" width="12" height="12" rx="3" fill="#1D4ED8"/><text x="50" y="1000" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Người dùng</text>
+<rect x="138.0" y="990" width="12" height="12" rx="3" fill="#047857"/><text x="156.0" y="1000" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Hội thoại &amp; Lưu trữ</text>
+<rect x="305.2" y="990" width="12" height="12" rx="3" fill="#6D28D9"/><text x="323.2" y="1000" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">SQL Workbench</text>
+<rect x="431.59999999999997" y="990" width="12" height="12" rx="3" fill="#BE123C"/><text x="449.59999999999997" y="1000" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Kiểm toán &amp; HITL</text>
+<text x="1603" y="1000" text-anchor="end" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Nét liền: Foreign Key (CASCADE)  |  Nét đứt: Tham chiếu logic (Audit/HITL)  |  ?: Nullable</text>
+<text x="1564.0" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Unique</text>
+<rect x="1530.0" y="31" width="28" height="15" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.9"/><text x="1544.0" y="42" text-anchor="middle" fill="#5B21B6" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="1440.5" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Foreign Key</text>
+<rect x="1406.5" y="31" width="28" height="15" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.9"/><text x="1420.5" y="42" text-anchor="middle" fill="#1E40AF" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="1317.0" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Primary Key</text>
+<rect x="1283.0" y="31" width="28" height="15" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9"/><text x="1297.0" y="42" text-anchor="middle" fill="#92400E" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<path d="M 460.0 441.0 L 423.0 441.0 Q 415.0 441.0 415.0 433.0 L 415.0 208.0 Q 415.0 200.0 407.0 200.0 L 370.0 200.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="453.0" y1="435.0" x2="453.0" y2="447.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="448.0" y1="435.0" x2="448.0" y2="447.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="383.0" y1="200.0" x2="371.0" y2="193.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="383.0" y1="200.0" x2="371.0" y2="207.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="384.0" y1="205.0" x2="384.0" y2="195.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 615.0 385.0 L 615.0 352.5 L 615.0 352.5 L 615.0 320.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="621.0" y1="378.0" x2="609.0" y2="378.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="621.0" y1="373.0" x2="609.0" y2="373.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="615.0" y1="333.0" x2="622.0" y2="321.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="615.0" y1="333.0" x2="608.0" y2="321.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="610.0" y1="334.0" x2="620.0" y2="334.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 615.0 677.0 L 615.0 711.0 L 615.0 711.0 L 615.0 745.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="609.0" y1="684.0" x2="621.0" y2="684.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="609.0" y1="689.0" x2="621.0" y2="689.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="615.0" y1="732.0" x2="608.0" y2="744.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="615.0" y1="732.0" x2="622.0" y2="744.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="620.0" y1="731.0" x2="610.0" y2="731.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 770.0 441.0 L 797.5 441.0 Q 805.5 441.0 805.5 433.0 L 805.5 188.0 Q 805.5 180.0 813.5 180.0 L 865.0 180.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="777.0" y1="447.0" x2="777.0" y2="435.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="782.0" y1="447.0" x2="782.0" y2="435.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="852.0" y1="180.0" x2="864.0" y2="187.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="852.0" y1="180.0" x2="864.0" y2="173.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="851.0" y1="175.0" x2="851.0" y2="185.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 1020.0 296.0 L 1020.0 328.0 L 1020.0 328.0 L 1020.0 360.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="1014.0" y1="303.0" x2="1026.0" y2="303.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1014.0" y1="308.0" x2="1026.0" y2="308.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1020.0" y1="347.0" x2="1013.0" y2="359.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1020.0" y1="347.0" x2="1027.0" y2="359.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1025.0" y1="346.0" x2="1015.0" y2="346.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 770.0 441.0 L 821.5 441.0 Q 829.5 441.0 829.5 449.0 L 829.5 722.0 Q 829.5 730.0 837.5 730.0 L 865.0 730.0" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6,4" stroke-linejoin="round"/>
+<line x1="777.0" y1="447.0" x2="777.0" y2="435.0" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="782.0" y1="447.0" x2="782.0" y2="435.0" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="852.0" y1="730.0" x2="864.0" y2="737.0" stroke="#94A3B8" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="852.0" y1="730.0" x2="864.0" y2="723.0" stroke="#94A3B8" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="851.0" y1="725.0" x2="851.0" y2="735.0" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 1175.0 156.0 L 1214.5 156.0 Q 1222.5 156.0 1222.5 164.0 L 1222.5 172.0 Q 1222.5 180.0 1230.5 180.0 L 1270.0 180.0" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6,4" stroke-linejoin="round"/>
+<line x1="1182.0" y1="162.0" x2="1182.0" y2="150.0" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1187.0" y1="162.0" x2="1187.0" y2="150.0" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1257.0" y1="180.0" x2="1269.0" y2="187.0" stroke="#94A3B8" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1257.0" y1="180.0" x2="1269.0" y2="173.0" stroke="#94A3B8" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1256.0" y1="175.0" x2="1256.0" y2="185.0" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>
+<g filter="url(#card-shadow)"><rect x="40" y="120" width="330" height="676" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_sql_runs"><rect x="40" y="120" width="330" height="44" rx="8" ry="8"/><rect x="40" y="156" width="330" height="8"/></clipPath>
+<rect x="40" y="120" width="330" height="44" fill="#6D28D9" clip-path="url(#clip_sql_runs)"/>
+<text x="52" y="139" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">sql_runs</text>
+<text x="52" y="154" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Lịch sử chạy SQL Workbench (26 cột)</text>
+<rect x="50" y="169" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="63.0" y="179" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="82" y="180" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="360" y="180" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="41" y="188" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="188" x2="369" y2="188" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="50" y="193" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="63.0" y="203" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<rect x="80" y="193" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="93.0" y="203" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="112" y="204" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_id</text>
+<text x="360" y="204" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="41" y1="212" x2="369" y2="212" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="50" y="217" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="63.0" y="227" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="82" y="228" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">request_id</text>
+<text x="360" y="228" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(36)</text>
+<rect x="41" y="236" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="236" x2="369" y2="236" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="252" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">submitted_sql</text>
+<text x="360" y="252" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<line x1="41" y1="260" x2="369" y2="260" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="276" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">sql</text>
+<text x="360" y="276" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<rect x="41" y="284" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="284" x2="369" y2="284" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="300" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">status</text>
+<text x="360" y="300" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<line x1="41" y1="308" x2="369" y2="308" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="324" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">result_json</text>
+<text x="360" y="324" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<rect x="41" y="332" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="332" x2="369" y2="332" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="348" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">columns_json</text>
+<text x="360" y="348" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<line x1="41" y1="356" x2="369" y2="356" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="372" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">data_schema_version</text>
+<text x="360" y="372" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER?</text>
+<rect x="41" y="380" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="380" x2="369" y2="380" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="396" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">data_encoding</text>
+<text x="360" y="396" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(32)?</text>
+<line x1="41" y1="404" x2="369" y2="404" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="420" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">column_types_json</text>
+<text x="360" y="420" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<rect x="41" y="428" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="428" x2="369" y2="428" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="444" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">source_identity_json</text>
+<text x="360" y="444" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<line x1="41" y1="452" x2="369" y2="452" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="468" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">budget_json</text>
+<text x="360" y="468" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<rect x="41" y="476" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="476" x2="369" y2="476" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="492" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">dispatch_record_json</text>
+<text x="360" y="492" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<line x1="41" y1="500" x2="369" y2="500" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="516" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">tables_used_json</text>
+<text x="360" y="516" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<rect x="41" y="524" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="524" x2="369" y2="524" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="540" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">columns_used_json</text>
+<text x="360" y="540" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<line x1="41" y1="548" x2="369" y2="548" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="564" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">row_count</text>
+<text x="360" y="564" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="41" y="572" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="572" x2="369" y2="572" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="588" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">execution_time_ms</text>
+<text x="360" y="588" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">FLOAT</text>
+<line x1="41" y1="596" x2="369" y2="596" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="612" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">estimated_bytes</text>
+<text x="360" y="612" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="41" y="620" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="620" x2="369" y2="620" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="636" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">estimated_rows</text>
+<text x="360" y="636" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER?</text>
+<line x1="41" y1="644" x2="369" y2="644" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="660" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">error_code</text>
+<text x="360" y="660" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(100)?</text>
+<rect x="41" y="668" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="668" x2="369" y2="668" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="684" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">error_message</text>
+<text x="360" y="684" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<line x1="41" y1="692" x2="369" y2="692" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="708" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">expires_at</text>
+<text x="360" y="708" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME?</text>
+<rect x="41" y="716" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="716" x2="369" y2="716" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="732" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">approved_at</text>
+<text x="360" y="732" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME?</text>
+<line x1="41" y1="740" x2="369" y2="740" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="756" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="360" y="756" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<rect x="41" y="764" width="328" height="24" fill="#F8FAFC"/>
+<line x1="41" y1="764" x2="369" y2="764" stroke="#F1F5F9" stroke-width="1"/>
+<text x="52" y="780" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">updated_at</text>
+<text x="360" y="780" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="460" y="100" width="310" height="220" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_saved_queries"><rect x="460" y="100" width="310" height="44" rx="8" ry="8"/><rect x="460" y="136" width="310" height="8"/></clipPath>
+<rect x="460" y="100" width="310" height="44" fill="#047857" clip-path="url(#clip_saved_queries)"/>
+<text x="472" y="119" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">saved_queries</text>
+<text x="472" y="134" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Thư viện truy vấn đã lưu</text>
+<rect x="470" y="149" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="483.0" y="159" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="502" y="160" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="760" y="160" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="461" y="168" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="168" x2="769" y2="168" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="470" y="173" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="483.0" y="183" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="502" y="184" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_id</text>
+<text x="760" y="184" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="461" y1="192" x2="769" y2="192" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="208" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">title</text>
+<text x="760" y="208" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(255)</text>
+<rect x="461" y="216" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="216" x2="769" y2="216" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="232" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">question</text>
+<text x="760" y="232" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<line x1="461" y1="240" x2="769" y2="240" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="256" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">sql</text>
+<text x="760" y="256" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<rect x="461" y="264" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="264" x2="769" y2="264" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="280" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">tag</text>
+<text x="760" y="280" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(100)?</text>
+<line x1="461" y1="288" x2="769" y2="288" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="304" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="760" y="304" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="460" y="385" width="310" height="292" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_users"><rect x="460" y="385" width="310" height="44" rx="8" ry="8"/><rect x="460" y="421" width="310" height="8"/></clipPath>
+<rect x="460" y="385" width="310" height="44" fill="#1D4ED8" clip-path="url(#clip_users)"/>
+<text x="472" y="404" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">users</text>
+<text x="472" y="419" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Tài khoản &amp; phân quyền RBAC</text>
+<rect x="470" y="434" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="483.0" y="444" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="502" y="445" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="760" y="445" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="461" y="453" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="453" x2="769" y2="453" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="470" y="458" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="483.0" y="468" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="502" y="469" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">email</text>
+<text x="760" y="469" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(255)</text>
+<line x1="461" y1="477" x2="769" y2="477" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="493" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">hashed_password</text>
+<text x="760" y="493" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(255)</text>
+<rect x="461" y="501" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="501" x2="769" y2="501" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="517" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">password_version</text>
+<text x="760" y="517" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="461" y1="525" x2="769" y2="525" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="541" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">full_name</text>
+<text x="760" y="541" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(255)</text>
+<rect x="461" y="549" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="549" x2="769" y2="549" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="565" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">theme</text>
+<text x="760" y="565" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(10)</text>
+<line x1="461" y1="573" x2="769" y2="573" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="589" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">role</text>
+<text x="760" y="589" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<rect x="461" y="597" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="597" x2="769" y2="597" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="613" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">is_active</text>
+<text x="760" y="613" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BOOLEAN</text>
+<line x1="461" y1="621" x2="769" y2="621" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="637" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="760" y="637" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<rect x="461" y="645" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="645" x2="769" y2="645" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="661" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">updated_at</text>
+<text x="760" y="661" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="460" y="745" width="310" height="196" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_account_activity"><rect x="460" y="745" width="310" height="44" rx="8" ry="8"/><rect x="460" y="781" width="310" height="8"/></clipPath>
+<rect x="460" y="745" width="310" height="44" fill="#1D4ED8" clip-path="url(#clip_account_activity)"/>
+<text x="472" y="764" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">account_activity</text>
+<text x="472" y="779" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Hoạt động &amp; thông báo tài khoản</text>
+<rect x="470" y="794" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="483.0" y="804" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="502" y="805" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="760" y="805" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="461" y="813" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="813" x2="769" y2="813" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="470" y="818" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="483.0" y="828" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="502" y="829" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_id</text>
+<text x="760" y="829" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="461" y1="837" x2="769" y2="837" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="853" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">kind</text>
+<text x="760" y="853" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<rect x="461" y="861" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="861" x2="769" y2="861" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="877" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">conversation_id</text>
+<text x="760" y="877" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<line x1="461" y1="885" x2="769" y2="885" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="901" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">read</text>
+<text x="760" y="901" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BOOLEAN</text>
+<rect x="461" y="909" width="308" height="24" fill="#F8FAFC"/>
+<line x1="461" y1="909" x2="769" y2="909" stroke="#F1F5F9" stroke-width="1"/>
+<text x="472" y="925" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="760" y="925" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="865" y="100" width="310" height="196" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_conversations"><rect x="865" y="100" width="310" height="44" rx="8" ry="8"/><rect x="865" y="136" width="310" height="8"/></clipPath>
+<rect x="865" y="100" width="310" height="44" fill="#047857" clip-path="url(#clip_conversations)"/>
+<text x="877" y="119" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">conversations</text>
+<text x="877" y="134" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Phiên hội thoại (Threads)</text>
+<rect x="875" y="149" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="888.0" y="159" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="907" y="160" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="1165" y="160" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="866" y="168" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="168" x2="1174" y2="168" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="875" y="173" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="888.0" y="183" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="907" y="184" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_id</text>
+<text x="1165" y="184" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="866" y1="192" x2="1174" y2="192" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="208" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">title</text>
+<text x="1165" y="208" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(255)</text>
+<rect x="866" y="216" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="216" x2="1174" y2="216" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="232" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">title_is_manual</text>
+<text x="1165" y="232" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BOOLEAN?</text>
+<line x1="866" y1="240" x2="1174" y2="240" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="256" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="1165" y="256" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<rect x="866" y="264" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="264" x2="1174" y2="264" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="280" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">updated_at</text>
+<text x="1165" y="280" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="865" y="360" width="310" height="244" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_messages"><rect x="865" y="360" width="310" height="44" rx="8" ry="8"/><rect x="865" y="396" width="310" height="8"/></clipPath>
+<rect x="865" y="360" width="310" height="44" fill="#047857" clip-path="url(#clip_messages)"/>
+<text x="877" y="379" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">messages</text>
+<text x="877" y="394" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Lịch sử tin nhắn &amp; QueryResponse</text>
+<rect x="875" y="409" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="888.0" y="419" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="907" y="420" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="1165" y="420" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="866" y="428" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="428" x2="1174" y2="428" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="875" y="433" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="888.0" y="443" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<rect x="905" y="433" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="918.0" y="443" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="937" y="444" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">conversation_id</text>
+<text x="1165" y="444" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="866" y1="452" x2="1174" y2="452" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="875" y="457" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="888.0" y="467" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="907" y="468" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">sender</text>
+<text x="1165" y="468" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(20)</text>
+<rect x="866" y="476" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="476" x2="1174" y2="476" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="875" y="481" width="26" height="14" rx="3" fill="#EDE9FE" stroke="#A78BFA" stroke-width="0.8"/><text x="888.0" y="491" text-anchor="middle" fill="#5B21B6" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">UQ</text>
+<text x="907" y="492" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">turn_id</text>
+<text x="1165" y="492" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(36)?</text>
+<line x1="866" y1="500" x2="1174" y2="500" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="516" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">content</text>
+<text x="1165" y="516" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<rect x="866" y="524" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="524" x2="1174" y2="524" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="540" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">status</text>
+<text x="1165" y="540" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<line x1="866" y1="548" x2="1174" y2="548" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="564" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">metadata_json</text>
+<text x="1165" y="564" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">JSON?</text>
+<rect x="866" y="572" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="572" x2="1174" y2="572" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="588" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="1165" y="588" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="865" y="650" width="310" height="316" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_audit_logs"><rect x="865" y="650" width="310" height="44" rx="8" ry="8"/><rect x="865" y="686" width="310" height="8"/></clipPath>
+<rect x="865" y="650" width="310" height="44" fill="#BE123C" clip-path="url(#clip_audit_logs)"/>
+<text x="877" y="669" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">audit_logs</text>
+<text x="877" y="684" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Nhật ký kiểm toán bảo mật &amp; chi phí</text>
+<rect x="875" y="699" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="888.0" y="709" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="907" y="710" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">id</text>
+<text x="1165" y="710" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="866" y="718" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="718" x2="1174" y2="718" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="734" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_id</text>
+<text x="1165" y="734" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<line x1="866" y1="742" x2="1174" y2="742" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="758" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">session_id</text>
+<text x="1165" y="758" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<rect x="866" y="766" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="766" x2="1174" y2="766" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="782" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">question</text>
+<text x="1165" y="782" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<line x1="866" y1="790" x2="1174" y2="790" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="806" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">sql</text>
+<text x="1165" y="806" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<rect x="866" y="814" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="814" x2="1174" y2="814" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="830" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">status</text>
+<text x="1165" y="830" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<line x1="866" y1="838" x2="1174" y2="838" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="854" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">bytes_scanned</text>
+<text x="1165" y="854" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="866" y="862" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="862" x2="1174" y2="862" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="878" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">execution_time_ms</text>
+<text x="1165" y="878" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">FLOAT</text>
+<line x1="866" y1="886" x2="1174" y2="886" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="902" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">error_type</text>
+<text x="1165" y="902" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(100)?</text>
+<rect x="866" y="910" width="308" height="24" fill="#F8FAFC"/>
+<line x1="866" y1="910" x2="1174" y2="910" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="926" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">error_detail</text>
+<text x="1165" y="926" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<line x1="866" y1="934" x2="1174" y2="934" stroke="#F1F5F9" stroke-width="1"/>
+<text x="877" y="950" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="1165" y="950" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATETIME</text>
+<g filter="url(#card-shadow)"><rect x="1270" y="100" width="325" height="484" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_pending_approvals"><rect x="1270" y="100" width="325" height="44" rx="8" ry="8"/><rect x="1270" y="136" width="325" height="8"/></clipPath>
+<rect x="1270" y="100" width="325" height="44" fill="#BE123C" clip-path="url(#clip_pending_approvals)"/>
+<text x="1282" y="119" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">pending_approvals</text>
+<text x="1282" y="134" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Hàng đợi duyệt HITL (Cost Guard)</text>
+<rect x="1280" y="149" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="1293.0" y="159" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="1312" y="160" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">approval_id</text>
+<text x="1585" y="160" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<rect x="1271" y="168" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="168" x2="1594" y2="168" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="184" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">session_id</text>
+<text x="1585" y="184" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)</text>
+<line x1="1271" y1="192" x2="1594" y2="192" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="208" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">sql</text>
+<text x="1585" y="208" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT</text>
+<rect x="1271" y="216" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="216" x2="1594" y2="216" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="232" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">task_id</text>
+<text x="1585" y="232" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<line x1="1271" y1="240" x2="1594" y2="240" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="256" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">plan_id</text>
+<text x="1585" y="256" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<rect x="1271" y="264" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="264" x2="1594" y2="264" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="280" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">question_hash</text>
+<text x="1585" y="280" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(64)?</text>
+<line x1="1271" y1="288" x2="1594" y2="288" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="304" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">reason</text>
+<text x="1585" y="304" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<rect x="1271" y="312" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="312" x2="1594" y2="312" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="328" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">estimated_bytes</text>
+<text x="1585" y="328" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="1271" y1="336" x2="1594" y2="336" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="352" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">tables_used</text>
+<text x="1585" y="352" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<rect x="1271" y="360" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="360" x2="1594" y2="360" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="376" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">user_context_json</text>
+<text x="1585" y="376" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<line x1="1271" y1="384" x2="1594" y2="384" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="400" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">status</text>
+<text x="1585" y="400" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(50)</text>
+<rect x="1271" y="408" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="408" x2="1594" y2="408" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="424" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">rejection_reason</text>
+<text x="1585" y="424" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<line x1="1271" y1="432" x2="1594" y2="432" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="448" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">execution_result_json</text>
+<text x="1585" y="448" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">TEXT?</text>
+<rect x="1271" y="456" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="456" x2="1594" y2="456" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="472" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">created_at</text>
+<text x="1585" y="472" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">FLOAT</text>
+<line x1="1271" y1="480" x2="1594" y2="480" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="496" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">consumed</text>
+<text x="1585" y="496" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BOOLEAN</text>
+<rect x="1271" y="504" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="504" x2="1594" y2="504" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="520" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">consumed_at</text>
+<text x="1585" y="520" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">FLOAT?</text>
+<line x1="1271" y1="528" x2="1594" y2="528" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="544" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">processing_started_at</text>
+<text x="1585" y="544" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">FLOAT?</text>
+<rect x="1271" y="552" width="323" height="24" fill="#F8FAFC"/>
+<line x1="1271" y1="552" x2="1594" y2="552" stroke="#F1F5F9" stroke-width="1"/>
+<text x="1282" y="568" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">processing_owner</text>
+<text x="1585" y="568" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR(100)?</text>
+</svg>

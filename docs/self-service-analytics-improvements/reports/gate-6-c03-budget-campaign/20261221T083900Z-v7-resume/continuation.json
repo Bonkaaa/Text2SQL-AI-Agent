@@ -1,0 +1,8 @@
+{
+  "source": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261221T033600Z-v7",
+  "source_checkpoint_sha256": "c0e100f9c9dec88ef4d2c2d75a2691f6c14c86f3634eba8f671d42492b051184",
+  "source_index_sha256": "2791edb247e35793a4efc9f7ab604b03e6685662d65b4f8fd5ab13fce80d9025",
+  "freeze_sha256": "0974dc14548e591377e6b5f7f6a0fb5d8f93b78934e2068ec162a01a29b40102",
+  "completed_chains": 79,
+  "prior_attempts_reference_original": true
+}

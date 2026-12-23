@@ -1,0 +1,351 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1265" height="920" viewBox="0 0 1265 920">
+<defs>
+  <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#E2E8F0"/>
+  </pattern>
+  <filter id="card-shadow" x="-5%" y="-5%" width="112%" height="112%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+</defs>
+<rect width="1265" height="920" fill="#FFFFFF"/>
+<rect width="1265" height="920" fill="url(#dot-grid)"/>
+<rect x="0" y="0" width="1265" height="74" fill="#FFFFFF" opacity="0.96"/>
+<line x1="0" y1="74" x2="1265" y2="74" stroke="#E2E8F0" stroke-width="1.2"/>
+<text x="32" y="34" fill="#0F172A" font-size="20" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">ERD Kho Dữ Liệu Phân Tích TPC-H (OLAP — DuckDB)</text>
+<text x="32" y="56" fill="#475569" font-size="12.5" font-family="Segoe UI, Inter, Arial, sans-serif">data/tpch.duckdb  •  8 bảng chuẩn TPC-H Benchmark  •  Chỉ đọc (Read-Only Analytical Warehouse)</text>
+<rect x="0" y="874" width="1265" height="46" fill="#FFFFFF" opacity="0.96"/>
+<line x1="0" y1="874" x2="1265" y2="874" stroke="#E2E8F0" stroke-width="1.2"/>
+<rect x="32" y="885" width="12" height="12" rx="3" fill="#0F766E"/><text x="50" y="895" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Địa lý (region, nation)</text>
+<rect x="226.4" y="885" width="12" height="12" rx="3" fill="#1D4ED8"/><text x="244.4" y="895" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Đối tác (customer, supplier)</text>
+<rect x="454.8" y="885" width="12" height="12" rx="3" fill="#B45309"/><text x="472.8" y="895" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Sản phẩm &amp; Kho (part, partsupp)</text>
+<rect x="703.6" y="885" width="12" height="12" rx="3" fill="#5B21B6"/><text x="721.6" y="895" fill="#334155" font-size="11.5" font-weight="500" font-family="Segoe UI, Inter, Arial, sans-serif">Giao dịch (orders, lineitem)</text>
+<text x="1233" y="895" text-anchor="end" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Quan hệ 1 ──&lt; N (Crow&#x27;s Foot)  |  PII: Cột nhạy cảm chặn ở tầng RBAC</text>
+<text x="1109.5" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Blocked for Analyst</text>
+<rect x="1071.5" y="31" width="32" height="15" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.9"/><text x="1087.5" y="42" text-anchor="middle" fill="#991B1B" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="982.0" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Foreign Key</text>
+<rect x="948.0" y="31" width="28" height="15" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.9"/><text x="962.0" y="42" text-anchor="middle" fill="#1E40AF" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="858.5" y="42" fill="#475569" font-size="11.5" font-family="Segoe UI, Inter, Arial, sans-serif">Primary Key</text>
+<rect x="824.5" y="31" width="28" height="15" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.9"/><text x="838.5" y="42" text-anchor="middle" fill="#92400E" font-size="9" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<path d="M 197.5 229.0 L 197.5 259.5 L 197.5 259.5 L 197.5 290.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="191.5" y1="236.0" x2="203.5" y2="236.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="191.5" y1="241.0" x2="203.5" y2="241.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="197.5" y1="277.0" x2="190.5" y2="289.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="197.5" y1="277.0" x2="204.5" y2="289.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="202.5" y1="276.0" x2="192.5" y2="276.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 345.0 346.0 L 384.0 346.0 Q 392.0 346.0 392.0 338.0 L 392.0 241.0 Q 392.0 233.0 400.0 233.0 L 455.0 233.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="352.0" y1="352.0" x2="352.0" y2="340.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="357.0" y1="352.0" x2="357.0" y2="340.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="442.0" y1="233.0" x2="454.0" y2="240.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="442.0" y1="233.0" x2="454.0" y2="226.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="441.0" y1="228.0" x2="441.0" y2="238.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 345.0 346.0 L 404.0 346.0 Q 412.0 346.0 412.0 354.0 L 412.0 515.0 Q 412.0 523.0 420.0 523.0 L 455.0 523.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="352.0" y1="352.0" x2="352.0" y2="340.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="357.0" y1="352.0" x2="357.0" y2="340.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="442.0" y1="523.0" x2="454.0" y2="530.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="442.0" y1="523.0" x2="454.0" y2="516.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="441.0" y1="518.0" x2="441.0" y2="528.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 775.0 161.0 L 824.5 161.0 Q 832.5 161.0 832.5 169.0 L 832.5 177.0 Q 832.5 185.0 840.5 185.0 L 890.0 185.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="782.0" y1="167.0" x2="782.0" y2="155.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="787.0" y1="167.0" x2="787.0" y2="155.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="877.0" y1="185.0" x2="889.0" y2="192.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="877.0" y1="185.0" x2="889.0" y2="178.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="876.0" y1="180.0" x2="876.0" y2="190.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 1050.0 373.0 L 1050.0 394.0 L 1050.0 394.0 L 1050.0 415.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="1044.0" y1="380.0" x2="1056.0" y2="380.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1044.0" y1="385.0" x2="1056.0" y2="385.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1050.0" y1="402.0" x2="1043.0" y2="414.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1050.0" y1="402.0" x2="1057.0" y2="414.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="1055.0" y1="401.0" x2="1045.0" y2="401.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 615.0 615.0 L 615.0 635.0 L 615.0 635.0 L 615.0 655.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="609.0" y1="622.0" x2="621.0" y2="622.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="609.0" y1="627.0" x2="621.0" y2="627.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="615.0" y1="642.0" x2="608.0" y2="654.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="615.0" y1="642.0" x2="622.0" y2="654.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="620.0" y1="641.0" x2="610.0" y2="641.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 345.0 616.0 L 392.0 616.0 Q 400.0 616.0 400.0 624.0 L 400.0 703.0 Q 400.0 711.0 408.0 711.0 L 455.0 711.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="352.0" y1="622.0" x2="352.0" y2="610.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="357.0" y1="622.0" x2="357.0" y2="610.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="442.0" y1="711.0" x2="454.0" y2="718.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="442.0" y1="711.0" x2="454.0" y2="704.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="441.0" y1="706.0" x2="441.0" y2="716.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 775.0 711.0 L 814.5 711.0 Q 822.5 711.0 822.5 703.0 L 822.5 527.0 Q 822.5 519.0 830.5 519.0 L 890.0 519.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="782.0" y1="717.0" x2="782.0" y2="705.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="787.0" y1="717.0" x2="787.0" y2="705.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="877.0" y1="519.0" x2="889.0" y2="526.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="877.0" y1="519.0" x2="889.0" y2="512.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="876.0" y1="514.0" x2="876.0" y2="524.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M 775.0 735.0 L 834.5 735.0 Q 842.5 735.0 842.5 727.0 L 842.5 551.0 Q 842.5 543.0 850.5 543.0 L 890.0 543.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+<line x1="782.0" y1="741.0" x2="782.0" y2="729.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="787.0" y1="741.0" x2="787.0" y2="729.0" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="877.0" y1="543.0" x2="889.0" y2="550.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="877.0" y1="543.0" x2="889.0" y2="536.0" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/>
+<line x1="876.0" y1="538.0" x2="876.0" y2="548.0" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>
+<g filter="url(#card-shadow)"><rect x="50" y="105" width="295" height="124" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_region"><rect x="50" y="105" width="295" height="44" rx="8" ry="8"/><rect x="50" y="141" width="295" height="8"/></clipPath>
+<rect x="50" y="105" width="295" height="44" fill="#0F766E" clip-path="url(#clip_region)"/>
+<text x="62" y="124" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">region</text>
+<text x="62" y="139" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Địa lý — 5 khu vực</text>
+<rect x="60" y="154" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="73.0" y="164" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="92" y="165" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">r_regionkey</text>
+<text x="335" y="165" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="51" y="173" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="173" x2="344" y2="173" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="189" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">r_name</text>
+<text x="335" y="189" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="51" y1="197" x2="344" y2="197" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="213" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">r_comment</text>
+<text x="335" y="213" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="50" y="290" width="295" height="148" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_nation"><rect x="50" y="290" width="295" height="44" rx="8" ry="8"/><rect x="50" y="326" width="295" height="8"/></clipPath>
+<rect x="50" y="290" width="295" height="44" fill="#0F766E" clip-path="url(#clip_nation)"/>
+<text x="62" y="309" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">nation</text>
+<text x="62" y="324" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Địa lý — 25 quốc gia</text>
+<rect x="60" y="339" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="73.0" y="349" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="92" y="350" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">n_nationkey</text>
+<text x="335" y="350" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="51" y="358" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="358" x2="344" y2="358" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="374" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">n_name</text>
+<text x="335" y="374" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="51" y1="382" x2="344" y2="382" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="60" y="387" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="73.0" y="397" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="92" y="398" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">n_regionkey</text>
+<text x="335" y="398" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<rect x="51" y="406" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="406" x2="344" y2="406" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="422" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">n_comment</text>
+<text x="335" y="422" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="50" y="560" width="295" height="268" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_part"><rect x="50" y="560" width="295" height="44" rx="8" ry="8"/><rect x="50" y="596" width="295" height="8"/></clipPath>
+<rect x="50" y="560" width="295" height="44" fill="#B45309" clip-path="url(#clip_part)"/>
+<text x="62" y="579" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">part</text>
+<text x="62" y="594" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Danh mục sản phẩm / linh kiện</text>
+<rect x="60" y="609" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="73.0" y="619" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="92" y="620" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">p_partkey</text>
+<text x="335" y="620" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="51" y="628" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="628" x2="344" y2="628" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="644" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_name</text>
+<text x="335" y="644" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="51" y1="652" x2="344" y2="652" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="668" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_mfgr</text>
+<text x="335" y="668" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="51" y="676" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="676" x2="344" y2="676" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="692" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_brand</text>
+<text x="335" y="692" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="51" y1="700" x2="344" y2="700" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="716" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_type</text>
+<text x="335" y="716" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="51" y="724" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="724" x2="344" y2="724" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="740" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_size</text>
+<text x="335" y="740" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="51" y1="748" x2="344" y2="748" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="764" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_container</text>
+<text x="335" y="764" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="51" y="772" width="293" height="24" fill="#F8FAFC"/>
+<line x1="51" y1="772" x2="344" y2="772" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="788" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_retailprice</text>
+<text x="335" y="788" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="51" y1="796" x2="344" y2="796" stroke="#F1F5F9" stroke-width="1"/>
+<text x="62" y="812" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">p_comment</text>
+<text x="335" y="812" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="455" y="105" width="320" height="244" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_customer"><rect x="455" y="105" width="320" height="44" rx="8" ry="8"/><rect x="455" y="141" width="320" height="8"/></clipPath>
+<rect x="455" y="105" width="320" height="44" fill="#1D4ED8" clip-path="url(#clip_customer)"/>
+<text x="467" y="124" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">customer</text>
+<text x="467" y="139" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Khách hàng B2B/B2C</text>
+<rect x="465" y="154" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="478.0" y="164" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="497" y="165" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">c_custkey</text>
+<text x="765" y="165" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="456" y="173" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="173" x2="774" y2="173" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="189" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_name</text>
+<text x="765" y="189" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="456" y1="197" x2="774" y2="197" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="202" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="212" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="213" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_address</text>
+<text x="765" y="213" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="456" y="221" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="221" x2="774" y2="221" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="226" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="478.0" y="236" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="497" y="237" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_nationkey</text>
+<text x="765" y="237" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="456" y1="245" x2="774" y2="245" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="250" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="260" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="261" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_phone</text>
+<text x="765" y="261" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="456" y="269" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="269" x2="774" y2="269" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="274" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="284" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="285" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_acctbal</text>
+<text x="765" y="285" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="456" y1="293" x2="774" y2="293" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="309" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_mktsegment</text>
+<text x="765" y="309" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="456" y="317" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="317" x2="774" y2="317" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="333" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">c_comment</text>
+<text x="765" y="333" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="455" y="395" width="320" height="220" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_supplier"><rect x="455" y="395" width="320" height="44" rx="8" ry="8"/><rect x="455" y="431" width="320" height="8"/></clipPath>
+<rect x="455" y="395" width="320" height="44" fill="#1D4ED8" clip-path="url(#clip_supplier)"/>
+<text x="467" y="414" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">supplier</text>
+<text x="467" y="429" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Nhà cung cấp vật tư</text>
+<rect x="465" y="444" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="478.0" y="454" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="497" y="455" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">s_suppkey</text>
+<text x="765" y="455" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="456" y="463" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="463" x2="774" y2="463" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="479" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_name</text>
+<text x="765" y="479" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="456" y1="487" x2="774" y2="487" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="492" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="502" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="503" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_address</text>
+<text x="765" y="503" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="456" y="511" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="511" x2="774" y2="511" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="516" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="478.0" y="526" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="497" y="527" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_nationkey</text>
+<text x="765" y="527" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="456" y1="535" x2="774" y2="535" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="540" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="550" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="551" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_phone</text>
+<text x="765" y="551" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="456" y="559" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="559" x2="774" y2="559" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="564" width="30" height="14" rx="3" fill="#FEE2E2" stroke="#F87171" stroke-width="0.8"/><text x="480.0" y="574" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PII</text>
+<text x="501" y="575" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_acctbal</text>
+<text x="765" y="575" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="456" y1="583" x2="774" y2="583" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="599" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">s_comment</text>
+<text x="765" y="599" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="455" y="655" width="320" height="172" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_partsupp"><rect x="455" y="655" width="320" height="44" rx="8" ry="8"/><rect x="455" y="691" width="320" height="8"/></clipPath>
+<rect x="455" y="655" width="320" height="44" fill="#B45309" clip-path="url(#clip_partsupp)"/>
+<text x="467" y="674" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">partsupp</text>
+<text x="467" y="689" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Tồn kho &amp; giá vốn cung ứng</text>
+<rect x="465" y="704" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="478.0" y="714" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<rect x="495" y="704" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="508.0" y="714" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="527" y="715" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">ps_partkey</text>
+<text x="765" y="715" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="456" y="723" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="723" x2="774" y2="723" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="465" y="728" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="478.0" y="738" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<rect x="495" y="728" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="508.0" y="738" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="527" y="739" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">ps_suppkey</text>
+<text x="765" y="739" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<line x1="456" y1="747" x2="774" y2="747" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="763" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">ps_availqty</text>
+<text x="765" y="763" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="456" y="771" width="318" height="24" fill="#F8FAFC"/>
+<line x1="456" y1="771" x2="774" y2="771" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="787" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">ps_supplycost</text>
+<text x="765" y="787" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="456" y1="795" x2="774" y2="795" stroke="#F1F5F9" stroke-width="1"/>
+<text x="467" y="811" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">ps_comment</text>
+<text x="765" y="811" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="890" y="105" width="320" height="268" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_orders"><rect x="890" y="105" width="320" height="44" rx="8" ry="8"/><rect x="890" y="141" width="320" height="8"/></clipPath>
+<rect x="890" y="105" width="320" height="44" fill="#5B21B6" clip-path="url(#clip_orders)"/>
+<text x="902" y="124" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">orders</text>
+<text x="902" y="139" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Đơn đặt hàng (Header)</text>
+<rect x="900" y="154" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="913.0" y="164" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="932" y="165" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">o_orderkey</text>
+<text x="1200" y="165" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="891" y="173" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="173" x2="1209" y2="173" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="900" y="178" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="913.0" y="188" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="932" y="189" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_custkey</text>
+<text x="1200" y="189" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<line x1="891" y1="197" x2="1209" y2="197" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="213" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_orderstatus</text>
+<text x="1200" y="213" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="891" y="221" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="221" x2="1209" y2="221" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="237" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_totalprice</text>
+<text x="1200" y="237" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="891" y1="245" x2="1209" y2="245" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="261" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_orderdate</text>
+<text x="1200" y="261" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATE</text>
+<rect x="891" y="269" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="269" x2="1209" y2="269" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="285" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_orderpriority</text>
+<text x="1200" y="285" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="891" y1="293" x2="1209" y2="293" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="309" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_clerk</text>
+<text x="1200" y="309" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="891" y="317" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="317" x2="1209" y2="317" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="333" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_shippriority</text>
+<text x="1200" y="333" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">INTEGER</text>
+<line x1="891" y1="341" x2="1209" y2="341" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="357" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">o_comment</text>
+<text x="1200" y="357" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<g filter="url(#card-shadow)"><rect x="890" y="415" width="320" height="436" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/></g>
+<clipPath id="clip_lineitem"><rect x="890" y="415" width="320" height="44" rx="8" ry="8"/><rect x="890" y="451" width="320" height="8"/></clipPath>
+<rect x="890" y="415" width="320" height="44" fill="#5B21B6" clip-path="url(#clip_lineitem)"/>
+<text x="902" y="434" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">lineitem</text>
+<text x="902" y="449" fill="#E2E8F0" font-size="10.2" font-weight="400" font-family="Segoe UI, Inter, Arial, sans-serif">Chi tiết dòng hàng (Fact Table)</text>
+<rect x="900" y="464" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="913.0" y="474" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<rect x="930" y="464" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="943.0" y="474" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="962" y="475" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">l_orderkey</text>
+<text x="1200" y="475" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="891" y="483" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="483" x2="1209" y2="483" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="900" y="488" width="26" height="14" rx="3" fill="#FEF3C7" stroke="#F59E0B" stroke-width="0.8"/><text x="913.0" y="498" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">PK</text>
+<text x="932" y="499" fill="#0F172A" font-size="11.5" font-weight="600" font-family="Consolas, Segoe UI Mono, monospace">l_linenumber</text>
+<text x="1200" y="499" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<line x1="891" y1="507" x2="1209" y2="507" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="900" y="512" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="913.0" y="522" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="932" y="523" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_partkey</text>
+<text x="1200" y="523" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<rect x="891" y="531" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="531" x2="1209" y2="531" stroke="#F1F5F9" stroke-width="1"/>
+<rect x="900" y="536" width="26" height="14" rx="3" fill="#DBEAFE" stroke="#60A5FA" stroke-width="0.8"/><text x="913.0" y="546" text-anchor="middle" fill="#1E40AF" font-size="8.5" font-weight="700" font-family="Segoe UI, Inter, Arial, sans-serif">FK</text>
+<text x="932" y="547" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_suppkey</text>
+<text x="1200" y="547" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">BIGINT</text>
+<line x1="891" y1="555" x2="1209" y2="555" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="571" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_quantity</text>
+<text x="1200" y="571" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<rect x="891" y="579" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="579" x2="1209" y2="579" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="595" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_extendedprice</text>
+<text x="1200" y="595" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="891" y1="603" x2="1209" y2="603" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="619" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_discount</text>
+<text x="1200" y="619" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<rect x="891" y="627" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="627" x2="1209" y2="627" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="643" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_tax</text>
+<text x="1200" y="643" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DECIMAL(15,2)</text>
+<line x1="891" y1="651" x2="1209" y2="651" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="667" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_returnflag</text>
+<text x="1200" y="667" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="891" y="675" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="675" x2="1209" y2="675" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="691" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_linestatus</text>
+<text x="1200" y="691" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="891" y1="699" x2="1209" y2="699" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="715" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_shipdate</text>
+<text x="1200" y="715" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATE</text>
+<rect x="891" y="723" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="723" x2="1209" y2="723" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="739" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_commitdate</text>
+<text x="1200" y="739" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATE</text>
+<line x1="891" y1="747" x2="1209" y2="747" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="763" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_receiptdate</text>
+<text x="1200" y="763" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">DATE</text>
+<rect x="891" y="771" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="771" x2="1209" y2="771" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="787" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_shipinstruct</text>
+<text x="1200" y="787" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<line x1="891" y1="795" x2="1209" y2="795" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="811" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_shipmode</text>
+<text x="1200" y="811" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+<rect x="891" y="819" width="318" height="24" fill="#F8FAFC"/>
+<line x1="891" y1="819" x2="1209" y2="819" stroke="#F1F5F9" stroke-width="1"/>
+<text x="902" y="835" fill="#1E293B" font-size="11.5" font-weight="400" font-family="Consolas, Segoe UI Mono, monospace">l_comment</text>
+<text x="1200" y="835" text-anchor="end" fill="#64748B" font-size="10.2" font-family="Consolas, Segoe UI Mono, monospace">VARCHAR</text>
+</svg>

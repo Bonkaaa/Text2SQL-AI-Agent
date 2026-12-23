@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 
 from src.agents.supervisor import (
@@ -15,8 +16,9 @@ from src.agents.supervisor import (
     reset_default_checkpointer,
     run_supervisor,
 )
+from src.models.analysis import AnalysisContext, ResolvedMetricRef, ResolvedPeriod
+from src.models.artifacts import QueryArtifact
 from src.models.rbac import UserContext, UserRole
-from src.models.state import ClarificationResult
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +43,7 @@ def test_checkpointer_singleton_instance():
     cp1 = get_default_checkpointer()
     cp2 = get_default_checkpointer()
     assert cp1 is cp2
-    assert isinstance(cp1, MemorySaver)
+    assert isinstance(cp1, BaseCheckpointSaver)
 
 
 def test_reset_default_checkpointer():
@@ -95,23 +97,49 @@ def test_multi_turn_context_retention_in_checkpointer(analyst_user):
 
 def test_run_supervisor_uses_shared_checkpointer(analyst_user):
     """Kiểm tra run_supervisor lưu và chia sẻ trạng thái giữa các lần gọi cùng session_id."""
-    clarification_mock = ClarificationResult(needs_clarification=False)
-
+    art_1 = QueryArtifact(
+        task_id="task_1",
+        sql="SELECT SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue FROM lineitem l",
+        status="SUCCESS",
+        columns=["net_revenue"],
+        data=[{"net_revenue": "100.0000"}],
+        row_count=1,
+        data_schema_version=1,
+        data_encoding="typed-v1",
+        column_types={"net_revenue": {"type": "decimal"}},
+    )
+    art_2 = art_1.model_copy(update={"data": [{"net_revenue": "200.0000"}]})
     mock_agent = MagicMock()
     mock_agent.invoke.side_effect = [
-        {"messages": [HumanMessage(content="Câu 1"), AIMessage(content="Đáp án 1")]},
-        {"messages": [HumanMessage(content="Câu 1"), AIMessage(content="Đáp án 1"), HumanMessage(content="Câu 2"), AIMessage(content="Đáp án 2")]},
+        {
+            "messages": [HumanMessage(content="Câu 1"), AIMessage(content="Doanh thu thuần đạt 100.00 USD.")],
+            "artifacts": [art_1],
+        },
+        {
+            "messages": [
+                HumanMessage(content="Câu 1"),
+                AIMessage(content="Doanh thu thuần đạt 100.00 USD."),
+                HumanMessage(content="Câu 2"),
+                AIMessage(content="Doanh thu thuần đạt 200.00 USD."),
+            ],
+            "artifacts": [art_2],
+        },
     ]
 
-    with (
-        patch("src.agents.supervisor.check_clarification_needed", return_value=clarification_mock),
-        patch("src.agents.supervisor.create_text2sql_supervisor", return_value=mock_agent),
+    with patch(
+        "src.agents.supervisor.create_text2sql_supervisor", return_value=mock_agent
     ):
         res1 = run_supervisor(
             question="Câu 1",
             user_context=analyst_user,
             session_id=analyst_user.session_id,
-            skip_clarification=True,
+            bound_context=AnalysisContext(
+                context_id="ctx_mt_1",
+                context_hash="b" * 64,
+                original_question="Câu 1",
+                metrics=[ResolvedMetricRef(metric_id="net_revenue", definition_source="catalog")],
+                period=ResolvedPeriod(kind="all_available"),
+            ),
         )
         assert res1["status"] == "COMPLETED"
 
@@ -119,7 +147,13 @@ def test_run_supervisor_uses_shared_checkpointer(analyst_user):
             question="Câu 2",
             user_context=analyst_user,
             session_id=analyst_user.session_id,
-            skip_clarification=True,
+            bound_context=AnalysisContext(
+                context_id="ctx_mt_2",
+                context_hash="c" * 64,
+                original_question="Câu 2",
+                metrics=[ResolvedMetricRef(metric_id="net_revenue", definition_source="catalog")],
+                period=ResolvedPeriod(kind="all_available"),
+            ),
         )
         assert res2["status"] == "COMPLETED"
         assert len(res2["messages"]) == 4

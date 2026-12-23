@@ -1,0 +1,8 @@
+{
+  "created_utc": "2026-12-18T06:01:39.765613+00:00",
+  "stage": "C:\\Users\\kinng\\AppData\\Local\\Temp\\g6-c03-t2-yqzxzlko",
+  "checkout": "D:\\Text2SQL-AI-Agent",
+  "runtime_sha256": "cf0486af52eae9f1678f2219795a711635ca6ce62ba13c5322bea39e2fafa9e5",
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "isolation": "External byte-verified runtime and warehouse copy; each runner chain creates separate worker storage."
+}

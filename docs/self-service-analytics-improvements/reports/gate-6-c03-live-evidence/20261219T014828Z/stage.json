@@ -1,0 +1,8 @@
+{
+  "stage": "C:\\Users\\kinng\\AppData\\Local\\Temp\\g6-c03-v3-1oafazia",
+  "checkout": "D:\\Text2SQL-AI-Agent",
+  "freeze_sha256": "baaef70fe592733026f129071ff3280f694b58d663cd24dd01dfac39177ca414",
+  "review_approval": "Independent code and holdout/oracle reviews approved before freeze",
+  "credential_label": "user-managed-current-key",
+  "key_switch": "user only"
+}

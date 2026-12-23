@@ -1,15 +1,51 @@
-Cần có check xem hiện tại là có thể chạy nhiều câu lệnh sql không
+Cần có check xem hiện tại là có thể chạy nhiều câu lệnh sql 
+(DONE -> DEPRECATED, now we have Analysis Plan)
 
 check xem là có bộ dữ liệu nào lớn hơn không, loanh quanh tầm 1 đến 2 tr rows
+(DONE => TPC-DS)
 
 Sau mà deploy lên thì nhớ chỉnh lại rule HITL nhé:
    - Hiện tại đang là test 30MB. Khi sang DB lớn (1-2tr rows) dùng công thức Risk Score (% budget, scan ratio, partition key).
    - LƯU Ý KỸ: Danh sách heavy_tables (hiện là lineitem, orders) và cột partition/date filter phải cấu hình động (config-driven / metadata-driven) đổi lại theo schema của DB mới, không hardcode cố định.
+(LATER)
 
-Thêm guardrails cho input và output
+Thêm guardrails cho input và output (ONLY INPUT => DONE)
 
-MCP sql knowledge
+MCP sql knowledge(NOT IMPLEMENTED)
 
 Có thể thêm 1 node trả lời câu hỏi hoặc đề xuất plan ở đoạn route đầu tiên.
 - 1 là route LLM trả lời câu hỏi hoặc gợi ý plan
 - 2 là route vào orchestrator bình thường
+(DONE)
+
+Data Quality
+
+Check kỹ skill cho deepagent nhé
+
+
+Check lại dashboard, cập nhật realtime
+
+Thêm cơ chế sign up
+
+hình như là chưa có cơ chế streaming
+
+
+Test xong:
+- Component 01: Pre-flight Gatekeeper (Regex Guard & LLM Clarify) -> 5/5 PASSED
+- Component 02: Schema & Categorical Retriever (BFS & Literal Match) -> 4/4 PASSED
+- Component 03: Task SQL Generator (DuckDB Dialect & Retry Feedback) -> 3/3 PASSED
+- Component 04: Deterministic Control Pipeline (AST, RBAC, Cost, Warehouse) -> 6/6 PASSED
+- Component 05: Consultation SubAgent (Catalog Q&A, 0 SQL) -> 4/4 PASSED
+- Component 06: Analytics Subgraph (Multi-Query Loop & Data Hydration) -> 4/4 PASSED
+- Component 07: Master Deep Agent Supervisor (Pure Orchestrator) -> 3/3 PASSED
+- Component 08: Live FastAPI Endpoints & HITL Flow -> 5/5 PASSED
+
+
+Nên đi nghiên cứu 1 case cụ thể, truy xuất log và phân tích kỹ xem 1 example liệu nó đã hoạt động như ý muốn chưa
+Check xem gọi tool đã chính xác chưa, gọi đủ tool cần theiets chưa và có cần mở limit toolcall thêm nữa không nhé ? 
+
+
+
+TÍnh năng chạy sql trên web
+Das
+

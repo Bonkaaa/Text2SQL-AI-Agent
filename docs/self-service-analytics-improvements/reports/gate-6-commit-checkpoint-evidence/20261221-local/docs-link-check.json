@@ -1,0 +1,1582 @@
+{
+  "missing": [
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../docker-compose.yml"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/routes/auth.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/context/AuthContext.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/database/models.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/app/(app)/workspace/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/components/workspace/ConversationDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/components/workspace/ResultCanvas.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/agents/control_pipeline/nodes.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/agents/control_pipeline/pending_store.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/utils/response_assembler.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/components/workspace/HITLApprovalBanner.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/components/workspace/ConversationPanel.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/components/workspace/MessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../docker-compose.yml"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "../src/api/main.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/CHAT_FIRST_IMPLEMENTATION_PLAN.md",
+      "target": "decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationPanel.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/HITLApprovalBanner.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/MessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/TurnResult.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/views/TraceView.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/HITLApprovalBanner.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationPanel.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/MessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/views/TraceView.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/TurnResult.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/views/SQLViewer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_5_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/locales/index.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(app"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationPanel.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/MessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_6_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../../docker-compose.yml"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/Dockerfile"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/main.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plan/PHASE_7_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/db_connector.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_0_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/auth_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/auth.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/models.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/session.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/services/auth_service.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/rbac.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/main.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/pending_store.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/audit.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/dashboard.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/session_tracer.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/auth.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/session.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../docker-compose.yml"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../.env.example"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(auth)/login/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/context/AuthContext.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/auth/AuthGuard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/middleware.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_1_IMPLEMENTATION_PLAN.md",
+      "target": "../../../scripts/run_chat_first_backend.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../agent/agent-architecture-v2.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/pending_store.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../scripts/test_components/01_test_api_endpoints.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../scripts/run_chat_first_backend.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/models.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/conversation_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/main.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/session.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/response_assembler.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/database/session.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(app)/workspace/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_2_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/__tests__/useWorkspace-multiturn.test.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(app)/workspace/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ResultCanvas.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/lib/api-client.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(app)/layout.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(app)/workspace/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/layout/AppHeader.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/context/LanguageContext.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/locales/index.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/app/(auth)/login/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/auth/AuthGuard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/MessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ResultCanvas.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/response_assembler.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_3_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/components/workspace/ConversationPanel.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../FRONTEND_BACKEND_FUNCTIONAL_AUDIT.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/conversation_turns.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/pending_store.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/builder.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/analytics/nodes.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/response_assembler.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/nodes.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/rbac.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/hitl_evaluator.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/db_connector.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/conversation_turns.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/config.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/analytics/graph.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/conversation_turns.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/control_pipeline/pending_store.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/api/conversation_turns.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/response_assembler.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../src/utils/audit_logger.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../scripts/run_chat_first_backend.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../tests/test_chat_first_baseline.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/plans/PHASE_4_IMPLEMENTATION_PLAN.md",
+      "target": "../../../tests/agents/test_pending_store_durable.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_0_BASELINE.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_0_BASELINE.md",
+      "target": "../../../src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/api/routes/conversations.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/api/conversation_turns.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_2_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_3_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/frontend/app/(app)/workspace/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_3_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_3_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/frontend/components/workspace/TurnResult.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_4_IMPLEMENTATION_REPORT.md",
+      "target": "../../decisions/0004-chat-first-self-service-mvp.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_4_IMPLEMENTATION_REPORT.md",
+      "target": "../../../src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_6_ACCEPTANCE_REPORT.md",
+      "target": "../../../src/frontend/hooks/useWorkspace.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_6_ACCEPTANCE_REPORT.md",
+      "target": "../../../src/frontend/components/workspace/WorkspaceNotifications.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/chat-first/reports/PHASE_6_ACCEPTANCE_REPORT.md",
+      "target": "../../../src/frontend/app/(app"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/BILINGUAL_I18N_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/FRONTEND_IMPLEMENTATION_PLAN.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/BILINGUAL_I18N_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DETAI.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/PRD.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/ARCHITECTURE.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent/component-5.1-fastapi-specification.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DETAI.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_DESIGN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DETAI.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/text2sql_frontend_blueprint.html"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/Text2SQL_Frontend_Design_Spec.docx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v2.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/main.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/FRONTEND_IMPLEMENTATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/UI_UX_REDESIGN_SPECIFICATION.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/frontend-review-and-improvement-plan-2026-09-30.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/UI_UX_REDESIGN_SPECIFICATION.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v2.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/UI_UX_REDESIGN_SPECIFICATION.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/ARCHITECTURE.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/UI_UX_REDESIGN_SPECIFICATION.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/FRONTEND_DESIGN.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DETAI.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/PRD.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent/component-5.1-fastapi-specification.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent/agent-components-breakdown.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-components-breakdown.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/frontend-components-breakdown.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/FRONTEND_DESIGN.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent/component-5.1-fastapi-specification.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/types/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/services/api.ts"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/QueryInputCard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/PromptPresets.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/ReasoningTimeline.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/MessageList.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/ClarificationCard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/HITLApprovalCard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/ErrorFeedbackCard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/analytics/InsightCard.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/analytics/DynamicChart.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/analytics/DataTable.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/analytics/SQLViewer.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/admin/AuditTable.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/app/audit/page.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/ChatMessageItem.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-progress-and-next-steps.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/__tests__/ChatMessageItem.test.tsx"
+    },
+    {
+      "file": "docs/archive/completed-milestones/frontend/frontend-review-and-improvement-plan-2026-09-30.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/frontend/UI_UX_REDESIGN_SPECIFICATION.md"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/builder.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/guardrails/regex_guard.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/consultation.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/graph.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/planner.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/response_synthesizer.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/builder.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/hitl_evaluator.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/diagnostic.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/db_connector.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/session_tracer.py"
+    },
+    {
+      "file": "docs/archive/diagrams-draft/AGENT_ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/audit_logger.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/ExecutiveLaunchpad.tsx"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/data/tpcdsSchema.ts"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/layout/SchemaDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/layout/InspectorDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/main.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/tpcds_seeder.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/planner.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/task_executor.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/builder.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/response_synthesizer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/ARCHITECTURE.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/planner.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/table_keywords.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/schema_context.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/categorical_search.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/sql_generator.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/self_correction.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/artifacts.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/DATA_FLOW.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/response_synthesizer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/IMPLEMENTATION_BLUEPRINT.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/sql_generator_prompt.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/IMPLEMENTATION_BLUEPRINT.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/skills/analytics-orchestrator/SKILL.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/ARCHITECTURE.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/agent-architecture-v2.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/migrate_to_tpch/IMPLEMENTATION_PLAN.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/PRD.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/response_synthesizer.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/PRD.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/decisions/0003-agentic-analytics-architecture-v4.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/IMPLEMENTATION_BLUEPRINT.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/.agents/skills/documd-visuals/SKILL.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/decisions/0003-agentic-analytics-architecture-v4.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/decisions/0002-error-diagnostic-agent-and-modular-control-pipeline.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent-architecture-v4.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/IMPLEMENTATION_BLUEPRINT.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/agent-components-breakdown.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/agent-architecture-v3.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/agent-components-breakdown.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/agent-architecture-v2.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/agent-components-breakdown.md",
+      "target": "file:///c:/text2sql-agent/docs/DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/agent-components-breakdown.md",
+      "target": "file:///c:/text2sql-agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/categorical-value-linking-2.2.md",
+      "target": "file:///c:/text2sql-agent/src/utils/categorical_search.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/categorical-value-linking-2.2.md",
+      "target": "file:///c:/text2sql-agent/tests/test_categorical_search.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/categorical-value-linking-2.2.md",
+      "target": "file:///c:/text2sql-agent/src/utils/categorical_search.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-4.3-deepagent-specification.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/data-01-agent-architecture.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-4.3-deepagent-specification.md",
+      "target": "file:///c:/text2sql-agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/models/api_schemas.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/__init__.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/main.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/routes/__init__.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/routes/query.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/src/api/routes/audit.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/tests/test_api.py"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/component-5.1-fastapi-specification.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/component-5.1-implementation-summary.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/component-5.1-implementation-summary.md",
+      "target": "file:///c:/text2sql-agent/requirements.txt"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/schema-retriever-functions-explain.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/agent-components-breakdown.md"
+    },
+    {
+      "file": "docs/archive/legacy-architecture/agent/schema-retriever-functions-explain.md",
+      "target": "file:///c:/text2sql-agent/docs/agent/agent-architecture-v3.md"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/tools/metadata_tools.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/tpch_seeder.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/scripts/init_db.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/scripts/install_data.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/main.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/dependencies.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/schema_context.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/categorical_search.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/table_keywords.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/skills/tpch-analytics/SKILL.md"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/sql_generator_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/supervisor_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/schema_retriever_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/preflight_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/clarification_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/consultation_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/evidence_analyzer_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/prompts/synthesizer_prompt.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/tools/metadata_tools.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/tools/metadata_tools.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/schema_retriever.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/clarification.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/models/rbac.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/utils/rbac_enforcer.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/data/tpchSchema.ts"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/layout/SchemaDrawer.tsx"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/chat/PromptPresets.tsx"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/frontend/components/layout/DesktopWindowChrome.tsx"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/evals/datasets/benchmark_vi.json"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/tests/conftest.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/tests/utils/test_tpch_seeder.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/tests/utils/test_schema_context.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/tests/agents/test_control_pipeline.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/tests/agents/test_self_correction.py"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/AGENTS.md"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/PRD.md"
+    },
+    {
+      "file": "docs/archive/migrations/TPCDS_MIGRATION_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/docs/TOM_TAT_DO_AN.md"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/routes/query.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/api/main.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/preflight_gatekeeper.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/supervisor.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/consultation.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/graph.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/schema_retriever.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/sql_generator.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/builder.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/semantic_validator.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/planner.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/evidence_analyzer.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/analytics/response_synthesizer.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/control_pipeline/diagnostic.py"
+    },
+    {
+      "file": "docs/evaluations/AGENT_COMPONENT_TESTING_PLAN.md",
+      "target": "file:///d:/Text2SQL-AI-Agent/src/agents/tools/metadata_tools.py"
+    },
+    {
+      "file": "docs/evaluations/BUSINESS_ANALYTICS_GOLDEN_DATASET.md",
+      "target": "../evals/datasets/benchmark_business_analytics_vi.json"
+    },
+    {
+      "file": "docs/evaluations/BUSINESS_ANALYTICS_GOLDEN_DATASET.md",
+      "target": "DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/plans/self-service-analytics-generalization.md",
+      "target": "../PRD.md"
+    },
+    {
+      "file": "docs/plans/self-service-analytics-generalization.md",
+      "target": "../agent-architecture-v4.md"
+    },
+    {
+      "file": "docs/plans/self-service-analytics-generalization.md",
+      "target": "../DATABASE_SCHEMA.md"
+    },
+    {
+      "file": "docs/plans/self-service-analytics-generalization.md",
+      "target": "../agent/agent-architecture-v2.md"
+    }
+  ],
+  "local_only": [],
+  "unverified_anchor": 0
+}

@@ -1,0 +1,71 @@
+{
+  "created_utc": "2026-12-19T09:23:39.195842+00:00",
+  "freeze_sha256": "1faa5c1072b7f7294df8278d97ed76c49688a9d1fd86d99ca61b6a9ad984d4b2",
+  "scheduled_turns": 150,
+  "accounted_turns": 55,
+  "capture_counts": {
+    "development:captured": 36,
+    "holdout:captured": 18,
+    "holdout:worker_error": 1
+  },
+  "numeric_verdict_counts": {
+    "not_assessed": 19,
+    "pass": 37,
+    "needs_review": 1,
+    "fail": 1
+  },
+  "findings": [
+    {
+      "label": "development-1-chain-02",
+      "case_id": "DEV-02",
+      "oracle": null,
+      "verdict": "needs_review",
+      "reason": "sql_date_role_missing_or_conflicting"
+    },
+    {
+      "label": "development-3-chain-01",
+      "case_id": "DEV-01",
+      "oracle": "segment_contribution",
+      "verdict": "fail",
+      "reason": "result_values_mismatch"
+    }
+  ],
+  "http": [
+    {
+      "count": 379,
+      "status": "200",
+      "quota": ""
+    },
+    {
+      "count": 14,
+      "status": "429",
+      "quota": "minute"
+    },
+    {
+      "count": 96,
+      "status": "503",
+      "quota": ""
+    }
+  ],
+  "stops": [
+    [
+      "batch-001",
+      "local_budget",
+      0.0
+    ]
+  ],
+  "remaining_chains": 77,
+  "next": {
+    "label": "holdout-1-chain-20",
+    "split": "holdout",
+    "dataset": "evals/datasets/self_service_holdout_v3_vi.json",
+    "chain_id": "R3-20",
+    "case_ids": [
+      "R3-20"
+    ]
+  },
+  "gate_verdict": "FAIL",
+  "campaign_complete": false,
+  "manual_review": "pending",
+  "note": "Terminal failure R3-02 accounted manually in checkpoint; interrupted attempts excluded. Previous candidate results excluded."
+}

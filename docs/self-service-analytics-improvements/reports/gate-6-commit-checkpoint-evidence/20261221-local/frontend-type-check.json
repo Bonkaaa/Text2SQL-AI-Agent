@@ -1,0 +1,11 @@
+{
+  "label": "frontend-type-check",
+  "command": [
+    "npm.cmd",
+    "run",
+    "type-check"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-web-4rbuefxb",
+  "exit_code": 0,
+  "duration_seconds": 18.6
+}

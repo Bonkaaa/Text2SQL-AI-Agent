@@ -1,0 +1,112 @@
+{
+  "status": "REVALIDATED_PENDING_CODE_REVIEW",
+  "created_utc": "2026-12-19T01:44:17.084683+00:00",
+  "head": "82573df39bda285f69027b8fe76e79da55f70290",
+  "runtime_inventory_sha256_canonical": "0f3142a6b488894015f8e7598df377b9b4efbf418a4bb0fc5b825258a4997aff",
+  "runtime_entries": 544,
+  "runtime_inventory_file_sha256": "a094e9d71b00d661baa0a014dca3a5a9bd08593b6dd2d15a49445ab0f7081a4c",
+  "dataset_sha256": {
+    "self_service_development_vi.json": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+    "self_service_holdout_vi.json": "c36be2d569b6b0062ee3283054f36e7018c7d3c68c0ad06551a77e18298bbeb7",
+    "self_service_holdout_v2_vi.json": "7dbd3335252ecdf22fffb02e65c7e022d8c2c83cb73308ae5d1e719cedc1f75a",
+    "self_service_retired_holdout_development_v2_vi.json": "a09c84d3041e4b32cad4a79195255457ce712ba1755fae4908d2be3b64d6b371"
+  },
+  "oracle_components": {
+    "evals/self_service_oracle.py": "36f3bdc18e181d9a09d7db6ffb6796ceb8199a218fcbf9d4cce49fef3f02807b",
+    "evals/self_service_contracts.py": "3319adfc87fe0408526a911a520cd11ad09198a8991b26aaaae73185746013c3",
+    "evals/self_service_period_projection.py": "31bd4cd16e8e2b0cfb4837436021e78e15d4d8fe197273242ddeb02f10017770",
+    "evals/self_service_runner.py": "dd05676984c4376eb6c15bcacab4061d7ef972de41e90b54b2c2978c60f4fb84",
+    "evals/self_service_worker.py": "779a4e408bf25e6280bb90e71683ed87e370538eb17fc00a7b36d14e164fe866"
+  },
+  "warehouse_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+  "warehouse_wal_sha256": null,
+  "row_counts": {
+    "region": 5,
+    "nation": 25,
+    "supplier": 1000,
+    "customer": 15000,
+    "part": 20000,
+    "partsupp": 80000,
+    "orders": 150000,
+    "lineitem": 600572
+  },
+  "python": "3.11.9",
+  "node": "v24.16.0",
+  "npm": "12.2.1",
+  "dependency_files": {
+    "requirements.txt": "5d62b02009c272e0fc8eb19ffc43361bb8a78e73c7d4ace8c98c83734fc98093",
+    "constraints-c06.txt": "3ed6d94b614cef239a409945ed6d8807a36af3ce556b962f203fcb1e4546053d",
+    "pyproject.toml": "2c712be6a298f1b234d60e7ef80300d253e936b5a8aa0603d578041758f3b15d",
+    "ruff.toml": "f05b099e9101e8f03542c2878394e86987e2283c716803c9ce461b5707169e83"
+  },
+  "python_distributions_sha256": "b31035d4a20239008adb58f6df38fae9930240560d56c81ae64b5281154b104b",
+  "provider": {
+    "LLM_PROVIDER": "gemini",
+    "TIER1_MODEL": "gemini-3.5-flash-lite",
+    "TIER2_MODEL": "gemini-3.5-flash-lite"
+  },
+  "settings_allowlist": {
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "default_row_limit": 1000,
+    "supervisor_tool_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_limit": 20,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": "1995-07-01",
+    "analytics_timezone": "UTC",
+    "api_role": "Analyst",
+    "demo_auth": false,
+    "langchain_tracing": false
+  },
+  "reference_date": "1995-07-01",
+  "timezone": "UTC",
+  "role": "Analyst",
+  "denominators_per_run": {
+    "development_turns": 12,
+    "development_answer_partial": 10,
+    "development_followups": 5,
+    "demos": 2,
+    "holdout_turns": 38,
+    "holdout_answer_partial": 37,
+    "holdout_followups": 6,
+    "independent_chains": 6
+  },
+  "three_run_thresholds": {
+    "holdout_answer_partial": "100/111",
+    "holdout_followups": "18/18",
+    "demos": "6/6"
+  },
+  "quota_planning": {
+    "user_assumed_requests_per_account_day": 500,
+    "accounts_user_can_switch": 4,
+    "gross_capacity_assuming_independent": 2000,
+    "turns": 150,
+    "illustrative_calls_at_4_8_15_per_turn": [
+      600,
+      1200,
+      2250
+    ],
+    "max_average_before_overhead": 13.333333333333334,
+    "actual_call_telemetry": "unknown",
+    "remaining_quota_and_independence": "unverified",
+    "key_switch": "user only",
+    "billing_changed": false
+  },
+  "validation": {
+    "ruff": "PASS",
+    "development_preflight": "PASS",
+    "holdout_preflight": "PASS",
+    "regression_comparison": "NO_NEW_FAILURES",
+    "full_suite": "FAIL"
+  },
+  "provenance": "All 38 old holdout cases archived as development. New v2 cases authored after runtime freeze; no runtime tuning on v2.",
+  "review_limit": "Scoped review approved; independent narrative review pending. Baseline failures remain recorded.",
+  "live_runs": 0,
+  "acceptance_pass": false,
+  "previous_manifest_sha256": "e3920f4c36e14eba08559d0dd2977402fd310b9c8312004562202f181f7c5375"
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-followup/commands.json",
+    "sha256": "a06be5ecb0785cd84867b4d690c3b5266a797f9170bb118a3b1be4af4163d37c",
+    "bytes": 1759
+  },
+  {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-followup/g2-open-review-check.log",
+    "sha256": "b86f32fe6c874f91d023900a8ae12e0d4f35c3a23597196e0f8d0e7c85302ee7",
+    "bytes": 202
+  },
+  {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-followup/g2-prior-artifact-rbac.log",
+    "sha256": "d7f91ca5c65856ff496d27189dbe0e5b039af5aff3a652313b478bc8f7ea0a16",
+    "bytes": 202
+  },
+  {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-evidence/20261216-followup/verification.json",
+    "sha256": "753946606ae004490e13641fdb352e055b8b22448313384d02d7ce48513e5737",
+    "bytes": 976
+  },
+  {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-followup.md",
+    "sha256": "292b7e8d181bf9800d6314c302d985cb178d30526a761c9a867550e64e251550",
+    "bytes": 5855
+  }
+]

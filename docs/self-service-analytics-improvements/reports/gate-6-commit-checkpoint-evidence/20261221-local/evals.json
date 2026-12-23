@@ -1,0 +1,24 @@
+{
+  "label": "evals",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-B",
+    "-m",
+    "pytest",
+    "-c",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\pyproject.toml",
+    "-p",
+    "pytest_asyncio.plugin",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-pytest-dg2g_7wy\\pytest",
+    "-q",
+    "-ra",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\tests\\evals",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\tests\\agents\\verification\\test_c03_contracts.py"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z",
+  "exit_code": 1,
+  "duration_seconds": 18.63
+}

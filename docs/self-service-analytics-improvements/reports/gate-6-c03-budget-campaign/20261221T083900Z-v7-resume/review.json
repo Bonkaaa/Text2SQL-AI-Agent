@@ -1,0 +1,19 @@
+{
+  "verdict": "APPROVED",
+  "critical": [],
+  "important": [],
+  "reviewer": "Sol 6.1 xhigh independent review",
+  "validation": "157 focused tests and scoped Ruff passed; adversarial checks passed. Coordinator recorded hashes after matching reviewer output.",
+  "reviewed_sha256": {
+    "evals/datasets/self_service_holdout_v6_vi.json": "bd04c9907482c7b56e0cb6d4bede2f383b4bd062123577c0c54d961a76ac1e2c",
+    "scripts/c03_refreeze_v7.py": "d01e95a236d1b6efa5bcbde59a78a12a17bcef11728746c95ef0d78fef1e80e2",
+    "scripts/rotate_c03_holdout_v6.py": "b2df46233df6033bc971c73bcf3f57a699a82f68cf0c85cfd629ee52ff602b21",
+    "src/agents/analytics/intent.py": "1548b24bd193e960ab04c4b8358c2fa63b45c4a1349cda6c3acbba138c196254",
+    "src/agents/analytics/intent_resolution/catalog.py": "63845807953bf08f0b6a87d4ddbdba98fd34c8d0006de1b7321d39cca9fd1e7f",
+    "src/agents/analytics/intent_resolution/filters.py": "f279b95cfd406ed4a69997f1c95a8cfcf4370347f486b61677cdb7c2bae4df6d",
+    "src/agents/analytics/verification_core/period_mapping.py": "4200445d15a5aa1be26c634b8c5ddc3716d467574bf1201fe39a7f28c2f30747",
+    "src/agents/analytics/verification_core/pre_execution.py": "a2f3b54b688531f5e83078207566598d45d7b914fc9cf14c1807e70057e4b4e2",
+    "src/utils/date_role_evidence.py": "737b4e2759931605703765a2d01ad0024c89c7d6217ae73046983f3b68eb450f",
+    "tests/agents/verification/test_c03_contracts.py": "c57046ddd2592c0f3d8702ce6f9427ea2c1dd600b6516ad950a60e17a314fb03"
+  }
+}

@@ -1,0 +1,587 @@
+{
+  "manifest_schema_version": 2,
+  "package": "G6-C01 / T0",
+  "snapshot_id": "20261216-closure",
+  "status": "READY_FOR_G6_C02_ONLY",
+  "prerequisites": "DU_CHO_G6_C02",
+  "created_utc": "2026-12-16T03:15:56.844401+00:00",
+  "snapshot_started_utc": "2026-12-16T03:03:40.135992+00:00",
+  "workspace": "D:\\Text2SQL-AI-Agent",
+  "git": {
+    "branch": "codex/chat-first-baseline",
+    "head": "82573df39bda285f69027b8fe76e79da55f70290",
+    "runtime_diff_sha256": "fcab3a9d0ed749698fa7b83762901895d970310cf8b374e1b0d8e2be03b4aaed",
+    "status_counts": {
+      " M": 121,
+      " D": 73,
+      "??": 807
+    },
+    "complete_tracked_worktree_diff": "gate-6-c01-evidence/20261216-closure/working-tree-at-closure.diff",
+    "complete_tracked_worktree_diff_sha256": "f1cd681471fd1d3c897042e9c60993a157c34c4e4010503756bcef5b7bb81a34",
+    "complete_tracked_worktree_diff_scope": "All tracked HEAD-to-working-tree changes including index; audit outputs excluded; untracked content covered by file inventories.",
+    "status_file": "gate-6-c01-evidence/20261216-closure/git-status-at-manifest.txt"
+  },
+  "candidate": {
+    "runtime_content_sha256": "9ab0996b988e774c651290a6d936e3b0a3da67f336b11cd35e8221dfcaf8647a",
+    "python_compatible_fingerprint": {
+      "sha256": "6c640e70cfcd5ed513552f6174c24c0981e97b1d947c30317b0e282c3a229f64",
+      "algorithm": "same as evals.self_service_runner._code_fingerprint: sorted *.py in src,evals,scripts: relative POSIX path bytes then raw content bytes",
+      "scope": "Python only; use candidate-content-inventory for frontend/tests/datasets/untracked coverage",
+      "sysconfig_platform": "win-amd64"
+    },
+    "definition": "sha256 UTF-8 compact JSON sorted keys of candidate-content-inventory.json array sorted by path; includes untracked nonignored files and missing tracked paths; audit report/checklist outputs excluded to avoid self-reference",
+    "runtime_entries": 528,
+    "untracked_runtime_entries": 238,
+    "whole_worktree_entries": 1153,
+    "file_inventory": "gate-6-c01-evidence/20261216-closure/candidate-content-inventory.json",
+    "workspace_inventory": "gate-6-c01-evidence/20261216-closure/workspace-content-inventory.json",
+    "git_status_before": "gate-6-c01-evidence/20261216-closure/git-status-at-manifest.txt",
+    "tracked_runtime_diff": "gate-6-c01-evidence/20261216-closure/candidate-runtime.diff",
+    "inventory_hashes": {
+      "candidate-content-inventory.json": "0f511cc8ef2c9e098e60ba4325aff5273b843db55054d18a2a9ec8259f4e9502",
+      "workspace-content-inventory.json": "88064237bbd9e857e28cdc0f1da525d600a65b191fee76e46482b040fcdc266c"
+    },
+    "audit_outputs_excluded": [
+      "reports/gate-6-c01* (including all evidence dirs and ready manifest)",
+      "reports/gate-6-checklist.md"
+    ],
+    "exclusion_reason": "Audit outputs excluded to avoid self-reference and indexed separately at close-out; current G2 plan/report/final review and holdout disposition are content-hashed in workspace inventory. Actual .env/credentials excluded.",
+    "history_note": "Runtime content unchanged; G2 report/plan and readiness docs updated with archived originals. Current G2 final review and holdout disposition are hashed in workspace inventory; audit docs/checklist separately indexed."
+  },
+  "runtime": {
+    "executable": "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.22000-SP0",
+    "machine": "",
+    "node": "v24.16.0",
+    "npm": "12.2.1",
+    "sqlite": "3.45.1"
+  },
+  "dependencies": {
+    "python_distributions": "gate-6-c01-evidence/20261216-closure/python-distributions.json",
+    "python_distributions_sha256": "86e7d511e446c7f903a121b9bd5fdd3ac9fdf48815d5f9f2bc8571fce31fdb05",
+    "frontend_installed_declared_locked": "gate-6-c01-evidence/20261215-c01/frontend-dependencies.json",
+    "frontend_dependencies_sha256": "f2f7939a8c53e9e43af6136a30c52101223052e640ee6e47695432172508547f",
+    "lock_and_requirements": [
+      {
+        "path": "pyproject.toml",
+        "bytes": 510,
+        "sha256": "2c712be6a298f1b234d60e7ef80300d253e936b5a8aa0603d578041758f3b15d",
+        "tracked": true
+      },
+      {
+        "path": "requirements.txt",
+        "bytes": 867,
+        "sha256": "95ba2c3e80f44e69918f1bed2d368c6d44c273d5f0e26d078a45c488ba2e107d",
+        "tracked": true
+      },
+      {
+        "path": "src/frontend/package-lock.json",
+        "bytes": 340864,
+        "sha256": "4123d0309a25fb915928c317407db6b2da8876a7c091453c65dcbd7fac593550",
+        "tracked": true
+      },
+      {
+        "path": "src/frontend/package.json",
+        "bytes": 1070,
+        "sha256": "f6e18020b4202f9fd00b1304d23a9489584a25c4f3cb7df53098c125a82de879",
+        "tracked": true
+      }
+    ],
+    "python_versions_equal_previous_snapshot": true,
+    "frontend_versions_equal_previous_snapshot": true,
+    "frontend_closure_verification": "gate-6-c01-evidence/20261216-closure/frontend-installed-verification.json"
+  },
+  "observed_checkout_settings": {
+    "app_env": "development",
+    "debug": true,
+    "llm_provider": "gemini",
+    "tier1_model": "gemini-3.5-flash-lite",
+    "tier2_model": "gemini-3.5-flash-lite",
+    "max_analysis_tasks": 3,
+    "max_analysis_queries": 5,
+    "max_analysis_runtime_seconds": 120,
+    "max_retries": 3,
+    "default_row_limit": 1000,
+    "max_bytes_scanned": 1073741824,
+    "query_timeout_seconds": 30,
+    "llm_call_timeout_seconds": 45.0,
+    "warehouse_cleanup_grace_seconds": 2.0,
+    "warehouse_explain_timeout_seconds": 5.0,
+    "duckdb_max_bytes_scanned": null,
+    "duckdb_hitl_rows_threshold": null,
+    "hitl_enabled": true,
+    "hitl_budget_ratio_threshold": 0.4,
+    "hitl_rows_threshold": 1500000,
+    "hitl_lease_timeout_seconds": 60,
+    "sql_run_approval_ttl_seconds": 900,
+    "hitl_heavy_tables": "lineitem,orders,partsupp",
+    "hitl_time_columns": "o_orderdate,l_shipdate,l_commitdate,l_receiptdate",
+    "supervisor_tool_call_limit": 20,
+    "supervisor_model_call_limit": 20,
+    "supervisor_tool_call_thread_limit": 100,
+    "supervisor_model_call_thread_limit": 100,
+    "analytics_reference_date": null,
+    "analytics_timezone": "UTC",
+    "enable_trace_logging": true,
+    "trace_output_dir": "outputs",
+    "langchain_tracing_v2": true,
+    "resolved_clock_at_snapshot": [
+      "2026-12-16",
+      "UTC"
+    ],
+    "scope": "Actual checkout Settings at closure; service not started; no provider calls",
+    "credentials": "Values and secret hashes omitted"
+  },
+  "prospective_development_runner_settings": {
+    "provider": {
+      "LLM_PROVIDER": "gemini",
+      "TIER1_MODEL": "gemini-3.5-flash-lite",
+      "TIER2_MODEL": "gemini-3.5-flash-lite"
+    },
+    "allowlist": {
+      "max_analysis_tasks": 3,
+      "max_analysis_queries": 5,
+      "max_analysis_runtime_seconds": 120,
+      "max_retries": 3,
+      "max_bytes_scanned": 1073741824,
+      "query_timeout_seconds": 30,
+      "default_row_limit": 1000,
+      "supervisor_tool_call_limit": 20,
+      "supervisor_tool_call_thread_limit": 100,
+      "supervisor_model_call_limit": 20,
+      "supervisor_model_call_thread_limit": 100,
+      "analytics_reference_date": "1995-07-01",
+      "analytics_timezone": "UTC",
+      "api_role": "Analyst",
+      "demo_auth": false,
+      "langchain_tracing": false
+    },
+    "dataset_reference_date": "1995-07-01",
+    "credentials_present": true,
+    "scope": "Read-only settings resolution, both frozen dataset metadata reference dates match; no worker/oracle/provider/preflight launched"
+  },
+  "actual_running_service_settings": {
+    "value": "unknown",
+    "reason": "No running service/container queried or started in C01",
+    "impact": "Observed checkout or projected runner settings do not certify a deployed candidate"
+  },
+  "datasets": [
+    {
+      "path": "evals/datasets/benchmark_business_analytics_vi.json",
+      "sha256": "2a2d09007cc47a598a792c4d23ba5c65e970b9c30b5e2fda214be0f7805039d1",
+      "bytes": 69041
+    },
+    {
+      "path": "evals/datasets/benchmark_vi.json",
+      "sha256": "ea53e97efc3cbc0a83a18233d5204d73d0238540601caae28aeb485511bfc909",
+      "bytes": 19530
+    },
+    {
+      "path": "evals/datasets/self_service_development_vi.json",
+      "sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+      "bytes": 29940
+    },
+    {
+      "path": "evals/datasets/self_service_gate4_variants_vi.json",
+      "sha256": "07bb68d67d8283f5edcf08d19b5553e23e74f3469a02c651957e8de64d4017e8",
+      "bytes": 19114
+    },
+    {
+      "path": "evals/datasets/self_service_holdout_vi.json",
+      "sha256": "c36be2d569b6b0062ee3283054f36e7018c7d3c68c0ad06551a77e18298bbeb7",
+      "bytes": 53980
+    }
+  ],
+  "oracle": {
+    "scorer_version": "g1-t0-v1",
+    "scorer_schema_version": 2,
+    "implementation_hashes": [
+      {
+        "path": "evals/self_service_contracts.py",
+        "bytes": 14961,
+        "sha256": "3319adfc87fe0408526a911a520cd11ad09198a8991b26aaaae73185746013c3",
+        "tracked": false
+      },
+      {
+        "path": "evals/self_service_oracle.py",
+        "bytes": 25105,
+        "sha256": "36f3bdc18e181d9a09d7db6ffb6796ceb8199a218fcbf9d4cce49fef3f02807b",
+        "tracked": false
+      },
+      {
+        "path": "evals/self_service_runner.py",
+        "bytes": 117105,
+        "sha256": "67f2f986417062a9c84add9b0041c84b4ae04f6c7de4725ede0097ef0fd92b3c",
+        "tracked": false
+      },
+      {
+        "path": "evals/self_service_worker.py",
+        "bytes": 29637,
+        "sha256": "b8213c8541f41195ce205a0164192cff8263cddfceb1838fb4c52088e5d83b8d",
+        "tracked": false
+      }
+    ],
+    "embedded_sql_oracles": "covered by complete raw dataset byte hashes; not independently executed or recalibrated in C01",
+    "independently_validated_current_candidate": false,
+    "holdout_header_and_oracle_spec_hash": {
+      "header": "verified top-level metadata only, see frozen_eval_metadata",
+      "spec_hash": "unknown: independent extraction/validation belongs to C02; complete dataset bytes and oracle implementation hashes frozen",
+      "impact": "Not yet oracle acceptance or denominator proof"
+    }
+  },
+  "warehouse": {
+    "path": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb",
+    "sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "baseline_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+    "same_bytes_as_baseline": true,
+    "row_counts": {
+      "region": 5,
+      "nation": 25,
+      "supplier": 1000,
+      "customer": 15000,
+      "part": 20000,
+      "partsupp": 80000,
+      "orders": 150000,
+      "lineitem": 600572
+    },
+    "wal": [
+      {
+        "path": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb",
+        "exists": true,
+        "bytes": 27799552,
+        "mtime_ns": 1791798003909210700,
+        "sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3",
+        "stable_while_hashing": true
+      },
+      {
+        "path": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb-shm",
+        "exists": false
+      },
+      {
+        "path": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb-wal",
+        "exists": false
+      },
+      {
+        "path": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb.wal",
+        "exists": false
+      }
+    ],
+    "provenance": "Existing local TPC-H warehouse, bytes and 8 row counts match G0 manifests; original generation command/seed not independently observed. No original opened by connector, migrated or seeded; byte copy opened read_only.",
+    "source_comparison": "Can reuse same source baseline at snapshot; current oracle still needs C02 independent provenance/mapping verification. Any source or WAL change requires new source snapshot and oracle provenance; never force hash.",
+    "snapshot_method": "validated stable before/after full byte hashes including WAL; not a transactional cross-database snapshot or lock against future writers"
+  },
+  "storage": {
+    "checkout_paths": {
+      "warehouse": "D:\\Text2SQL-AI-Agent\\data\\tpch.duckdb",
+      "pending": "D:\\Text2SQL-AI-Agent\\data\\pending_approvals.sqlite",
+      "checkpoint": "D:\\Text2SQL-AI-Agent\\data\\checkpoints.sqlite",
+      "app": "D:\\Text2SQL-AI-Agent\\data\\app.db",
+      "trace": "D:\\Text2SQL-AI-Agent\\outputs"
+    },
+    "schema_observations": {
+      "app": {
+        "integrity_check": [
+          "ok"
+        ],
+        "user_version": 0,
+        "journal_mode": "delete",
+        "tables": [
+          "account_activity",
+          "audit_logs",
+          "conversations",
+          "messages",
+          "pending_approvals",
+          "saved_queries",
+          "sql_runs",
+          "users"
+        ],
+        "schema_sha256": "d2580e959cd052fbc4d52bce7aa1670e10cd49bc1c42bc6323a23bc699898b75",
+        "migration_ledger": "no named ledger found"
+      },
+      "pending": {
+        "integrity_check": [
+          "ok"
+        ],
+        "user_version": 0,
+        "journal_mode": "wal",
+        "tables": [
+          "pending_approvals",
+          "session_ownership"
+        ],
+        "schema_sha256": "a054a103335010392b53f596870558a712a8371e93db2862c157e0263c68844e",
+        "migration_ledger": "no named ledger found"
+      },
+      "checkpoint": {
+        "integrity_check": [
+          "ok"
+        ],
+        "user_version": 0,
+        "journal_mode": "wal",
+        "tables": [
+          "checkpoints",
+          "writes"
+        ],
+        "schema_sha256": "5c24d36519c4635f5479849132b5577a250b2740ab320e4e1ad308e7195028d8",
+        "migration_ledger": "no named ledger found"
+      }
+    },
+    "full_schema_column_inventory": "gate-6-c01-evidence/20261215-c01/source-storage-audit.json",
+    "application_schema": "No numeric migration ledger. user_version=0; 8 existing tables, saved_analyses absent. Other additive fields inspected; legacy checkout is not a migrated Gate 6 app candidate.",
+    "pending_schema": "No migration ledger; user_version=0. Columns for turn_id,snapshot,source_identity,dispatch_record,lease are present; snapshot_version=1 required by code.",
+    "checkpoint_schema": "No migration ledger; user_version=0; SqliteSaver checkpoints/writes tables inspected. Exact serialized payload versions unknown: private checkpoint bodies intentionally not deserialized. Package version 3.1.1 recorded.",
+    "contract_versions": {
+      "canonical_data_schema_version": 1,
+      "encoding": "typed-v1",
+      "saved_analysis_snapshot_schema_version": 1,
+      "analysis_context_schema_version": 1,
+      "approval_snapshot_version": 1,
+      "budget_version": 1,
+      "checkpoint_runtime_default": 1
+    },
+    "migration_state": "Unchanged: none executed. Legacy checkout app lacks SavedAnalysis; no reuse/migrate of checkout storage for C02; service provisioning belongs to C05.",
+    "test_isolation": "Three existing wrapper calls sequentially, --node-id only; each external querypilot-phase0-* TemporaryDirectory with baseline_env, dotenv disabled, no inherited provider credentials/tracing, isolated app/pending/checkpoint/DuckDB/audit/trace. Wrapper creates only its disposable test warehouse. Read probes copy base+WAL to external g6-c01-read-* then open copies only; all temp roots removed by context managers.",
+    "future_candidate_storage": {
+      "value": "unknown/unprovisioned",
+      "reason": "Docker/service/volumes belong to C05, not authorized in C01",
+      "required": "External independent app/pending/checkpoint/audit/trace paths and read-only warehouse copy. Do not point candidate at checkout data or G5/old branch volumes."
+    },
+    "protected_storage_unchanged": true,
+    "historical_incident_recovery": "unknown: no before-G5 backup; integrity ok now does not prove old records preserved",
+    "protected_storage_current": "gate-6-c01-evidence/20261216-closure/protected-storage-at-closure.json",
+    "C02_isolation": "Existing wrapper external querypilot-phase0-* root per group; baseline_env credentials/tracing/dotenv isolated; commands/options/canaries to be verified in C02 before full run. Service volumes not required for this offline package."
+  },
+  "verification": {
+    "narrow_checks": [
+      {
+        "name": "precision",
+        "argv": [
+          "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "scripts/run_chat_first_backend.py",
+          "--group",
+          "gate1",
+          "--node-id",
+          "tests/utils/test_numeric_values.py",
+          "--node-id",
+          "tests/api/test_approval_resume_invalidation.py::test_chat_approval_unchanged_source_preserves_decimal_and_empty_typed_v1",
+          "--node-id",
+          "tests/api/test_approval_resume_invalidation.py::test_manual_sql_run_unchanged_source_preserves_decimal_and_empty_typed_v1",
+          "--node-id",
+          "tests/api/test_approval_resume_invalidation.py::test_g2_r01_approve_replay_projects_outer_envelope_after_role_downgrade"
+        ],
+        "started_utc": "2026-12-15T16:48:48.588070+00:00",
+        "log": "precision.log",
+        "scope": "narrow C01 verification, not C02 full regression",
+        "exit_code": 0,
+        "ended_utc": "2026-12-15T16:49:18.058707+00:00"
+      },
+      {
+        "name": "projection-export",
+        "argv": [
+          "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "scripts/run_chat_first_backend.py",
+          "--group",
+          "gate5",
+          "--node-id",
+          "tests/api/test_saved_analyses.py::test_saved_analysis_reprojects_snapshot_and_titles_using_current_role",
+          "--node-id",
+          "tests/api/test_saved_analyses.py::test_saved_analysis_server_exports_are_artifact_bound_and_safe",
+          "--node-id",
+          "tests/api/test_saved_analyses.py::test_downgrade_blocks_nested_task_data_on_all_read_paths",
+          "--node-id",
+          "tests/api/test_stored_result_projection.py::test_sqlrun_and_trace_are_projected_after_current_role_downgrade",
+          "--node-id",
+          "tests/api/test_stored_result_projection.py::test_stored_projection_fails_closed_for_legacy_and_failed_pii_sql"
+        ],
+        "started_utc": "2026-12-15T16:49:18.060711+00:00",
+        "log": "projection-export.log",
+        "scope": "narrow C01 verification, not C02 full regression",
+        "exit_code": 0,
+        "ended_utc": "2026-12-15T16:49:34.692769+00:00"
+      },
+      {
+        "name": "approval-cancellation",
+        "argv": [
+          "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "scripts/run_chat_first_backend.py",
+          "--group",
+          "gate3",
+          "--node-id",
+          "tests/agents/test_analysis_budget.py::test_fake_clock_hitl_wait_excluded_and_restart_never_resets_120s",
+          "--node-id",
+          "tests/agents/test_analysis_budget.py::test_tight_deadline_cancels_slow_worker_and_discards_late_callback",
+          "--node-id",
+          "tests/agents/test_analysis_budget.py::test_real_duckdb_worker_timeout_interrupt_and_quarantine_and_reconnect",
+          "--node-id",
+          "tests/agents/test_analysis_budget.py::test_g3_cr05_detached_old_worker_cannot_overwrite_new_execution_progress",
+          "--node-id",
+          "tests/test_resource_approval_phase2.py::test_concurrent_double_approve_and_replay_execute_warehouse_once",
+          "--node-id",
+          "tests/test_resource_approval_phase2.py::test_crashed_dispatch_record_blocks_reclaim_and_fails_recovery",
+          "--node-id",
+          "tests/test_resource_approval_phase2.py::test_resume_invalidation_on_legacy_sql_role_and_source_change"
+        ],
+        "started_utc": "2026-12-15T16:49:34.693769+00:00",
+        "log": "approval-cancellation.log",
+        "scope": "narrow C01 verification, not C02 full regression",
+        "exit_code": 0,
+        "ended_utc": "2026-12-15T16:49:56.284051+00:00"
+      }
+    ],
+    "failed": 0,
+    "full_regression": "not run: C02/G02",
+    "acceptance_live": "not run",
+    "reviewer": "PENDING_ASSIGNMENT",
+    "historical_c01_scoped_passed": 26,
+    "current_g2_review_commands": [
+      {
+        "name": "g2-final-backend",
+        "argv": [
+          "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "scripts/run_chat_first_backend.py",
+          "--group",
+          "gate2"
+        ],
+        "cwd": "D:\\Text2SQL-AI-Agent",
+        "started_utc": "2026-12-16T03:05:35.507362+00:00",
+        "log": "g2-final-backend.log",
+        "scope": "Final G2 re-review, not C02/full regression",
+        "exit_code": 0,
+        "ended_utc": "2026-12-16T03:06:02.606937+00:00"
+      },
+      {
+        "name": "g2-approval-boundaries",
+        "argv": [
+          "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+          "-B",
+          "scripts/run_chat_first_backend.py",
+          "--group",
+          "gate1",
+          "--node-id",
+          "tests/api/test_approval_resume_invalidation.py::test_g2_r01_approve_replay_projects_outer_envelope_after_role_downgrade",
+          "--node-id",
+          "tests/api/test_approval_resume_invalidation.py::test_g2_r02_continue_approval_revalidates_prior_artifacts_and_plan_tasks_rbac"
+        ],
+        "cwd": "D:\\Text2SQL-AI-Agent",
+        "started_utc": "2026-12-16T03:06:02.606937+00:00",
+        "log": "g2-approval-boundaries.log",
+        "scope": "Final G2 re-review, not C02/full regression",
+        "exit_code": 0,
+        "ended_utc": "2026-12-16T03:06:15.712816+00:00"
+      },
+      {
+        "name": "g2-account-isolation",
+        "argv": [
+          "node",
+          "D:\\Text2SQL-AI-Agent\\src\\frontend\\node_modules\\vitest\\vitest.mjs",
+          "run",
+          "--config",
+          "C:\\Users\\kinng\\AppData\\Local\\Temp\\g2-final-front-3cg7gbc1\\review.config.mjs",
+          "hooks/__tests__/useWorkspace-multiturn.test.ts",
+          "lib/__tests__/api-client-phase3.test.ts"
+        ],
+        "cwd": "D:\\Text2SQL-AI-Agent\\src\\frontend",
+        "started_utc": "2026-12-16T03:06:15.725808+00:00",
+        "log": "g2-account-isolation.log",
+        "scope": "R05 exact historical race+controls, frontend targeted 2 files only",
+        "exit_code": 1,
+        "ended_utc": "2026-12-16T03:06:17.822549+00:00"
+      },
+      {
+        "name": "g2-account-isolation-attempt2",
+        "argv": [
+          "node",
+          "D:\\Text2SQL-AI-Agent\\src\\frontend\\node_modules\\vitest\\vitest.mjs",
+          "run",
+          "--config",
+          "C:\\Users\\kinng\\AppData\\Local\\Temp\\g2-final-front-z_qo0u4l\\review.config.mjs",
+          "hooks/__tests__/useWorkspace-multiturn.test.ts",
+          "lib/__tests__/api-client-phase3.test.ts"
+        ],
+        "cwd": "D:\\Text2SQL-AI-Agent\\src\\frontend",
+        "started_utc": "2026-12-16T03:07:18.709939+00:00",
+        "log": "g2-account-isolation-attempt2.log",
+        "scope": "Corrected audit temp config import to installed exports; product unchanged",
+        "exit_code": 0,
+        "ended_utc": "2026-12-16T03:07:27.889597+00:00"
+      }
+    ],
+    "current_g2_scoped_passed": 92,
+    "helper_configuration_failure_before_frontend_collection": 1
+  },
+  "freeze_scope": "Defined inputs ready for offline C02 only, no acceptance authorization or filesystem lock. Runtime/source/datasets/budget/model unchanged. Updated docs have a new workspace snapshot and archived originals. Any later frozen-input change requires new manifest; C02 validates drift and isolation before executing its work.",
+  "acceptance_eligible": false,
+  "C02_executed": false,
+  "acceptance_live_executed": false,
+  "previous_snapshot": {
+    "path": "docs/self-service-analytics-improvements/reports/gate-6-c01-candidate-manifest.json",
+    "sha256": "db1e3a9797623fe823e06ef3989521f8947cc417b4028eb3babd36e6c49566ce",
+    "status": "SNAPSHOT_BLOCKED_NOT_ACCEPTANCE_ELIGIBLE",
+    "preserved": true
+  },
+  "frozen_eval_metadata": [
+    {
+      "path": "evals/datasets/self_service_development_vi.json",
+      "sha256": "7a397a2252e719d773ee469b31312de37f488cb396524628bca0f455efecca02",
+      "header": {
+        "reference_date": "1995-07-01",
+        "split": "development",
+        "expected_source_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3"
+      },
+      "method": "streamed top-level metadata only, stopped before cases; no questions/SQL/expected outputs read"
+    },
+    {
+      "path": "evals/datasets/self_service_holdout_vi.json",
+      "sha256": "c36be2d569b6b0062ee3283054f36e7018c7d3c68c0ad06551a77e18298bbeb7",
+      "header": {
+        "reference_date": "1995-07-01",
+        "split": "holdout",
+        "expected_source_sha256": "c759f7ca4e6915b1dad85a6417d584c291373b7a8a99678dee0d991071e1eda3"
+      },
+      "method": "streamed top-level metadata only, stopped before cases; no questions/SQL/expected outputs read"
+    }
+  ],
+  "holdout_disposition": {
+    "decision": "RETAIN_FROZEN_WITH_DISCLOSED_STRUCTURAL_EXPOSURE",
+    "C01_incident_adjudicated": true,
+    "document": "gate-6-holdout-disposition.md",
+    "document_sha256": "6f8ee331d2e8ce3e3900b587408fce88276ab044c1ba257938b8923ea4d1a11a",
+    "evidence": "direct G5 log 96 pass + matching historical/current structural test AST + no API/LLM/warehouse execution in those tests; no failure-driven tuning found in inspected evidence",
+    "limitations": [
+      "Whole file was deserialized by offline test worker, not hash-only exposure",
+      "Static test source reveals some case IDs/date/rank/sample constraints",
+      "Not a proof of every action outside inspected sessions; never label completely unseen",
+      "Reopen/rotate per plan if case/failure used for product development is identified"
+    ],
+    "C02_full_suite_policy": "Include both structural tests, explicitly recorded offline validation, isolated env/storage and captured raw logs; do not count selected 94 as full pass",
+    "quality_status": "PENDING_C02_AND_FINAL_ACCEPTANCE"
+  },
+  "g2_final_review": {
+    "verdict": "APPROVE_SCOPED_G2_T0_T7_R01_R10",
+    "document": "gate-2-codex-final-review.md",
+    "document_sha256": "f35345828ed9af384f7d006f1422e9f3e5a26e95cc62746b529a43bf80c68e48",
+    "runtime_sha256": "9ab0996b988e774c651290a6d936e3b0a3da67f336b11cd35e8221dfcaf8647a",
+    "passed_checks": {
+      "backend_gate2": 53,
+      "approval_boundaries": 2,
+      "frontend_2_files": 37
+    },
+    "critical_important_findings_remaining": 0,
+    "reviewer": "Codex directly, not implementing agent; no subagents",
+    "scope_limit": "Technical G2 review only; full current-candidate regression and final quality remain pending"
+  },
+  "blockers_for_C02": [],
+  "deferred_requirements": [
+    "F03 independent oracle/provenance/mapping/denominators + full regression: C02/G02",
+    "F04 historical G4 provenance/missing failed runs: preserve limitation, no final denominator from incomplete history",
+    "F05 no pre-incident SQLite backup: unknowable historical content; C02 temp isolation, C05 separate service storage/migration/rollback",
+    "F07 narrative reviewer/final metrics/live/lifecycle/UI: C03/C04/C05/G04",
+    "F08 docs/links/Next version drift: T6"
+  ],
+  "document_history_archive": "gate-6-c01-evidence/20261216-closure/document-history-map.json",
+  "readiness_report": "gate-6-c01-closure-report.md"
+}

@@ -1,0 +1,100 @@
+{
+  "freeze_sha256": "27bab57d3b0517a2748f84a27197e30820f2c0608384b307198e4871d07b9d0d",
+  "checkpoint_sha256": "4cc3b0e261a9f9f5a060405d1e0c28ec896edb4ea461ce9a2a3b4b71175eaa75",
+  "stop": "local_request_limit",
+  "provider_daily_stop": false,
+  "ledger": [
+    [
+      "200",
+      "",
+      489
+    ],
+    [
+      "429",
+      "minute",
+      2
+    ],
+    [
+      "503",
+      "",
+      8
+    ],
+    [
+      "reserved",
+      null,
+      1
+    ]
+  ],
+  "completed_chains": 71,
+  "scheduled_chains": 117,
+  "remaining_chains": 46,
+  "next": "holdout-2-chain-19",
+  "capture_statuses": [
+    [
+      "worker_error",
+      null,
+      1
+    ],
+    [
+      "captured",
+      "CLARIFICATION_REQUIRED",
+      19
+    ],
+    [
+      "captured",
+      "COMPLETED",
+      65
+    ],
+    [
+      "captured",
+      "PARTIAL",
+      6
+    ],
+    [
+      "skipped_dependency",
+      null,
+      1
+    ]
+  ],
+  "oracle_verdicts": [
+    [
+      "not_assessed",
+      "result_columns_not_mappable",
+      28
+    ],
+    [
+      "needs_review",
+      "sql_date_role_missing_or_conflicting",
+      2
+    ],
+    [
+      "pass",
+      null,
+      52
+    ],
+    [
+      "not_assessed",
+      "no_result_artifacts",
+      11
+    ],
+    [
+      "fail",
+      "actual_value_invalid",
+      1
+    ]
+  ],
+  "flag_counts": {
+    "DEV-01": 1,
+    "DEV-02": 2,
+    "DEV-05": 1,
+    "R5-08": 2,
+    "R5-19": 1,
+    "R5-20": 1,
+    "R5-C6-T2": 1,
+    "R5-01": 1
+  },
+  "artifact_hash_mismatches": [],
+  "manual_semantic_review": "pending",
+  "gate_verdict": "FAIL",
+  "campaign_complete": false
+}

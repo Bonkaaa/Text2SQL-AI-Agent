@@ -1,0 +1,909 @@
+.....F....FFFFFFFF.....................F................................ [ 40%]
+........................................................................ [ 81%]
+................................                                         [100%]
+================================== FAILURES ===================================
+________________ test_role_matrix_admin_vs_analyst_pii_access _________________
+
+shared_tpch_connector = <src.utils.db_connector.DuckDBConnector object at 0x0000017FBBB93B50>
+temp_audit_logger = <src.utils.audit_logger.AuditLogger object at 0x0000017FBC484150>
+
+    def test_role_matrix_admin_vs_analyst_pii_access(
+        shared_tpch_connector, temp_audit_logger
+    ):
+        """Ma trận phân quyền: Admin có quyền truy vấn PII, Analyst bị chặn bởi Control Pipeline (BLOCKED_RBAC).
+    
+        Sử dụng in-memory TPC-H connector và cô lập audit logger + diagnostic LLM để không gọi dịch vụ bên ngoài.
+        """
+        admin_ctx = UserContext(
+            user_id="admin_user",
+            session_id="matrix_session_admin",
+            role=UserRole.ADMIN,
+        )
+        analyst_ctx = UserContext(
+            user_id="analyst_user",
+            session_id="matrix_session_analyst",
+            role=UserRole.ANALYST,
+        )
+    
+        pii_sql = "SELECT c_name, c_phone, c_address FROM customer LIMIT 5;"
+        non_pii_sql = "SELECT c_name, c_mktsegment FROM customer LIMIT 5;"
+    
+        with patch(
+            "src.agents.control_pipeline.diagnostic.get_diagnostic_llm",
+            return_value=None,
+        ) as mock_get_llm:
+            graph = build_control_pipeline_graph(
+                db_connector=shared_tpch_connector,
+                audit_logger=temp_audit_logger,
+                diagnostic_llm=None,
+            )
+    
+            # 1. Truy vấn chứa PII với vai trò Analyst -> BỊ CHẶN (BLOCKED_RBAC)
+            analyst_output: ControlPipelineOutput = run_control_pipeline(
+                graph=graph,
+                sql=pii_sql,
+                user_context=analyst_ctx,
+                session_id=analyst_ctx.session_id,
+                question="Lấy số điện thoại và địa chỉ khách hàng",
+            )
+            assert analyst_output.get("is_valid") is False
+            assert analyst_output.get("status") == "BLOCKED_RBAC"
+            err_msg = analyst_output.get("error_message", "").lower()
+            assert "c_phone" in err_msg or "c_address" in err_msg
+    
+            # 2. Truy vấn không chứa PII với vai trò Analyst -> ĐƯỢC PHÉP
+            analyst_allowed_output: ControlPipelineOutput = run_control_pipeline(
+                graph=graph,
+                sql=non_pii_sql,
+                user_context=analyst_ctx,
+                session_id=analyst_ctx.session_id,
+                question="Lấy phân khúc khách hàng",
+            )
+            assert analyst_allowed_output.get("is_valid") is True
+            assert analyst_allowed_output.get("status") == "SUCCESS"
+            assert len(analyst_allowed_output.get("data") or []) > 0
+    
+            # 3. Truy vấn chứa PII với vai trò Admin -> ĐƯỢC PHÉP
+            admin_output: ControlPipelineOutput = run_control_pipeline(
+                graph=graph,
+                sql=pii_sql,
+                user_context=admin_ctx,
+                session_id=admin_ctx.session_id,
+                question="Admin kiểm tra hồ sơ khách hàng",
+            )
+            assert admin_output.get("is_valid") is True
+            assert admin_output.get("status") == "SUCCESS"
+            assert len(admin_output.get("data") or []) > 0
+    
+        # Xác nhận diagnostic LLM bị mock chặn (trả về None) và audit log được ghi vào temp_audit_logger
+>       mock_get_llm.assert_called_once()
+
+tests\evals\test_benchmark_matrix.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <MagicMock name='get_diagnostic_llm' id='1648157505296'>
+
+    def assert_called_once(self):
+        """assert that the mock was called only once.
+        """
+        if not self.call_count == 1:
+            msg = ("Expected '%s' to have been called once. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'get_diagnostic_llm' to have been called once. Called 0 times.
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:918: AssertionError
+_______________ test_component8_fallback_suite_lifecycle[none] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBE5FB050>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FC1494190>
+failure = 'none'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "shutdown"])
+    def test_component8_fallback_suite_lifecycle(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+    
+        from src.api import main as api_main
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+        events: list[str] = []
+    
+        @asynccontextmanager
+        async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+            events.append("startup")
+            try:
+                yield
+            finally:
+                events.append("shutdown")
+                if failure == "shutdown":
+                    raise RuntimeError("offline shutdown failure")
+    
+        app = FastAPI(lifespan=lifespan)
+        client = TestClient(app)
+    
+        def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise RuntimeError("offline request failure")
+            if json["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        monkeypatch.setattr(api_main, "app", app)
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
+        monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+        monkeypatch.setattr(
+            client,
+            "get",
+            MagicMock(
+                return_value=httpx.Response(
+                    200, json={"status": "healthy", "total_queries": 0}
+                )
+            ),
+        )
+        monkeypatch.setattr(client, "post", post)
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "shutdown":
+                with pytest.raises(RuntimeError, match="offline shutdown failure"):
+                    cli.run_automated_suite()
+                assert "5/5" not in capsys.readouterr().out
+            else:
+>               assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evals\test_benchmark_matrix.py:610: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_____________ test_component8_fallback_suite_lifecycle[interrupt] _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBBBD0A50>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBBBD0A10>
+failure = 'interrupt'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "shutdown"])
+    def test_component8_fallback_suite_lifecycle(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+    
+        from src.api import main as api_main
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+        events: list[str] = []
+    
+        @asynccontextmanager
+        async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+            events.append("startup")
+            try:
+                yield
+            finally:
+                events.append("shutdown")
+                if failure == "shutdown":
+                    raise RuntimeError("offline shutdown failure")
+    
+        app = FastAPI(lifespan=lifespan)
+        client = TestClient(app)
+    
+        def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise RuntimeError("offline request failure")
+            if json["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        monkeypatch.setattr(api_main, "app", app)
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
+        monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+        monkeypatch.setattr(
+            client,
+            "get",
+            MagicMock(
+                return_value=httpx.Response(
+                    200, json={"status": "healthy", "total_queries": 0}
+                )
+            ),
+        )
+        monkeypatch.setattr(client, "post", post)
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+>                   cli.run_automated_suite()
+
+tests\evals\test_benchmark_matrix.py:604: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+______________ test_component8_fallback_suite_lifecycle[request] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBBBE22D0>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBBBE2A50>
+failure = 'request'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "shutdown"])
+    def test_component8_fallback_suite_lifecycle(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+    
+        from src.api import main as api_main
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+        events: list[str] = []
+    
+        @asynccontextmanager
+        async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+            events.append("startup")
+            try:
+                yield
+            finally:
+                events.append("shutdown")
+                if failure == "shutdown":
+                    raise RuntimeError("offline shutdown failure")
+    
+        app = FastAPI(lifespan=lifespan)
+        client = TestClient(app)
+    
+        def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise RuntimeError("offline request failure")
+            if json["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        monkeypatch.setattr(api_main, "app", app)
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
+        monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+        monkeypatch.setattr(
+            client,
+            "get",
+            MagicMock(
+                return_value=httpx.Response(
+                    200, json={"status": "healthy", "total_queries": 0}
+                )
+            ),
+        )
+        monkeypatch.setattr(client, "post", post)
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "shutdown":
+                with pytest.raises(RuntimeError, match="offline shutdown failure"):
+                    cli.run_automated_suite()
+                assert "5/5" not in capsys.readouterr().out
+            else:
+>               assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evals\test_benchmark_matrix.py:610: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_____________ test_component8_fallback_suite_lifecycle[shutdown] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FC1408FD0>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FC143B5D0>
+failure = 'shutdown'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "shutdown"])
+    def test_component8_fallback_suite_lifecycle(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+    
+        from src.api import main as api_main
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+        events: list[str] = []
+    
+        @asynccontextmanager
+        async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+            events.append("startup")
+            try:
+                yield
+            finally:
+                events.append("shutdown")
+                if failure == "shutdown":
+                    raise RuntimeError("offline shutdown failure")
+    
+        app = FastAPI(lifespan=lifespan)
+        client = TestClient(app)
+    
+        def post(url: str, *, json: dict[str, str]) -> httpx.Response:
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise RuntimeError("offline request failure")
+            if json["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        monkeypatch.setattr(api_main, "app", app)
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: False)
+        monkeypatch.setattr("starlette.testclient.TestClient", lambda _: client)
+        monkeypatch.setattr(
+            client,
+            "get",
+            MagicMock(
+                return_value=httpx.Response(
+                    200, json={"status": "healthy", "total_queries": 0}
+                )
+            ),
+        )
+        monkeypatch.setattr(client, "post", post)
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "shutdown":
+>               with pytest.raises(RuntimeError, match="offline shutdown failure"):
+E               AssertionError: Regex pattern did not match.
+E                 Expected regex: 'offline shutdown failure'
+E                 Actual message: 'Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.'
+
+tests\evals\test_benchmark_matrix.py:606: AssertionError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_______________ test_component8_live_suite_closes_client[none] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBE555650>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBE554890>
+failure = 'none'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+    def test_component8_live_suite_closes_client(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+    
+        def respond(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/health":
+                return httpx.Response(200, json={"status": "healthy"})
+            if request.url.path.endswith("/metrics"):
+                return httpx.Response(200, json={"total_queries": 0})
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise httpx.ConnectError("offline request failure", request=request)
+            if json.loads(request.content)["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        transport = httpx.MockTransport(respond)
+        client = httpx.Client(
+            base_url="http://offline", transport=transport, trust_env=False
+        )
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+        monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+        if failure == "close":
+            monkeypatch.setattr(
+                transport,
+                "close",
+                MagicMock(side_effect=RuntimeError("offline close failure")),
+            )
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "close":
+                with pytest.raises(RuntimeError, match="offline close failure"):
+                    cli.run_automated_suite()
+                assert "5/5" not in capsys.readouterr().out
+            else:
+>               assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evals\test_benchmark_matrix.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_____________ test_component8_live_suite_closes_client[interrupt] _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBDAC6F90>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBE554690>
+failure = 'interrupt'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+    def test_component8_live_suite_closes_client(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+    
+        def respond(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/health":
+                return httpx.Response(200, json={"status": "healthy"})
+            if request.url.path.endswith("/metrics"):
+                return httpx.Response(200, json={"total_queries": 0})
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise httpx.ConnectError("offline request failure", request=request)
+            if json.loads(request.content)["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        transport = httpx.MockTransport(respond)
+        client = httpx.Client(
+            base_url="http://offline", transport=transport, trust_env=False
+        )
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+        monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+        if failure == "close":
+            monkeypatch.setattr(
+                transport,
+                "close",
+                MagicMock(side_effect=RuntimeError("offline close failure")),
+            )
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+>                   cli.run_automated_suite()
+
+tests\evals\test_benchmark_matrix.py:662: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+______________ test_component8_live_suite_closes_client[request] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBBBE1F90>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBDAC66D0>
+failure = 'request'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+    def test_component8_live_suite_closes_client(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+    
+        def respond(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/health":
+                return httpx.Response(200, json={"status": "healthy"})
+            if request.url.path.endswith("/metrics"):
+                return httpx.Response(200, json={"total_queries": 0})
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise httpx.ConnectError("offline request failure", request=request)
+            if json.loads(request.content)["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        transport = httpx.MockTransport(respond)
+        client = httpx.Client(
+            base_url="http://offline", transport=transport, trust_env=False
+        )
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+        monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+        if failure == "close":
+            monkeypatch.setattr(
+                transport,
+                "close",
+                MagicMock(side_effect=RuntimeError("offline close failure")),
+            )
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "close":
+                with pytest.raises(RuntimeError, match="offline close failure"):
+                    cli.run_automated_suite()
+                assert "5/5" not in capsys.readouterr().out
+            else:
+>               assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evals\test_benchmark_matrix.py:668: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\test_components\01_test_api_endpoints.py:163: in run_automated_suite
+    with get_api_client_context(base_url) as (client, is_live):
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+base_url = 'http://127.0.0.1:8000'
+
+    @contextmanager
+    def get_api_client_context(base_url: str) -> Generator[tuple[Any, bool], None, None]:
+        """Khởi tạo HTTP Client trong context manager: đảm bảo FastAPI lifespan được kích hoạt khi dùng TestClient."""
+        token = os.environ.get("QUERYPILOT_TEST_BEARER")
+        if not token:
+>           raise RuntimeError(
+                "Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API."
+            )
+E           RuntimeError: Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.
+
+scripts\test_components\01_test_api_endpoints.py:54: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_______________ test_component8_live_suite_closes_client[close] _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBBBE2B90>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBBBE1E50>
+failure = 'close'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+    def test_component8_live_suite_closes_client(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+    
+        def respond(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/health":
+                return httpx.Response(200, json={"status": "healthy"})
+            if request.url.path.endswith("/metrics"):
+                return httpx.Response(200, json={"total_queries": 0})
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise httpx.ConnectError("offline request failure", request=request)
+            if json.loads(request.content)["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        transport = httpx.MockTransport(respond)
+        client = httpx.Client(
+            base_url="http://offline", transport=transport, trust_env=False
+        )
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+        monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+        if failure == "close":
+            monkeypatch.setattr(
+                transport,
+                "close",
+                MagicMock(side_effect=RuntimeError("offline close failure")),
+            )
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "close":
+>               with pytest.raises(RuntimeError, match="offline close failure"):
+E               AssertionError: Regex pattern did not match.
+E                 Expected regex: 'offline close failure'
+E                 Actual message: 'Cần đặt QUERYPILOT_TEST_BEARER từ tài khoản thử trước khi gọi API.'
+
+tests\evals\test_benchmark_matrix.py:664: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017FBBBE2B90>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000017FBBBE1E50>
+failure = 'close'
+
+    @pytest.mark.parametrize("failure", ["none", "interrupt", "request", "close"])
+    def test_component8_live_suite_closes_client(
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        failure: str,
+    ) -> None:
+        import httpx
+    
+        cli = import_module("scripts.test_components.01_test_api_endpoints")
+    
+        def respond(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/health":
+                return httpx.Response(200, json={"status": "healthy"})
+            if request.url.path.endswith("/metrics"):
+                return httpx.Response(200, json={"total_queries": 0})
+            if failure == "interrupt":
+                raise KeyboardInterrupt("offline interrupt")
+            if failure == "request":
+                raise httpx.ConnectError("offline request failure", request=request)
+            if json.loads(request.content)["question"] == "DROP TABLE customer":
+                return httpx.Response(
+                    200, json={"status": "SECURITY_BLOCKED", "is_safe": False}
+                )
+            return httpx.Response(200, json={"status": "COMPLETED", "data": [{"n": 1}]})
+    
+        transport = httpx.MockTransport(respond)
+        client = httpx.Client(
+            base_url="http://offline", transport=transport, trust_env=False
+        )
+        monkeypatch.setattr(cli, "check_server_alive", lambda _: True)
+        monkeypatch.setattr(cli.httpx, "Client", lambda **kwargs: client)
+        if failure == "close":
+            monkeypatch.setattr(
+                transport,
+                "close",
+                MagicMock(side_effect=RuntimeError("offline close failure")),
+            )
+    
+        try:
+            if failure == "interrupt":
+                with pytest.raises(KeyboardInterrupt, match="offline interrupt"):
+                    cli.run_automated_suite()
+            elif failure == "close":
+                with pytest.raises(RuntimeError, match="offline close failure"):
+                    cli.run_automated_suite()
+                assert "5/5" not in capsys.readouterr().out
+            else:
+                assert cli.run_automated_suite() == (3 if failure == "request" else 0)
+            assert client.is_closed
+        finally:
+>           client.close()
+
+tests\evals\test_benchmark_matrix.py:671: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\httpx\_client.py:1270: in close
+    self._transport.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:1124: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:1128: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <MagicMock id='1648214155280'>, args = (), kwargs = {}
+
+    def _execute_mock_call(self, /, *args, **kwargs):
+        # separate from _increment_mock_call so that awaited functions are
+        # executed separately from their call, also AsyncMock overrides this method
+    
+        effect = self.side_effect
+        if effect is not None:
+            if _is_exception(effect):
+>               raise effect
+E               RuntimeError: offline close failure
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\unittest\mock.py:1183: RuntimeError
+---------------------------- Captured stdout call -----------------------------
+
+[96m[1m======================================================================[0m
+[96m[1m  COMPONENT 1: LIVE FASTAPI ENDPOINTS & HITL FLOW[0m
+[96m[1m======================================================================[0m
+
+_____ test_development_dataset_has_six_cases_and_preserves_demo_questions _____
+
+    def test_development_dataset_has_six_cases_and_preserves_demo_questions() -> None:
+        dataset = load_dataset(DATASETS / "self_service_development_vi.json")
+    
+        assert len(dataset.cases) == 12
+        assert [case.id for case in dataset.cases[:6]] == [
+            f"DEV-{index:02d}" for index in range(1, 7)
+        ]
+        assert {case.id for case in dataset.cases} == {
+            f"DEV-{index:02d}" for index in range(1, 13)
+        }
+>       demo_text = (ROOT / "docs" / "evaluations" / "demo-questions.txt").read_text(encoding="utf-8")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evals\test_self_service_dataset.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1058: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/kinng/AppData/Local/Temp/gate6-commits-j4fngl7z/docs/evaluations/demo-questions.txt')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\docs\\evaluations\\demo-questions.txt'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1044: FileNotFoundError
+============================== warnings summary ===============================
+tests/evals/test_benchmark_matrix.py::test_component8_fallback_suite_lifecycle[none]
+  D:\Text2SQL-AI-Agent\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/evals/test_benchmark_matrix.py::test_role_matrix_admin_vs_analyst_pii_access
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_fallback_suite_lifecycle[none]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_fallback_suite_lifecycle[interrupt]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_fallback_suite_lifecycle[request]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_fallback_suite_lifecycle[shutdown]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_live_suite_closes_client[none]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_live_suite_closes_client[interrupt]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_live_suite_closes_client[request]
+FAILED tests/evals/test_benchmark_matrix.py::test_component8_live_suite_closes_client[close]
+FAILED tests/evals/test_self_service_dataset.py::test_development_dataset_has_six_cases_and_preserves_demo_questions
+10 failed, 166 passed, 1 warning in 10.22s

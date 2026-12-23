@@ -1,0 +1,23 @@
+{
+  "label": "full",
+  "command": [
+    "D:\\Text2SQL-AI-Agent\\.venv\\Scripts\\python.exe",
+    "-B",
+    "-m",
+    "pytest",
+    "-c",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\pyproject.toml",
+    "-p",
+    "pytest_asyncio.plugin",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-pytest-w4h7wawg\\pytest",
+    "-q",
+    "-ra",
+    "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z\\tests"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-commits-j4fngl7z",
+  "exit_code": 1,
+  "duration_seconds": 223.21
+}

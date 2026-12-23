@@ -1,0 +1,29 @@
+{
+  "product_source_changed_by_checkpoint": false,
+  "acceptance_status": "C03 v7 FAIL",
+  "user_authorized_checkpoint_with_known_test_failures": true,
+  "full_pytest": {
+    "passed": 1234,
+    "failed": 13,
+    "skipped": 8,
+    "teardown_errors": 1
+  },
+  "baseline_wrapper": {
+    "passed": 8,
+    "exit_code": 0,
+    "canaries_unchanged": true
+  },
+  "frontend": {
+    "type_check_exit_code": 0,
+    "tests_passed": 262,
+    "build_exit_code": 0
+  },
+  "ruff_final_exit_code": 0,
+  "graph": {
+    "nodes": 42486,
+    "edges": 61662,
+    "update_exit_code": 0
+  },
+  "original_inventory_selected": 810,
+  "original_inventory_local_only": 6824
+}

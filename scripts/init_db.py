@@ -1,3 +1,9 @@
+"""Script dòng lệnh (CLI) khởi tạo cơ sở dữ liệu DuckDB với bộ dữ liệu chuẩn TPC-H (8 bảng).
+
+Sử dụng:
+    python scripts/init_db.py [--sf SCALE_FACTOR] [--db-path DATABASE_PATH]
+"""
+
 import argparse
 import sys
 from pathlib import Path
@@ -6,18 +12,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.config import get_settings
-from src.utils.tpch_seeder import get_table_row_counts, seed_tpch_data
+from src.utils.tpch_seeder import (
+    TPCH_TABLES,
+    get_table_row_counts,
+    seed_tpch_data,
+)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Khởi tạo cơ sở dữ liệu DuckDB với bộ dữ liệu chuẩn TPC-H."
+        description="Khởi tạo cơ sở dữ liệu DuckDB với bộ dữ liệu chuẩn TPC-H (8 bảng)."
     )
     parser.add_argument(
         "--sf",
         type=float,
-        default=0.01,
-        help="Scale factor dữ liệu TPC-H (mặc định 0.01 cho dev/test, 0.1 cho demo)",
+        default=0.1,
+        help="Scale factor dữ liệu TPC-H (mặc định 0.1 cho dev/demo ~80-120MB, 0.01 cho unit test)",
     )
     parser.add_argument(
         "--db-path",
@@ -37,11 +47,21 @@ def main() -> None:
     row_counts = get_table_row_counts(conn)
     conn.close()
 
-    print("\n[+] Khởi tạo thành công 8 bảng TPC-H!")
-    print("----------------------------------------")
-    for table, count in row_counts.items():
-        print(f"  - {table:12}: {count:,} dòng")
-    print("----------------------------------------")
+    print(f"\n[+] Khởi tạo thành công {len(row_counts)} bảng TPC-H!")
+    print("=" * 50)
+    print(f"{'Tên bảng':<30} {'Số dòng':>15}")
+    print("-" * 50)
+
+    # In theo thứ tự danh mục TPCH_TABLES
+    total_rows = 0
+    for table in TPCH_TABLES:
+        count = row_counts.get(table, 0)
+        total_rows += count
+        print(f"  - {table:<26}: {count:>15,}")
+
+    print("=" * 50)
+    print(f"{'TỔNG CỘNG TẤT CẢ CÁC BẢNG:':<28} {total_rows:>18,}")
+    print("=" * 50)
 
 
 if __name__ == "__main__":

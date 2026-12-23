@@ -1,0 +1,124 @@
+{
+  "freeze_sha256": "0974dc14548e591377e6b5f7f6a0fb5d8f93b78934e2068ec162a01a29b40102",
+  "checkpoint_sha256": "25ebcafd56798051817792bcaf798bbd8a5339a26a90681604ccd2aa8064299d",
+  "scheduled_chains": 117,
+  "accounted_chains": 117,
+  "unassessed_chains": [
+    {
+      "label": "holdout-2-chain-12",
+      "status": "unassessed_provider"
+    }
+  ],
+  "turns": 150,
+  "ledger": [
+    [
+      "batch-001-new-key",
+      "200",
+      "",
+      487
+    ],
+    [
+      "batch-001-new-key",
+      "429",
+      "minute",
+      1
+    ],
+    [
+      "batch-001-new-key",
+      "503",
+      "",
+      10
+    ],
+    [
+      "batch-001-new-key",
+      "transport_error",
+      "",
+      2
+    ],
+    [
+      "batch-002-reset",
+      "200",
+      "",
+      248
+    ],
+    [
+      "batch-002-reset",
+      "429",
+      "minute",
+      2
+    ],
+    [
+      "batch-002-reset",
+      "503",
+      "",
+      12
+    ]
+  ],
+  "capture_statuses": [
+    [
+      "captured",
+      "COMPLETED",
+      119
+    ],
+    [
+      "captured",
+      "CLARIFICATION_REQUIRED",
+      22
+    ],
+    [
+      "captured",
+      "PARTIAL",
+      8
+    ],
+    [
+      "worker_error",
+      null,
+      1
+    ]
+  ],
+  "oracle_verdicts": [
+    [
+      "pass",
+      null,
+      73
+    ],
+    [
+      "not_assessed",
+      "result_columns_not_mappable",
+      61
+    ],
+    [
+      "not_assessed",
+      "no_result_artifacts",
+      14
+    ],
+    [
+      "fail",
+      "actual_value_invalid",
+      2
+    ]
+  ],
+  "finding_counts": {
+    "NARRATIVE_NUMERIC_MISMATCH": 143,
+    "NARRATIVE_RANK_MISMATCH": 12,
+    "SQL_SEMANTICS_UNVERIFIABLE": 7,
+    "SELECTOR_AMBIGUOUS_DUPLICATE": 6,
+    "UNRESOLVED_NARRATIVE_MISMATCH": 6
+  },
+  "requirement_verdict_counts": {
+    "satisfied": 242,
+    "missing": 9,
+    "unverifiable": 2
+  },
+  "schema_checks": {
+    "response_schema_valid:True": 149,
+    "persisted_response_schema_valid:True": 149,
+    "response_schema_valid:None": 1,
+    "persisted_response_schema_valid:None": 1
+  },
+  "artifact_hash_mismatches": [],
+  "previous_index_verified": 743,
+  "gate_verdict": "FAIL",
+  "campaign_complete": true,
+  "manual_semantic_review": "Unassessed oracle results are not passes."
+}

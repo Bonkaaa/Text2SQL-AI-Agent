@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "rubric_dimensions": [
+    "scope/assumptions",
+    "numeric correctness",
+    "objective completeness",
+    "analysis quality",
+    "limitations/recommendations"
+  ],
+  "threshold": {
+    "answer_partial_min_score": 8,
+    "dimension_min_score": 1
+  },
+  "reviewer": null,
+  "cases": [
+    {
+      "case_id": "R3-01",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-02",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-03",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-04",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-05",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-06",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-07",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-08",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-09",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-10",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-11",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-12",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-13",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-14",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-15",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-16",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-17",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-18",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-19",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-20",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-21",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-22",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-23",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-24",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-25",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-26",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C1-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C1-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C2-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C2-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C3-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C3-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C4-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C4-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C5-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C5-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C6-T1",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    },
+    {
+      "case_id": "R3-C6-T2",
+      "scores": null,
+      "quality_status": "pending_review",
+      "notes": []
+    }
+  ]
+}

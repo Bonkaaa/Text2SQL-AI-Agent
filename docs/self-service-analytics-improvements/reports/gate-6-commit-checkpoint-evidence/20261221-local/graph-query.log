@@ -1,0 +1,23 @@
+Graph: graphify-out/graph.json (42486 nodes) | Traversal: BFS depth=2 | Start: ['create_query_budget()', '.query()', 'create()', 'BudgetClock'] | 700 nodes found
+
+[!] TRUNCATED: showing 18 of 700 nodes (~700-token budget). The answer may be among the 682 cut nodes — raise the token budget to 29844 to get all 700 (CLI: --budget 29844, MCP: token_budget=29844) or narrow the query (e.g. context_filter=['call'], or get_node for a specific symbol).
+
+NODE create_query_budget() [src=src/agents/analytics/query_budget.py loc=L273 community=create_query_budget]
+NODE BudgetClock [src=src/agents/analytics/query_budget.py loc=L77 community=test_analysis_budget.py]
+NODE create() [src=tests/api/test_gate6_c04.py loc=L99 community=get_session_factory]
+NODE .query() [src=src/frontend/.next-phase6-clean/static/chunks/main-fd4b933c63654641.js loc=L1 community=V]
+NODE query_budget.py [src=src/agents/analytics/query_budget.py loc=L1 community=test_analysis_budget.py]
+NODE BudgetExhaustedError [src=src/agents/analytics/query_budget.py loc=L67 community=test_analysis_budget.py]
+NODE close_query_budget() [src=src/agents/analytics/query_budget.py loc=L549 community=test_analysis_budget.py]
+NODE get_active_query_budget() [src=src/agents/analytics/query_budget.py loc=L138 community=test_analysis_budget.py]
+NODE bind_query_budget() [src=src/agents/analytics/query_budget.py loc=L128 community=test_analysis_budget.py]
+NODE reset_query_budget() [src=src/agents/analytics/query_budget.py loc=L134 community=test_analysis_budget.py]
+NODE summarize_query_budget() [src=src/agents/analytics/query_budget.py loc=L1305 community=test_analysis_budget.py]
+NODE execute_budgeted_verification_query() [src=src/agents/analytics/query_budget.py loc=L1357 community=test_analysis_budget.py]
+NODE aexecute_budgeted_verification_query() [src=src/agents/analytics/query_budget.py loc=L1444 community=test_analysis_budget.py]
+NODE arun_with_budget_deadline() [src=src/agents/analytics/query_budget.py loc=L1162 community=test_analysis_budget.py]
+NODE run_with_budget_deadline_sync() [src=src/agents/analytics/query_budget.py loc=L1063 community=test_analysis_budget.py]
+NODE bind_budget_clock() [src=src/agents/analytics/query_budget.py loc=L118 community=test_analysis_budget.py]
+NODE reset_budget_clock() [src=src/agents/analytics/query_budget.py loc=L124 community=test_analysis_budget.py]
+NODE Issue a fresh backend-owned budget immediately after request admission. [src=src/agents/analytics/query_budget.py loc=L285 community=create_query_budget]
+... (truncated — 682 more nodes cut by ~700-token budget. Narrow with context_filter=['call'] or use get_node for a specific symbol)

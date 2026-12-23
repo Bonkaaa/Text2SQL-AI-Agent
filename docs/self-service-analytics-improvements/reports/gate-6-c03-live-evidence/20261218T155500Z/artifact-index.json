@@ -1,0 +1,79 @@
+{
+  "files": [
+    {
+      "path": "development-1.log",
+      "bytes": 161,
+      "sha256": "2688edffd158afbc42ddc85ea33445f0de3eb2af2a8d335f678ca9a0c3203aac"
+    },
+    {
+      "path": "execution-ledger.json",
+      "bytes": 203,
+      "sha256": "0e44f885c5c6be488ed4e85def5ca36237a8c465e855274be1b72eaeb746a4ca"
+    },
+    {
+      "path": "live.py.txt",
+      "bytes": 14286,
+      "sha256": "249a6e987086f1278a9a3b9494b4b9cc9afc89dc24ad4f6262c064074e5ffd23"
+    },
+    {
+      "path": "post-verification.json",
+      "bytes": 419,
+      "sha256": "fa973e8f306c1d7c95f2e04a24af8a617a18cb4c324e0d83198c919a4328c6ed"
+    },
+    {
+      "path": "postcheck.py.txt",
+      "bytes": 2813,
+      "sha256": "bb590805fd3271aed3a321a1360e5be0efd089f30ab29c38ce0d5aed059aaa69"
+    },
+    {
+      "path": "provider-events.jsonl",
+      "bytes": 10365,
+      "sha256": "bf6b460093fd4d3c7186601ec8e1825e63890d8270c304b2c70f090e7879e407"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/checkpoint.json",
+      "bytes": 281,
+      "sha256": "e7996e6f27f3b44904da4609aadeeaf3111e1c5dc7b2b79f42c30c019872924c"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/manifest.json",
+      "bytes": 2485,
+      "sha256": "e72675b195b29de8105114466b4c8230bbb28c3e20d6509a5c0d70d6946856d6"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/observations.json",
+      "bytes": 1665545,
+      "sha256": "d2c5ea4a9445087b14f27d653014d6ba7500c7857c1fd554c3bb5edca4c0544a"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/oracle-results.json",
+      "bytes": 245017,
+      "sha256": "52cd20257f328883a3109aa432edff179fb7c97d003b6c16d7cd386953ea2e32"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/review.json",
+      "bytes": 1870,
+      "sha256": "51ea41321efb5fbc781b2b41a8c83daf4f0dec1c250b48b25f67b3dbbd5bc559"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/runner.log",
+      "bytes": 2100,
+      "sha256": "02fdb7821bde19b202db7561fae1193d61adbc6382c976fa6852fa22600c9c10"
+    },
+    {
+      "path": "runs/20261218T155440Z-adfc7296/summary.json",
+      "bytes": 2634,
+      "sha256": "0c6bf6c6b55ad0b2552939071317b34780b6b05ec3bd2c90eedc5c509903a724"
+    },
+    {
+      "path": "stage.json",
+      "bytes": 367,
+      "sha256": "d3f9cd6f3bc88495f7575f1d6734cc84c642b2ae0ccfb39f937a393d218b78e5"
+    },
+    {
+      "path": "stop-report.md",
+      "bytes": 1474,
+      "sha256": "d9f9adf0f587449a6e7fa7dbb6238dbe5ceebd6272e74be0324ca2a0b809a531"
+    }
+  ]
+}

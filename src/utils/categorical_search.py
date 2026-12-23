@@ -1,4 +1,4 @@
-"""Tra cứu giá trị phân loại thực tế trong database (Entity / Value Linking).
+"""Tra cứu giá trị phân loại thực tế trong database TPC-H (Entity / Value Linking).
 
 Component 2.2:
 - Cung cấp danh bạ chỉ mục các giá trị phân loại chính trong 8 bảng TPC-H kèm từ đồng nghĩa tiếng Việt/tiếng Anh.
@@ -6,7 +6,10 @@ Component 2.2:
 - Hàm format_categorical_context: Đóng gói các giá trị tìm được thành context Markdown nạp vào prompt cho LLM.
 """
 
+from __future__ import annotations
+
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Final
 
@@ -42,25 +45,24 @@ class CategoricalMatch:
 
 CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
     # -------------------------------------------------------------------------
-    # customer.c_mktsegment (Phân khúc thị trường khách hàng)
+    # 1. customer.c_mktsegment (5 Phân khúc thị trường)
     # -------------------------------------------------------------------------
     CategoricalEntry(
         table="customer",
         column="c_mktsegment",
         value="AUTOMOBILE",
         aliases=[
-            "ô tô",
-            "o to",
-            "xe hơi",
-            "xe hoi",
             "ngành ô tô",
             "nganh o to",
-            "công nghiệp ô tô",
-            "phương tiện giao thông",
+            "ô tô",
+            "o to",
+            "ô-tô",
+            "xe hơi",
+            "xe hoi",
             "automobile",
-            "car",
+            "automotive",
         ],
-        description="Ngành công nghiệp sản xuất và phân phối ô tô, xe hơi",
+        description="Khách hàng thuộc phân khúc thị trường sản xuất và phụ tùng ô tô",
     ),
     CategoricalEntry(
         table="customer",
@@ -69,16 +71,12 @@ CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
         aliases=[
             "xây dựng",
             "xay dung",
-            "ngành xây dựng",
-            "nganh xay dung",
             "công trình",
             "cong trinh",
-            "vật liệu xây dựng",
-            "nhà ở",
             "building",
-            "construction",
+            "kiến trúc",
         ],
-        description="Ngành xây dựng, công trình và kiến trúc",
+        description="Khách hàng thuộc phân khúc thị trường xây dựng và công trình",
     ),
     CategoricalEntry(
         table="customer",
@@ -87,14 +85,12 @@ CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
         aliases=[
             "nội thất",
             "noi that",
-            "ngành nội thất",
             "đồ gỗ",
             "do go",
             "bàn ghế",
-            "đồ dùng trong nhà",
             "furniture",
         ],
-        description="Ngành sản xuất và buôn bán đồ gỗ, bàn ghế nội thất",
+        description="Khách hàng thuộc phân khúc thị trường sản xuất và bán lẻ đồ nội thất",
     ),
     CategoricalEntry(
         table="customer",
@@ -104,12 +100,10 @@ CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
             "đồ gia dụng",
             "do gia dung",
             "gia dụng",
-            "gia dung",
-            "hộ gia đình",
-            "thiết bị gia đình",
             "household",
+            "thiết bị gia dụng",
         ],
-        description="Thiết bị và đồ dùng tiêu dùng cho hộ gia đình",
+        description="Khách hàng thuộc phân khúc thiết bị và vật dụng gia đình",
     ),
     CategoricalEntry(
         table="customer",
@@ -118,137 +112,285 @@ CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
         aliases=[
             "máy móc",
             "may moc",
-            "ngành máy móc",
             "cơ khí",
             "co khi",
-            "chế tạo máy",
-            "thiết bị máy móc",
-            "công nghiệp cơ khí",
+            "thiết bị máy",
             "machinery",
-            "machine",
+            "chế tạo máy",
         ],
-        description="Ngành cơ khí, thiết bị máy móc công nghiệp",
+        description="Khách hàng thuộc phân khúc máy móc và thiết bị công nghiệp nặng",
     ),
     # -------------------------------------------------------------------------
-    # region.r_name (Khu vực địa lý thế giới)
+    # 2. orders.o_orderstatus (Trạng thái đơn hàng)
     # -------------------------------------------------------------------------
     CategoricalEntry(
-        table="region",
-        column="r_name",
-        value="AFRICA",
-        aliases=["châu phi", "chau phi", "châu lục phi", "africa"],
-        description="Khu vực địa lý Châu Phi",
+        table="orders",
+        column="o_orderstatus",
+        value="O",
+        aliases=["đang xử lý", "dang xu ly", "chưa hoàn tất", "đang mở", "open order"],
+        description="Đơn hàng đang trong quá trình xử lý (Open)",
     ),
     CategoricalEntry(
-        table="region",
-        column="r_name",
-        value="AMERICA",
-        aliases=["châu mỹ", "chau my", "bắc mỹ", "nam mỹ", "châu lục mỹ", "america"],
-        description="Khu vực địa lý Châu Mỹ",
+        table="orders",
+        column="o_orderstatus",
+        value="F",
+        aliases=["hoàn tất", "hoan tat", "đã xử lý xong", "đã hoàn thành", "fulfilled"],
+        description="Đơn hàng đã được xử lý và giao xong (Fulfilled)",
     ),
+    CategoricalEntry(
+        table="orders",
+        column="o_orderstatus",
+        value="P",
+        aliases=["chờ xử lý", "cho xu ly", "tạm dừng", "đang treo", "pending"],
+        description="Đơn hàng đang chờ duyệt hoặc thanh toán (Pending)",
+    ),
+    # -------------------------------------------------------------------------
+    # 3. orders.o_orderpriority (Mức độ ưu tiên đơn hàng)
+    # -------------------------------------------------------------------------
+    CategoricalEntry(
+        table="orders",
+        column="o_orderpriority",
+        value="1-URGENT",
+        aliases=["khẩn cấp", "khan cap", "cực kỳ gấp", "urgent", "1-urgent"],
+        description="Đơn hàng có độ ưu tiên khẩn cấp cấp độ 1",
+    ),
+    CategoricalEntry(
+        table="orders",
+        column="o_orderpriority",
+        value="2-HIGH",
+        aliases=["ưu tiên cao", "uu tien cao", "rất gấp", "high priority", "2-high"],
+        description="Đơn hàng có độ ưu tiên cao cấp độ 2",
+    ),
+    CategoricalEntry(
+        table="orders",
+        column="o_orderpriority",
+        value="3-MEDIUM",
+        aliases=[
+            "ưu tiên trung bình",
+            "uu tien trung binh",
+            "medium priority",
+            "3-medium",
+        ],
+        description="Đơn hàng có độ ưu tiên trung bình cấp độ 3",
+    ),
+    CategoricalEntry(
+        table="orders",
+        column="o_orderpriority",
+        value="4-NOT SPECIFIED",
+        aliases=["không xác định", "chưa chỉ định", "not specified", "4-not specified"],
+        description="Đơn hàng không có mức độ ưu tiên xác định",
+    ),
+    CategoricalEntry(
+        table="orders",
+        column="o_orderpriority",
+        value="5-LOW",
+        aliases=["ưu tiên thấp", "uu tien thap", "không vội", "low priority", "5-low"],
+        description="Đơn hàng có độ ưu tiên thấp cấp độ 5",
+    ),
+    # -------------------------------------------------------------------------
+    # 4. lineitem.l_shipmode (Phương thức vận chuyển)
+    # -------------------------------------------------------------------------
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="AIR",
+        aliases=[
+            "đường hàng không",
+            "duong hang khong",
+            "máy bay",
+            "may bay",
+            "hàng không",
+            "air",
+        ],
+        description="Vận chuyển nhanh bằng đường hàng không",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="SHIP",
+        aliases=[
+            "tàu biển",
+            "tau bien",
+            "đường biển",
+            "duong bien",
+            "tàu thủy",
+            "tau thuy",
+            "đường thủy",
+            "ship",
+        ],
+        description="Vận chuyển đường biển bằng tàu hàng",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="TRUCK",
+        aliases=["xe tải", "xe tai", "đường bộ", "duong bo", "truck"],
+        description="Vận chuyển đường bộ bằng xe tải",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="RAIL",
+        aliases=["đường sắt", "duong sat", "tàu hỏa", "tau hoa", "rail"],
+        description="Vận chuyển bằng đường sắt hỏa xa",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="MAIL",
+        aliases=["bưu điện", "buu dien", "chuyển phát thư", "mail"],
+        description="Vận chuyển qua dịch vụ bưu chính bưu điện",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="FOB",
+        aliases=["fob", "giao tại mạn tàu", "free on board"],
+        description="Phương thức giao nhận tại cảng xuất FOB",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_shipmode",
+        value="REG AIR",
+        aliases=["hàng không tiêu chuẩn", "regular air", "reg air"],
+        description="Vận chuyển đường hàng không thông thường",
+    ),
+    # -------------------------------------------------------------------------
+    # 5. lineitem.l_returnflag (Cờ hoàn trả hàng)
+    # -------------------------------------------------------------------------
+    CategoricalEntry(
+        table="lineitem",
+        column="l_returnflag",
+        value="R",
+        aliases=[
+            "hoàn hàng",
+            "hoan hang",
+            "hoàn trả",
+            "hoan tra",
+            "trả hàng",
+            "tra hang",
+            "đổi trả",
+            "returned",
+        ],
+        description="Mặt hàng bị khách hàng hoàn trả lại (Returned)",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_returnflag",
+        value="A",
+        aliases=["chấp nhận", "chap nhan", "đã chấp thuận", "accepted"],
+        description="Mặt hàng đã được chấp thuận và giữ lại (Accepted)",
+    ),
+    CategoricalEntry(
+        table="lineitem",
+        column="l_returnflag",
+        value="N",
+        aliases=["chưa xử lý hoàn", "chưa trả", "none"],
+        description="Mặt hàng chưa có trạng thái đổi trả (None)",
+    ),
+    # -------------------------------------------------------------------------
+    # 6. region.r_name (5 Châu lục / Khu vực kinh tế)
+    # -------------------------------------------------------------------------
     CategoricalEntry(
         table="region",
         column="r_name",
         value="ASIA",
-        aliases=["châu á", "chau a", "á châu", "khu vực châu á", "asia"],
-        description="Khu vực địa lý Châu Á",
+        aliases=["châu á", "chau a", "khu vực châu á", "asia", "asian"],
+        description="Khu vực kinh tế Châu Á",
     ),
     CategoricalEntry(
         table="region",
         column="r_name",
         value="EUROPE",
-        aliases=["châu âu", "chau au", "âu châu", "khu vực châu âu", "europe"],
-        description="Khu vực địa lý Châu Âu",
+        aliases=["châu âu", "chau au", "khu vực châu âu", "europe", "european"],
+        description="Khu vực kinh tế Châu Âu",
+    ),
+    CategoricalEntry(
+        table="region",
+        column="r_name",
+        value="AFRICA",
+        aliases=["châu phi", "chau phi", "khu vực châu phi", "africa", "african"],
+        description="Khu vực kinh tế Châu Phi",
+    ),
+    CategoricalEntry(
+        table="region",
+        column="r_name",
+        value="AMERICA",
+        aliases=["châu mỹ", "chau my", "khu vực châu mỹ", "america", "american"],
+        description="Khu vực kinh tế Châu Mỹ",
     ),
     CategoricalEntry(
         table="region",
         column="r_name",
         value="MIDDLE EAST",
         aliases=["trung đông", "trung dong", "khu vực trung đông", "middle east"],
-        description="Khu vực địa lý Trung Đông",
+        description="Khu vực kinh tế Trung Đông",
     ),
     # -------------------------------------------------------------------------
-    # nation.n_name (25 Quốc gia chuẩn TPC-H)
+    # 7. nation.n_name (Quốc gia tiêu biểu trong 25 quốc gia TPC-H)
     # -------------------------------------------------------------------------
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="VIETNAM",
-        aliases=["việt nam", "viet nam", "vn", "vietnam"],
+        aliases=["việt nam", "viet nam", "vietnam"],
         description="Quốc gia Việt Nam",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="JAPAN",
-        aliases=["nhật bản", "nhat ban", "nhật", "nhat", "japan"],
+        aliases=["nhật bản", "nhat ban", "japan", "japanese"],
         description="Quốc gia Nhật Bản",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="CHINA",
-        aliases=["trung quốc", "trung quoc", "trung hoa", "china"],
+        aliases=["trung quốc", "trung quoc", "china", "chinese"],
         description="Quốc gia Trung Quốc",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="UNITED STATES",
-        aliases=[
-            "hoa kỳ",
-            "hoa ky",
-            "mỹ",
-            "my",
-            "nước mỹ",
-            "nuoc my",
-            "united states",
-            "usa",
-            "us",
-        ],
-        description="Hợp chủng quốc Hoa Kỳ",
+        aliases=["hoa kỳ", "hoa ky", "nước mỹ", "united states", "usa"],
+        description="Quốc gia Hợp chủng quốc Hoa Kỳ",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="GERMANY",
-        aliases=["đức", "duc", "nước đức", "nuoc duc", "germany"],
-        description="Cộng hòa Liên bang Đức",
+        aliases=["nước đức", "nuoc duc", "germany", "german"],
+        description="Quốc gia Cộng hòa Liên bang Đức",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="FRANCE",
-        aliases=["pháp", "phap", "nước pháp", "france"],
-        description="Cộng hòa Pháp",
+        aliases=["nước pháp", "nuoc phap", "france", "french"],
+        description="Quốc gia Cộng hòa Pháp",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="UNITED KINGDOM",
-        aliases=["vương quốc anh", "anh quốc", "nước anh", "united kingdom", "uk"],
-        description="Vương quốc Anh",
+        aliases=["vương quốc anh", "nuoc anh", "united kingdom", "uk"],
+        description="Quốc gia Vương quốc Anh",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="INDIA",
-        aliases=["ấn độ", "an do", "nước ấn", "india"],
-        description="Cộng hòa Ấn Độ",
-    ),
-    CategoricalEntry(
-        table="nation",
-        column="n_name",
-        value="INDONESIA",
-        aliases=["indonesia", "in-đô-nê-xi-a"],
-        description="Cộng hòa Indonesia",
+        aliases=["ấn độ", "an do", "india", "indian"],
+        description="Quốc gia Cộng hòa Ấn Độ",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
         value="BRAZIL",
-        aliases=["brazil", "bơ-ra-xin"],
-        description="Cộng hòa Liên bang Brazil",
+        aliases=["brazil", "bra-xin"],
+        description="Quốc gia Brazil",
     ),
     CategoricalEntry(
         table="nation",
@@ -260,184 +402,57 @@ CATEGORICAL_REGISTRY: Final[list[CategoricalEntry]] = [
     CategoricalEntry(
         table="nation",
         column="n_name",
-        value="RUSSIA",
-        aliases=["nga", "nước nga", "russia"],
-        description="Liên bang Nga",
-    ),
-    CategoricalEntry(
-        table="nation",
-        column="n_name",
         value="EGYPT",
         aliases=["ai cập", "ai cap", "egypt"],
-        description="Ai Cập",
+        description="Quốc gia Ai Cập",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
-        value="ARGENTINA",
-        aliases=["argentina"],
-        description="Argentina",
+        value="RUSSIA",
+        aliases=["nước nga", "nuoc nga", "russia", "russian"],
+        description="Quốc gia Liên bang Nga",
     ),
     CategoricalEntry(
         table="nation",
         column="n_name",
-        value="SAUDI ARABIA",
-        aliases=["ả rập xê út", "a rap xe ut", "saudi arabia"],
-        description="Ả Rập Xê Út",
-    ),
-    # -------------------------------------------------------------------------
-    # orders.o_orderstatus (Trạng thái đơn hàng)
-    # -------------------------------------------------------------------------
-    CategoricalEntry(
-        table="orders",
-        column="o_orderstatus",
-        value="O",
-        aliases=["đang xử lý", "đang mở", "chưa giao", "open", "order open"],
-        description="Trạng thái đơn hàng đang mở hoặc đang xử lý",
-    ),
-    CategoricalEntry(
-        table="orders",
-        column="o_orderstatus",
-        value="F",
-        aliases=[
-            "đã hoàn tất",
-            "hoàn tất",
-            "hoàn thành",
-            "đã giao xong",
-            "fulfilled",
-            "finished",
-        ],
-        description="Trạng thái đơn hàng đã hoàn tất giao dịch",
-    ),
-    CategoricalEntry(
-        table="orders",
-        column="o_orderstatus",
-        value="P",
-        aliases=["đang chờ", "chờ duyệt", "chờ xử lý", "pending"],
-        description="Trạng thái đơn hàng đang chờ duyệt",
-    ),
-    # -------------------------------------------------------------------------
-    # lineitem.l_shipmode (Phương thức vận chuyển)
-    # -------------------------------------------------------------------------
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="AIR",
-        aliases=["đường hàng không", "hàng không", "máy bay", "đường bay", "air"],
-        description="Vận chuyển bằng máy bay / đường hàng không",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="SHIP",
-        aliases=["đường biển", "đường tàu thủy", "tàu biển", "đường thủy", "ship"],
-        description="Vận chuyển bằng đường biển / tàu thủy",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="TRUCK",
-        aliases=["đường bộ", "xe tải", "đường ô tô", "truck"],
-        description="Vận chuyển bằng xe tải đường bộ",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="RAIL",
-        aliases=["đường sắt", "tàu hỏa", "hỏa xa", "rail"],
-        description="Vận chuyển bằng đường sắt / tàu hỏa",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="MAIL",
-        aliases=["bưu điện", "thư tín", "chuyển phát", "mail"],
-        description="Vận chuyển qua dịch vụ bưu chính thư tín",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="FOB",
-        aliases=["fob", "giao tại cảng"],
-        description="Phương thức giao nhận tại mạn tàu (FOB)",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_shipmode",
-        value="REG AIR",
-        aliases=["hàng không thông thường", "reg air"],
-        description="Vận chuyển bằng hàng không phổ thông",
-    ),
-    # -------------------------------------------------------------------------
-    # lineitem.l_returnflag (Cờ trạng thái hoàn trả hàng)
-    # -------------------------------------------------------------------------
-    CategoricalEntry(
-        table="lineitem",
-        column="l_returnflag",
-        value="R",
-        aliases=[
-            "hoàn trả",
-            "trả hàng",
-            "hoàn hàng",
-            "bị trả lại",
-            "returned",
-            "return",
-        ],
-        description="Dòng hàng bị người mua gửi trả lại",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_returnflag",
-        value="A",
-        aliases=["chấp nhận", "tiếp nhận", "accepted"],
-        description="Dòng hàng đã được chấp nhận",
-    ),
-    CategoricalEntry(
-        table="lineitem",
-        column="l_returnflag",
-        value="N",
-        aliases=["không hoàn", "không trả", "none"],
-        description="Dòng hàng bình thường không có hoàn trả",
+        value="INDONESIA",
+        aliases=["indonesia"],
+        description="Quốc gia Indonesia",
     ),
 ]
 
 
 # ==============================================================================
-# 2. CÁC HÀM TÌM KIẾM VÀ ÁNH XẠ (ENTITY / VALUE LINKING)
+# 2. CÁC HÀM TIỆN ÍCH TRA CỨU VÀ ĐÓNG GÓI CONTEXT
 # ==============================================================================
 
 
-def get_all_categorical_entries() -> list[CategoricalEntry]:
-    """Lấy danh sách tất cả các mục giá trị phân loại đã được lập chỉ mục."""
-    return list(CATEGORICAL_REGISTRY)
-
-
 def _normalize_text(text: str) -> str:
-    """Chuẩn hóa văn bản tiếng Việt/Anh để phục vụ so khớp."""
+    """Chuẩn hóa chuỗi ký tự: đưa về chữ thường, chuẩn hóa dấu unicode tiếng Việt."""
+    if not text:
+        return ""
     text = text.lower().strip()
-    # Thay thế dấu câu thừa bằng khoảng trắng
-    text = re.sub(r"[?,.:;!\"'()\[\]{}]+", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = unicodedata.normalize("NFC", text)
+    text = re.sub(r"\s+", " ", text)
+    return text
+
+
+def get_all_categorical_entries() -> list[CategoricalEntry]:
+    """Lấy danh sách tất cả các mục giá trị phân loại đã được lập chỉ mục trong TPC-H."""
+    return list(CATEGORICAL_REGISTRY)
 
 
 def find_matching_categorical_values(
     query: str,
     top_k: int = 5,
-    min_score: float = 65.0,
+    min_score: float = 70.0,
 ) -> list[CategoricalMatch]:
     """Tìm kiếm và ánh xạ các giá trị phân loại có trong câu hỏi của người dùng.
 
     Thuật toán kết hợp:
     1. Exact keyword / alias substring search (ưu tiên điểm 100).
     2. Fuzzy matching (rapidfuzz token_set_ratio) cho từ khóa gõ sai hoặc biến thể.
-
-    Args:
-        query: Câu hỏi ngôn ngữ tự nhiên của người dùng.
-        top_k: Số lượng kết quả phân loại tối đa cần trả về.
-        min_score: Ngưỡng điểm tương đồng tối thiểu (0-100).
-
-    Returns:
-        Danh sách các đối tượng CategoricalMatch đã sắp xếp theo độ tương đồng giảm dần.
     """
     if not query or not query.strip():
         return []
@@ -450,7 +465,6 @@ def find_matching_categorical_values(
         matched_alias: str | None = None
         for alias in entry.aliases:
             norm_alias = _normalize_text(alias)
-            # Kiểm tra cụm từ alias xuất hiện nguyên vẹn trong query
             pattern = rf"(?:\b|^){re.escape(norm_alias)}(?:\b|$)"
             if re.search(pattern, norm_query):
                 matched_alias = alias
@@ -467,13 +481,12 @@ def find_matching_categorical_values(
                 exact_match=True,
             )
 
-    # Bước 2: Fuzzy Matching cho các trường hợp còn lại (nếu chưa match exact)
+    # Bước 2: Fuzzy Matching cho các trường hợp còn lại
     for entry in CATEGORICAL_REGISTRY:
         key = (entry.table, entry.column, entry.value)
         if key in matches_map:
             continue
 
-        # Nếu cột này đã có exact match thì không fuzzy match thêm giá trị khác cho cùng cột
         col_key = (entry.table, entry.column)
         if any(
             m.exact_match for (t, c, _), m in matches_map.items() if (t, c) == col_key
@@ -484,7 +497,6 @@ def find_matching_categorical_values(
         best_alias = ""
         for alias in entry.aliases:
             norm_alias = _normalize_text(alias)
-            # Tránh false positive với các alias quá ngắn (< 4 ký tự như 'nga', 'car')
             if len(norm_alias) < 4:
                 continue
 
@@ -503,7 +515,6 @@ def find_matching_categorical_values(
                 exact_match=False,
             )
 
-    # Sắp xếp theo score giảm dần
     sorted_matches = sorted(
         matches_map.values(),
         key=lambda m: (m.exact_match, m.similarity_score),
@@ -514,14 +525,7 @@ def find_matching_categorical_values(
 
 
 def format_categorical_context(matches: list[CategoricalMatch]) -> str:
-    """Đóng gói danh sách kết quả tra cứu thành chuỗi Markdown đưa vào prompt.
-
-    Args:
-        matches: Danh sách các giá trị phân loại đã khớp.
-
-    Returns:
-        Chuỗi Markdown hướng dẫn LLM sử dụng đúng giá trị trong mệnh đề WHERE.
-    """
+    """Đóng gói danh sách kết quả tra cứu thành chuỗi Markdown đưa vào prompt."""
     if not matches:
         return ""
 

@@ -1,0 +1,254 @@
+{
+  "scope": "C05 evidence; cache files excluded",
+  "files": [
+    {
+      "path": "align_build.py",
+      "bytes": 1917,
+      "sha256": "6f4c7a3d094c3e1980b5c71bd008b632a355af774fb888a54e756c1c225b9fc8"
+    },
+    {
+      "path": "approval-export-results-aligned.json",
+      "bytes": 415,
+      "sha256": "766748f7bbab6194fce0ad1ee2f68edacd04f58dbfbedfda732bebc34ab616c6"
+    },
+    {
+      "path": "approval-export-results.json",
+      "bytes": 578,
+      "sha256": "3b12bc0b0a5aba117805a31cb960b3beb8b4cc8c25cb81193134fd720149d670"
+    },
+    {
+      "path": "approval_export_probe.py",
+      "bytes": 4446,
+      "sha256": "a5776df97788486e5db739ab771f5c1fafb45eee45af95ee3f5681c0451bc3c9"
+    },
+    {
+      "path": "build-context-inventory.json",
+      "bytes": 35560,
+      "sha256": "891c993fd672ed17efa9c2abe34132dd6bce5a2ec4d11ce49563321375718890"
+    },
+    {
+      "path": "c02-constraints.txt",
+      "bytes": 1911,
+      "sha256": "dd4383f03f6a65fa4220ebcd59d6b79d27472e5cac34d8b3dd8aa090430b49a6"
+    },
+    {
+      "path": "compose-ps-final.jsonl",
+      "bytes": 3844,
+      "sha256": "81f4e968e94110435829939f37fbff595d28e63b1e4603f940153ddbce825e53"
+    },
+    {
+      "path": "compose-ps.json",
+      "bytes": 3753,
+      "sha256": "6bb157ad37339f0dfceba2bffea88549453a7c3baa8d8afbc74eea22877b826a"
+    },
+    {
+      "path": "compose.aligned.public.json",
+      "bytes": 2762,
+      "sha256": "cf12767ec5bca8f0d85abf41a3d5622fbbedfb7b35da41404a26e40968aa6b13"
+    },
+    {
+      "path": "compose.clean.public.json",
+      "bytes": 2768,
+      "sha256": "e5f8ceb8bd92e6b5dfdde4b05038ff59c4832a55dadd6899901710f92813c3bb"
+    },
+    {
+      "path": "compose.public.json",
+      "bytes": 2754,
+      "sha256": "636283c432571033f77de1258e07c86eb877481969f58aba8a11414de91a9497"
+    },
+    {
+      "path": "container-runtime-aligned.json",
+      "bytes": 4626,
+      "sha256": "f69da8dcd4f530f21d02a86d863b27513f679e13ad9117ff377791c428b2f60f"
+    },
+    {
+      "path": "container-runtime.json",
+      "bytes": 4640,
+      "sha256": "8b67a1fb5d15c50010c1ab95b2a291c6f11b70ed8d265e2757c3f3b01a5d4181"
+    },
+    {
+      "path": "dependency-comparison.json",
+      "bytes": 409,
+      "sha256": "2742488ca49cf07fee583959023e4b3ae489b87f36e1d3f27b14fca39e4bad6e"
+    },
+    {
+      "path": "docker-build-aligned.log",
+      "bytes": 51218,
+      "sha256": "1a2350c1c5a5eaf377f6a73aa1fe47035c09be83374a2e2d9ae47ea23771dbc1"
+    },
+    {
+      "path": "docker-build.log",
+      "bytes": 10072,
+      "sha256": "4333e625bb616da8492c2986a1ef745b4e0ea981c05102bcbd1584f38f8e174f"
+    },
+    {
+      "path": "docker-final.json",
+      "bytes": 3773,
+      "sha256": "2625b528f29d320b649c86a4ab38fe9690ffcf88cee2a4134b121134b95b1eeb"
+    },
+    {
+      "path": "Dockerfile.aligned",
+      "bytes": 2243,
+      "sha256": "5901bb7d3573a4e93fe072af19958d18061d5421bb3d63fb31da2d4cfbef4d3d"
+    },
+    {
+      "path": "final-build-context-inventory.json",
+      "bytes": 35719,
+      "sha256": "a37c8fc8fcd32ab60f6aa4019663f161e44748f70fa310c19e23a9bd79f00d0a"
+    },
+    {
+      "path": "final_context_inventory.py",
+      "bytes": 1607,
+      "sha256": "fca011f2511df89a0d48c1ea97c2141ec12d616c8639ca7694652c637cf47729"
+    },
+    {
+      "path": "finalize_manifest.py",
+      "bytes": 6155,
+      "sha256": "a47adb57213f8fab6c8358dce774f592e88b4af0fc1893e42cec58ffd299662a"
+    },
+    {
+      "path": "git-status.txt",
+      "bytes": 107345,
+      "sha256": "608a6ec47855946b38b40aa25d76647033d6a70373a0d72865b698a32b7394e3"
+    },
+    {
+      "path": "image-identities.txt",
+      "bytes": 170,
+      "sha256": "5121bc4175372f537c3fc9c021d00660594622d47081b0a9d797af743d346515"
+    },
+    {
+      "path": "input-hash-verification.json",
+      "bytes": 2715,
+      "sha256": "4eecbac6c705d79b885a9b9f50cd5b8ba7266bd7661a794d5982693e6e6e39ed"
+    },
+    {
+      "path": "migration-clean.log",
+      "bytes": 313,
+      "sha256": "c9dd80fc930951b91810e388380a14c03ececa8909c226b0dc5e1301f46556e9"
+    },
+    {
+      "path": "migration_probe.py",
+      "bytes": 3999,
+      "sha256": "5a0ad490f46fe519448206cc5776e3ea9d44a34e7c980d49643260798dc576f9"
+    },
+    {
+      "path": "persistence-results-aligned-first.json",
+      "bytes": 592,
+      "sha256": "e1022f2d98f4a5ce032c766a70c13ccbeae4d84517f5ef4dd9003a97c65e7372"
+    },
+    {
+      "path": "persistence-results-aligned.json",
+      "bytes": 710,
+      "sha256": "967d1e1f6e4c7a7150ef14afb7b9d9c809f8a9530bd8b9b5f6e5a5e4a23e14c6"
+    },
+    {
+      "path": "persistence-results-first.json",
+      "bytes": 593,
+      "sha256": "da89c9735484fcb7b71ed94030f4153fa3a57a27932f40d2edeeed540be1a8fa"
+    },
+    {
+      "path": "persistence-results.json",
+      "bytes": 592,
+      "sha256": "e1022f2d98f4a5ce032c766a70c13ccbeae4d84517f5ef4dd9003a97c65e7372"
+    },
+    {
+      "path": "persistence_probe.py",
+      "bytes": 5268,
+      "sha256": "61c938f48dee26bfad7e8346c90dd008801da65929e09d1e2073837d01de78cd"
+    },
+    {
+      "path": "preparation.json",
+      "bytes": 1402,
+      "sha256": "295f28cc5c0a7823fe1b83de3d780e1099641e8cd1d45f61d8eb9addbbe34b2c"
+    },
+    {
+      "path": "prepare_candidate.py",
+      "bytes": 5464,
+      "sha256": "f0afe705d112bfc2d3f6de0f4e325c3a65d4c1a02e8fbbc1ed60fab740db358c"
+    },
+    {
+      "path": "prepare_migration_fixture.py",
+      "bytes": 962,
+      "sha256": "f239a8fda0232dbe0aa3527268e506cbac148e68baa01223a81f60c999f3a3df"
+    },
+    {
+      "path": "protected-after.json",
+      "bytes": 1883842,
+      "sha256": "c397be746aa2928d624dab494a969d7fc3cda80f0db7b1de0c79cb111c15a6b7"
+    },
+    {
+      "path": "protected-before.json",
+      "bytes": 1883842,
+      "sha256": "c397be746aa2928d624dab494a969d7fc3cda80f0db7b1de0c79cb111c15a6b7"
+    },
+    {
+      "path": "run.json",
+      "bytes": 279,
+      "sha256": "890d0c58825c8cacc002bad41fdd3aa5ecb28a205c83b86eb624f3587ee243d8"
+    },
+    {
+      "path": "runtime_probe.py",
+      "bytes": 2949,
+      "sha256": "9a5a05af34bb047bfff7a704a96ad252503ed15bd208ac95e09f048635673628"
+    },
+    {
+      "path": "secret-scan.json",
+      "bytes": 174,
+      "sha256": "7f2dfc1068340f6b8047fa6c481004dc70472f3eaae52ee5420f0ca21a90663f"
+    },
+    {
+      "path": "smoke-results-aligned.json",
+      "bytes": 1869,
+      "sha256": "0068e46aa9dea6cbbe423e0e38b3de0b5fc3c99ff1948560d282b954d1bca7b6"
+    },
+    {
+      "path": "smoke-results.json",
+      "bytes": 1719,
+      "sha256": "4b44630a5a4f5cb2c4201638e1e8d46febe3a434bcf3d38b22a0535c23bf6e7a"
+    },
+    {
+      "path": "smoke.py",
+      "bytes": 8249,
+      "sha256": "3d1343c897abcce2289154322cb1affb79ac325e7a30fc4b11311666c68ff3b3"
+    },
+    {
+      "path": "snapshot.py",
+      "bytes": 2543,
+      "sha256": "56ca72f7e1308a404a3407bcd930b13ed3b5ae88dc5a3f6d56c2bb64b6176229"
+    },
+    {
+      "path": "ui-connectivity.json",
+      "bytes": 203,
+      "sha256": "3215e31f935604c7b24bab661b03eb471bd1da4808bb9cc8d858acd91eb2bc35"
+    },
+    {
+      "path": "ui-rerun-results.json",
+      "bytes": 137,
+      "sha256": "01dce5fd9186f6472e9d05cec46d1cb3d6d1facfd4aa33f7001ac9d764013073"
+    },
+    {
+      "path": "ui_rerun_probe.py",
+      "bytes": 2027,
+      "sha256": "048e362d60cd957e61ed23d5137058e67493c337223d005616da381e31c68c6b"
+    },
+    {
+      "path": "volume-init-clean.log",
+      "bytes": 748,
+      "sha256": "3cb1f7ec42761514bc48f02db98d2da40d6b90ff63a3a08668a155c2cd7c48cf"
+    },
+    {
+      "path": "workspace-after.json",
+      "bytes": 275,
+      "sha256": "d677a78a4de26b00270460cc6f239befa8e931fd3b4aa56de0bc413ea30c6207"
+    },
+    {
+      "path": "workspace-before.json",
+      "bytes": 275,
+      "sha256": "d677a78a4de26b00270460cc6f239befa8e931fd3b4aa56de0bc413ea30c6207"
+    }
+  ],
+  "report_sha256": "253b0fae4ff513a44ee01b4783a288b4f6560f9f092fc0139e7ba5de5d21aa36",
+  "manifest_sha256": "1357a3af9cc9e7b9c3b45e1cd7cf27c65edaaf08844e3b61717a99dfe47ec4a9",
+  "new_report_broken_links": [],
+  "checklist_c05_broken_links": []
+}

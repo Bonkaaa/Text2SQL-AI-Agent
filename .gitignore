@@ -10,6 +10,14 @@ tpch_csv/
 data/*.duckdb
 data/*.parquet
 data/*.sql
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/*.db
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
 data/logs
 outputs/*
 !outputs/.gitkeep
@@ -17,3 +25,14 @@ outputs/*
 project-ex-pdf/
 skills-lock.json
 conversation.md
+thesis/
+thesis_docs/
+*.zip
+paper/
+graphify-out/
+
+# Generated evaluation reports and local frontend build caches
+/docs/self-service-analytics-improvements/reports/
+/docs/evaluations/
+/.vite/
+/src/frontend/.next-phase6-clean/

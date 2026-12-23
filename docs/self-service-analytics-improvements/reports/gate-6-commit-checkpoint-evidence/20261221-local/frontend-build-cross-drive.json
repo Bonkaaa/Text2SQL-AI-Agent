@@ -1,0 +1,11 @@
+{
+  "label": "frontend-build",
+  "command": [
+    "npm.cmd",
+    "run",
+    "build"
+  ],
+  "cwd": "C:\\Users\\kinng\\AppData\\Local\\Temp\\gate6-web-4rbuefxb",
+  "exit_code": 1,
+  "duration_seconds": 29.98
+}

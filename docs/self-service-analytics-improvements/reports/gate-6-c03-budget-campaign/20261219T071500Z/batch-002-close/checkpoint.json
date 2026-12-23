@@ -1,0 +1,1291 @@
+{
+  "freeze_sha256": "1faa5c1072b7f7294df8278d97ed76c49688a9d1fd86d99ca61b6a9ad984d4b2",
+  "completed": [
+    "development-1-chain-01",
+    "development-1-chain-02",
+    "development-1-chain-03",
+    "development-1-chain-04",
+    "development-1-chain-05",
+    "development-1-chain-06",
+    "development-1-chain-07",
+    "development-2-chain-01",
+    "development-2-chain-02",
+    "development-2-chain-03",
+    "development-2-chain-04",
+    "development-2-chain-05",
+    "development-2-chain-06",
+    "development-2-chain-07",
+    "development-3-chain-01",
+    "development-3-chain-02",
+    "development-3-chain-03",
+    "development-3-chain-04",
+    "development-3-chain-05",
+    "development-3-chain-06",
+    "development-3-chain-07",
+    "holdout-1-chain-01",
+    "holdout-1-chain-02",
+    "holdout-1-chain-03",
+    "holdout-1-chain-04",
+    "holdout-1-chain-05",
+    "holdout-1-chain-06",
+    "holdout-1-chain-07",
+    "holdout-1-chain-08",
+    "holdout-1-chain-09",
+    "holdout-1-chain-10",
+    "holdout-1-chain-11",
+    "holdout-1-chain-12",
+    "holdout-1-chain-13",
+    "holdout-1-chain-14",
+    "holdout-1-chain-15",
+    "holdout-1-chain-16",
+    "holdout-1-chain-17",
+    "holdout-1-chain-18",
+    "holdout-1-chain-19",
+    "holdout-1-chain-20",
+    "holdout-1-chain-21",
+    "holdout-1-chain-22",
+    "holdout-1-chain-23",
+    "holdout-1-chain-24",
+    "holdout-1-chain-25",
+    "holdout-1-chain-26",
+    "holdout-1-chain-27",
+    "holdout-1-chain-28",
+    "holdout-1-chain-29",
+    "holdout-1-chain-30",
+    "holdout-1-chain-31",
+    "holdout-1-chain-32",
+    "holdout-2-chain-01",
+    "holdout-2-chain-02",
+    "holdout-2-chain-03",
+    "holdout-2-chain-04",
+    "holdout-2-chain-05",
+    "holdout-2-chain-06",
+    "holdout-2-chain-07",
+    "holdout-2-chain-08",
+    "holdout-2-chain-09",
+    "holdout-2-chain-10",
+    "holdout-2-chain-11",
+    "holdout-2-chain-12",
+    "holdout-2-chain-13",
+    "holdout-2-chain-14",
+    "holdout-2-chain-15",
+    "holdout-2-chain-16",
+    "holdout-2-chain-17",
+    "holdout-2-chain-18",
+    "holdout-2-chain-19",
+    "holdout-2-chain-20",
+    "holdout-2-chain-21",
+    "holdout-2-chain-22",
+    "holdout-2-chain-23",
+    "holdout-2-chain-24",
+    "holdout-2-chain-25",
+    "holdout-2-chain-26",
+    "holdout-2-chain-27",
+    "holdout-2-chain-28",
+    "holdout-2-chain-29",
+    "holdout-2-chain-30",
+    "holdout-2-chain-31",
+    "holdout-2-chain-32",
+    "holdout-3-chain-01",
+    "holdout-3-chain-02",
+    "holdout-3-chain-03",
+    "holdout-3-chain-04",
+    "holdout-3-chain-05",
+    "holdout-3-chain-06",
+    "holdout-3-chain-07",
+    "holdout-3-chain-08",
+    "holdout-3-chain-09",
+    "holdout-3-chain-10",
+    "holdout-3-chain-11",
+    "holdout-3-chain-12",
+    "holdout-3-chain-13",
+    "holdout-3-chain-14",
+    "holdout-3-chain-15",
+    "holdout-3-chain-16"
+  ],
+  "attempts": [
+    {
+      "label": "development-1-chain-01",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:32:59.786300+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0001-development-1-chain-01",
+      "ended_utc": "2026-12-19T08:33:26.004948+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-02",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:33:26.620506+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0002-development-1-chain-02",
+      "ended_utc": "2026-12-19T08:33:40.606987+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:33:41.219333+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0003-development-1-chain-03",
+      "ended_utc": "2026-12-19T08:34:12.103545+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:34:12.694644+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0004-development-1-chain-04",
+      "ended_utc": "2026-12-19T08:34:55.104455+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-05",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:34:55.737439+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0005-development-1-chain-05",
+      "ended_utc": "2026-12-19T08:35:09.538230+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:35:10.166844+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0006-development-1-chain-06",
+      "ended_utc": "2026-12-19T08:36:03.665081+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-1-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:37:05.708175+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0007-development-1-chain-06",
+      "ended_utc": "2026-12-19T08:37:59.936747+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-1-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:39:02.525941+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0008-development-1-chain-06",
+      "ended_utc": "2026-12-19T08:39:56.424921+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-1-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:39:57.049986+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0009-development-1-chain-07",
+      "ended_utc": "2026-12-19T08:40:14.348446+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-1-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:41:18.163821+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0010-development-1-chain-07",
+      "ended_utc": "2026-12-19T08:41:45.129860+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-01",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:41:45.738850+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0011-development-2-chain-01",
+      "ended_utc": "2026-12-19T08:42:12.121630+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-02",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:42:12.741224+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0012-development-2-chain-02",
+      "ended_utc": "2026-12-19T08:42:38.889513+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:42:39.508545+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0013-development-2-chain-03",
+      "ended_utc": "2026-12-19T08:43:13.182577+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:44:16.767510+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0014-development-2-chain-03",
+      "ended_utc": "2026-12-19T08:44:48.015621+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:44:48.589608+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0015-development-2-chain-04",
+      "ended_utc": "2026-12-19T08:45:18.651689+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:46:20.471703+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0016-development-2-chain-04",
+      "ended_utc": "2026-12-19T08:46:56.832079+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-05",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:46:57.450124+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0017-development-2-chain-05",
+      "ended_utc": "2026-12-19T08:47:10.881675+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:47:11.497685+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0018-development-2-chain-06",
+      "ended_utc": "2026-12-19T08:47:55.860488+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-2-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:48:59.578568+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0019-development-2-chain-06",
+      "ended_utc": "2026-12-19T08:49:53.612159+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-2-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:49:54.197408+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0020-development-2-chain-07",
+      "ended_utc": "2026-12-19T08:50:11.437493+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-2-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:51:15.179901+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0021-development-2-chain-07",
+      "ended_utc": "2026-12-19T08:51:40.147947+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-01",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:51:40.784456+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0022-development-3-chain-01",
+      "ended_utc": "2026-12-19T08:52:08.845713+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-02",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:52:09.470631+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0023-development-3-chain-02",
+      "ended_utc": "2026-12-19T08:52:39.566989+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:52:40.204029+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0024-development-3-chain-03",
+      "ended_utc": "2026-12-19T08:53:08.754756+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-3-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:54:10.961536+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0025-development-3-chain-03",
+      "ended_utc": "2026-12-19T08:54:42.618162+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:54:43.238184+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0026-development-3-chain-04",
+      "ended_utc": "2026-12-19T08:55:14.563509+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:56:17.744825+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0027-development-3-chain-04",
+      "ended_utc": "2026-12-19T08:56:56.186892+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-05",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:56:56.832407+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0028-development-3-chain-05",
+      "ended_utc": "2026-12-19T08:57:12.863953+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:57:13.463365+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0029-development-3-chain-06",
+      "ended_utc": "2026-12-19T08:58:00.021759+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-3-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T08:59:02.560876+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0030-development-3-chain-06",
+      "ended_utc": "2026-12-19T09:01:01.841693+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "development-3-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:01:02.418912+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0031-development-3-chain-07",
+      "ended_utc": "2026-12-19T09:01:45.594461+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "development-3-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:03:23.073530+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0032-development-3-chain-07",
+      "ended_utc": "2026-12-19T09:04:13.788391+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-01",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:04:14.387068+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0033-holdout-1-chain-01",
+      "ended_utc": "2026-12-19T09:04:36.390998+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-02",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:04:36.997364+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0034-holdout-1-chain-02",
+      "ended_utc": "2026-12-19T09:05:14.259593+00:00",
+      "exit_code": 1,
+      "finding": "R3-02 semantic rejection before dispatch; retry budget exhausted"
+    },
+    {
+      "label": "holdout-1-chain-03",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:06:06.129406+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0035-holdout-1-chain-03",
+      "ended_utc": "2026-12-19T09:06:34.799674+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-04",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:06:35.448208+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0036-holdout-1-chain-04",
+      "ended_utc": "2026-12-19T09:07:02.269564+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-05",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:07:02.848576+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0037-holdout-1-chain-05",
+      "ended_utc": "2026-12-19T09:07:38.714966+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-06",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:07:39.342982+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0038-holdout-1-chain-06",
+      "ended_utc": "2026-12-19T09:08:28.418171+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-07",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:08:29.081339+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0039-holdout-1-chain-07",
+      "ended_utc": "2026-12-19T09:08:56.395395+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-08",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:08:56.994165+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0040-holdout-1-chain-08",
+      "ended_utc": "2026-12-19T09:09:46.566427+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-09",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:09:47.183166+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0041-holdout-1-chain-09",
+      "ended_utc": "2026-12-19T09:10:03.456179+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-10",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:10:04.045851+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0042-holdout-1-chain-10",
+      "ended_utc": "2026-12-19T09:10:15.947765+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "holdout-1-chain-10",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:11:19.671346+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0043-holdout-1-chain-10",
+      "ended_utc": "2026-12-19T09:11:42.616053+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-11",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:11:43.238033+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0044-holdout-1-chain-11",
+      "ended_utc": "2026-12-19T09:11:59.120712+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-12",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:11:59.695321+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0045-holdout-1-chain-12",
+      "ended_utc": "2026-12-19T09:12:38.954867+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-13",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:12:39.526963+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0046-holdout-1-chain-13",
+      "ended_utc": "2026-12-19T09:13:12.997527+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-14",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:13:13.588549+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0047-holdout-1-chain-14",
+      "ended_utc": "2026-12-19T09:13:30.430101+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-15",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:13:31.030010+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0048-holdout-1-chain-15",
+      "ended_utc": "2026-12-19T09:13:53.578309+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-16",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:13:54.176768+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0049-holdout-1-chain-16",
+      "ended_utc": "2026-12-19T09:14:18.148690+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-17",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:14:18.742175+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0050-holdout-1-chain-17",
+      "ended_utc": "2026-12-19T09:14:52.766443+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-18",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:14:53.359666+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0051-holdout-1-chain-18",
+      "ended_utc": "2026-12-19T09:15:06.613996+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-19",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:15:07.226134+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0052-holdout-1-chain-19",
+      "ended_utc": "2026-12-19T09:15:46.875371+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:15:47.499964+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0053-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T09:16:22.982577+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:17:26.696282+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0054-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T09:18:08.424407+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:19:11.727133+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0055-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T09:19:59.869387+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-001",
+      "started_utc": "2026-12-19T09:21:03.221361+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0056-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T09:21:44.311232+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:01:40.683739+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0057-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T17:02:25.536991+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:03:29.261707+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0058-holdout-1-chain-20",
+      "ended_utc": "2026-12-19T17:04:14.528481+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-21",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:04:15.162480+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0059-holdout-1-chain-21",
+      "ended_utc": "2026-12-19T17:04:38.430103+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-22",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:04:39.075764+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0060-holdout-1-chain-22",
+      "ended_utc": "2026-12-19T17:04:53.633439+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-23",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:04:54.271757+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0061-holdout-1-chain-23",
+      "ended_utc": "2026-12-19T17:05:20.641501+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-24",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:05:21.227323+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0062-holdout-1-chain-24",
+      "ended_utc": "2026-12-19T17:05:35.291444+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-25",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:05:35.925012+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0063-holdout-1-chain-25",
+      "ended_utc": "2026-12-19T17:06:00.036809+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-26",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:06:00.662816+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0064-holdout-1-chain-26",
+      "ended_utc": "2026-12-19T17:06:15.556594+00:00",
+      "exit_code": 1,
+      "finding": "R3-26 expected clarification; received ERROR/blocked without SQL"
+    },
+    {
+      "label": "holdout-1-chain-27",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:07:16.080617+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0065-holdout-1-chain-27",
+      "ended_utc": "2026-12-19T17:08:22.340044+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "holdout-1-chain-27",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:09:26.024764+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0066-holdout-1-chain-27",
+      "ended_utc": "2026-12-19T17:10:11.795662+00:00",
+      "exit_code": 1,
+      "finding": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-28",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:10:40.008026+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0067-holdout-1-chain-28",
+      "ended_utc": "2026-12-19T17:11:19.800968+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-29",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:11:20.433578+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0068-holdout-1-chain-29",
+      "ended_utc": "2026-12-19T17:11:58.046050+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-30",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:11:58.666157+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0069-holdout-1-chain-30",
+      "ended_utc": "2026-12-19T17:12:12.952499+00:00",
+      "exit_code": 1,
+      "finding": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-1-chain-31",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:12:34.430771+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0070-holdout-1-chain-31",
+      "ended_utc": "2026-12-19T17:13:11.054198+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-1-chain-32",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:13:11.693338+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0071-holdout-1-chain-32",
+      "ended_utc": "2026-12-19T17:13:26.142617+00:00",
+      "exit_code": 1,
+      "finding": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-01",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:13:41.160970+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0072-holdout-2-chain-01",
+      "ended_utc": "2026-12-19T17:14:05.353250+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-02",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:14:05.998414+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0073-holdout-2-chain-02",
+      "ended_utc": "2026-12-19T17:14:36.398460+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "holdout-2-chain-02",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:15:40.074069+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0074-holdout-2-chain-02",
+      "ended_utc": "2026-12-19T17:15:54.562916+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-03",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:15:55.195142+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0075-holdout-2-chain-03",
+      "ended_utc": "2026-12-19T17:16:21.094918+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-04",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:16:21.736019+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0076-holdout-2-chain-04",
+      "ended_utc": "2026-12-19T17:16:45.792341+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-05",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:16:46.457685+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0077-holdout-2-chain-05",
+      "ended_utc": "2026-12-19T17:17:11.142068+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-06",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:17:11.782073+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0078-holdout-2-chain-06",
+      "ended_utc": "2026-12-19T17:17:36.883205+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-07",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:17:37.526546+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0079-holdout-2-chain-07",
+      "ended_utc": "2026-12-19T17:18:01.589977+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:18:02.242773+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0080-holdout-2-chain-08",
+      "ended_utc": "2026-12-19T17:19:38.800157+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:20:42.338404+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0081-holdout-2-chain-08",
+      "ended_utc": "2026-12-19T17:21:32.859380+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:22:36.397845+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0082-holdout-2-chain-08",
+      "ended_utc": "2026-12-19T17:23:25.953058+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:24:29.294528+00:00",
+      "status": "skipped_quota",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0083-holdout-2-chain-08",
+      "ended_utc": "2026-12-19T17:24:53.951528+00:00",
+      "exit_code": 0,
+      "finding": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-2-chain-09",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:25:12.123227+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0084-holdout-2-chain-09",
+      "ended_utc": "2026-12-19T17:25:36.959559+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-10",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:25:37.592840+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0085-holdout-2-chain-10",
+      "ended_utc": "2026-12-19T17:25:51.307812+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-11",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:25:51.962606+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0086-holdout-2-chain-11",
+      "ended_utc": "2026-12-19T17:26:05.821970+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-12",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:26:06.469349+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0087-holdout-2-chain-12",
+      "ended_utc": "2026-12-19T17:26:20.160728+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-13",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:26:20.766615+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0088-holdout-2-chain-13",
+      "ended_utc": "2026-12-19T17:26:44.247132+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-14",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:26:44.892748+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0089-holdout-2-chain-14",
+      "ended_utc": "2026-12-19T17:27:31.388964+00:00",
+      "exit_code": 1,
+      "finding": "R3-14 retry_budget_exhausted"
+    },
+    {
+      "label": "holdout-2-chain-15",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:27:39.751333+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0090-holdout-2-chain-15",
+      "ended_utc": "2026-12-19T17:27:52.229216+00:00",
+      "exit_code": 1
+    },
+    {
+      "label": "holdout-2-chain-15",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:28:55.787027+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0091-holdout-2-chain-15",
+      "ended_utc": "2026-12-19T17:29:09.715935+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-16",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:29:10.299881+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0092-holdout-2-chain-16",
+      "ended_utc": "2026-12-19T17:29:34.376534+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-17",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:29:35.006273+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0093-holdout-2-chain-17",
+      "ended_utc": "2026-12-19T17:30:01.130531+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-18",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:30:01.774077+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0094-holdout-2-chain-18",
+      "ended_utc": "2026-12-19T17:30:15.763094+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-19",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:30:16.401485+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0095-holdout-2-chain-19",
+      "ended_utc": "2026-12-19T17:31:21.039929+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-19",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:32:24.658518+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0096-holdout-2-chain-19",
+      "ended_utc": "2026-12-19T17:33:18.568734+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:33:19.167501+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0097-holdout-2-chain-20",
+      "ended_utc": "2026-12-19T17:33:40.424543+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:34:44.064313+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0098-holdout-2-chain-20",
+      "ended_utc": "2026-12-19T17:35:27.279781+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:36:30.833820+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0099-holdout-2-chain-20",
+      "ended_utc": "2026-12-19T17:37:23.066854+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-20",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:38:26.752543+00:00",
+      "status": "skipped_quota",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0100-holdout-2-chain-20",
+      "ended_utc": "2026-12-19T17:38:38.432714+00:00",
+      "exit_code": 1,
+      "finding": "R3-20 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-2-chain-21",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:38:50.790194+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0101-holdout-2-chain-21",
+      "ended_utc": "2026-12-19T17:39:05.112680+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-22",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:39:05.748225+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0102-holdout-2-chain-22",
+      "ended_utc": "2026-12-19T17:39:19.465540+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-23",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:39:20.120369+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0103-holdout-2-chain-23",
+      "ended_utc": "2026-12-19T17:39:33.822152+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-24",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:39:34.450840+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0104-holdout-2-chain-24",
+      "ended_utc": "2026-12-19T17:39:51.957830+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-25",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:39:52.562116+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0105-holdout-2-chain-25",
+      "ended_utc": "2026-12-19T17:40:08.479959+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-26",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:40:09.117376+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0106-holdout-2-chain-26",
+      "ended_utc": "2026-12-19T17:40:23.202101+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-27",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:40:23.836779+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0107-holdout-2-chain-27",
+      "ended_utc": "2026-12-19T17:40:50.657451+00:00",
+      "exit_code": 1,
+      "finding": "R3-C1-T1 retry_budget_exhausted; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-28",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:41:02.004906+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0108-holdout-2-chain-28",
+      "ended_utc": "2026-12-19T17:41:38.945869+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-29",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:41:39.554568+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0109-holdout-2-chain-29",
+      "ended_utc": "2026-12-19T17:42:06.362622+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-30",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:42:06.994386+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0110-holdout-2-chain-30",
+      "ended_utc": "2026-12-19T17:42:21.738290+00:00",
+      "exit_code": 1,
+      "finding": "R3-C4-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-2-chain-31",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:42:29.966658+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0111-holdout-2-chain-31",
+      "ended_utc": "2026-12-19T17:43:05.950261+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-2-chain-32",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:43:06.598267+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0112-holdout-2-chain-32",
+      "ended_utc": "2026-12-19T17:43:20.993229+00:00",
+      "exit_code": 1,
+      "finding": "R3-C6-T1 unnecessary clarification; T2 skipped_dependency"
+    },
+    {
+      "label": "holdout-3-chain-01",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:43:29.213799+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0113-holdout-3-chain-01",
+      "ended_utc": "2026-12-19T17:43:51.049422+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-02",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:43:51.670808+00:00",
+      "status": "terminal_failure",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0114-holdout-3-chain-02",
+      "ended_utc": "2026-12-19T17:44:19.103475+00:00",
+      "exit_code": 1,
+      "finding": "R3-02 retry_budget_exhausted"
+    },
+    {
+      "label": "holdout-3-chain-03",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:44:27.589286+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0115-holdout-3-chain-03",
+      "ended_utc": "2026-12-19T17:44:51.667509+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-04",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:44:52.273911+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0116-holdout-3-chain-04",
+      "ended_utc": "2026-12-19T17:45:32.020240+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-05",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:45:32.623789+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0117-holdout-3-chain-05",
+      "ended_utc": "2026-12-19T17:45:57.197576+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-06",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:45:57.841644+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0118-holdout-3-chain-06",
+      "ended_utc": "2026-12-19T17:46:27.365307+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-07",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:46:27.991312+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0119-holdout-3-chain-07",
+      "ended_utc": "2026-12-19T17:46:51.095386+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:46:51.737963+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0120-holdout-3-chain-08",
+      "ended_utc": "2026-12-19T17:47:35.416367+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:48:38.949686+00:00",
+      "status": "interrupted",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0121-holdout-3-chain-08",
+      "ended_utc": "2026-12-19T17:49:22.617103+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-08",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:50:26.215595+00:00",
+      "status": "skipped_quota",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0122-holdout-3-chain-08",
+      "ended_utc": "2026-12-19T17:50:38.092904+00:00",
+      "exit_code": 1,
+      "finding": "R3-08 repeated minute quota on full-chain replay; no valid capture"
+    },
+    {
+      "label": "holdout-3-chain-09",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:50:44.796080+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0123-holdout-3-chain-09",
+      "ended_utc": "2026-12-19T17:51:07.439902+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-10",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:51:08.062359+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0124-holdout-3-chain-10",
+      "ended_utc": "2026-12-19T17:51:21.956459+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-11",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:51:22.571685+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0125-holdout-3-chain-11",
+      "ended_utc": "2026-12-19T17:51:36.902517+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-12",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:51:37.531490+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0126-holdout-3-chain-12",
+      "ended_utc": "2026-12-19T17:51:51.229572+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-13",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:51:51.841617+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0127-holdout-3-chain-13",
+      "ended_utc": "2026-12-19T17:52:17.122763+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-14",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:52:17.721460+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0128-holdout-3-chain-14",
+      "ended_utc": "2026-12-19T17:52:31.624738+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-15",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:52:32.273978+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0129-holdout-3-chain-15",
+      "ended_utc": "2026-12-19T17:52:46.168414+00:00",
+      "exit_code": 0
+    },
+    {
+      "label": "holdout-3-chain-16",
+      "batch": "batch-002",
+      "started_utc": "2026-12-19T17:52:46.788715+00:00",
+      "status": "completed",
+      "directory": "D:\\Text2SQL-AI-Agent\\docs\\self-service-analytics-improvements\\reports\\gate-6-c03-budget-campaign\\20261219T071500Z\\attempts\\0130-holdout-3-chain-16",
+      "ended_utc": "2026-12-19T17:53:10.687942+00:00",
+      "exit_code": 0
+    }
+  ]
+}

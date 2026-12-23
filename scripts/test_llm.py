@@ -107,12 +107,12 @@ def test_single_model(
         clean_content = str(content).strip().replace("\n", " ")
 
         print(f"[+] THÀNH CÔNG! (Thời gian phản hồi: {result['latency_sec']}s)")
-        print(f"    - Phản hồi từ model: \"{clean_content}\"")
+        print(f'    - Phản hồi từ model: "{clean_content}"')
 
         result["status"] = "SUCCESS"
         result["message"] = clean_content
 
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         error_type = type(exc).__name__
         error_msg = str(exc)
         print(f"[-] THẤT BẠI [{error_type}]: {error_msg}")

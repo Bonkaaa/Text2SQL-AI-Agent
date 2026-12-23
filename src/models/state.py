@@ -1,7 +1,18 @@
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
+from src.models.artifacts import (
+    AnalysisPlan,
+    ArtifactBundle,
+    EvidenceEvaluation,
+    InputPreflightEvaluation,
+    PreflightDecision,
+    PreflightDecisionType,
+    QueryArtifact,
+    ResponsePackage,
+    SafetyCategory,
+)
 from src.models.rbac import UserContext
 
 
@@ -152,7 +163,11 @@ class RechartsConfig(BaseModel):
 
 
 class SynthesizerResult(BaseModel):
-    """Kết quả phân tích dữ liệu, diễn giải insight và cấu hình biểu đồ từ Response Synthesizer Subagent."""
+    """Kết quả phân tích dữ liệu, diễn giải insight và cấu hình biểu đồ từ Response Synthesizer Subagent.
+
+    .. deprecated:: Architecture v4.0 (Phase 3)
+        Khuyến nghị sử dụng Composable ResponsePackage thay thế.
+    """
 
     chart_type: Literal["bar", "line", "pie", "area", "table"] = Field(
         default="table",
@@ -170,13 +185,39 @@ class SynthesizerResult(BaseModel):
         description="Các giá trị tổng hợp định lượng cốt lõi (ví dụ: total_revenue, top_segment, max_value, count)",
     )
 
+    @model_validator(mode="after")
+    def sync_chart_type(self) -> "SynthesizerResult":
+        """Đồng bộ chart_type vào recharts_config nhằm triệt tiêu mâu thuẫn hai thuộc tính."""
+        if (
+            isinstance(self.recharts_config, dict)
+            and "chart_type" not in self.recharts_config
+        ):
+            self.recharts_config["chart_type"] = self.chart_type
+        return self
 
-class ControlPipelineInput(TypedDict):
+
+class ControlPipelineInput(TypedDict, total=False):
     """Input đầu vào cho LangGraph Control Pipeline."""
 
     sql: str
     user_context: UserContext
     session_id: str
+    question: str | None
+    hitl_required: bool
+    hitl_approved: bool | None
+    approved_sql: str | None
+    defer_hitl: bool
+    skip_diagnostics: bool
+    manual_sql: bool
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    query_budget: Any
+    attempt_id: str | None
+    analysis_plan_id: str | None
+    analysis_task_id: str | None
+    processing_approval_id: str | None
+    processing_owner: str | None
+    skip_semantic_validation: bool
 
 
 class ControlPipelineOutput(TypedDict):
@@ -191,6 +232,7 @@ class ControlPipelineOutput(TypedDict):
         "BLOCKED_HITL",
         "DB_ERROR",
         "TIMEOUT",
+        "SEMANTIC_ERROR",
     ]
     error_type: str | None
     error_message: str | None
@@ -198,23 +240,45 @@ class ControlPipelineOutput(TypedDict):
     diagnostic_result: DiagnosticResult | None
     data: list[dict[str, Any]] | None
     columns: list[str] | None
+    row_count: int
+    tables_used: list[str]
+    columns_used: list[str]
     bytes_scanned: int
     execution_time_ms: float
     hitl_required: bool | None
     hitl_reason: str | None
+    semantic_validation: NotRequired[dict[str, Any]]
+    sanitized_sql: NotRequired[str]
+    estimated_rows: NotRequired[int | None]
+    data_schema_version: NotRequired[int | None]
+    data_encoding: NotRequired[str | None]
+    column_types: NotRequired[dict[str, dict[str, Any]]]
+    invalidation_reason: NotRequired[str | None]
+    captured_source_identity: NotRequired[dict[str, Any] | None]
+    budget_terminal_reason: NotRequired[str | None]
+    worker_state: NotRequired[str | None]
+    connector_quarantined: NotRequired[bool]
 
 
 class ControlState(TypedDict, total=False):
     """Trạng thái nội bộ của Subgraph LangGraph Control Pipeline."""
 
     sql: str
+    question: str | None
     user_context: UserContext
     session_id: str
     schema_context: str | None
 
     # Trạng thái xử lý và phân loại lỗi
     status: Literal[
-        "SUCCESS", "BLOCKED_AST", "BLOCKED_RBAC", "BLOCKED_COST", "BLOCKED_HITL", "DB_ERROR", "TIMEOUT"
+        "SUCCESS",
+        "BLOCKED_AST",
+        "BLOCKED_RBAC",
+        "BLOCKED_COST",
+        "BLOCKED_HITL",
+        "DB_ERROR",
+        "TIMEOUT",
+        "SEMANTIC_ERROR",
     ]
     error_type: str | None
     error_message: str | None
@@ -224,6 +288,7 @@ class ControlState(TypedDict, total=False):
     ast_valid: bool
     tables_used: list[str]
     columns_used: list[str]
+    has_star: bool
 
     # Kết quả kiểm duyệt RBAC
     rbac_valid: bool
@@ -231,10 +296,30 @@ class ControlState(TypedDict, total=False):
     # Kết quả kiểm duyệt Chi phí (Cost Guard)
     cost_valid: bool
     estimated_bytes: int
+    estimated_rows: int | None
+    approved_sql: str | None
+    defer_hitl: bool
+    skip_diagnostics: bool
+    manual_sql: bool
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    invalidation_reason: str | None
+    captured_source_identity: dict[str, Any] | None
+    query_budget: Any
+    attempt_id: str | None
+    analysis_plan_id: str | None
+    analysis_task_id: str | None
+    processing_approval_id: str | None
+    processing_owner: str | None
+    skip_semantic_validation: bool
+    budget_terminal_reason: str | None
+    worker_state: str | None
+    connector_quarantined: bool
 
     # Phê duyệt người dùng (HITL interrupt)
     hitl_required: bool
     hitl_approved: bool | None
+    hitl_resumed: bool
     hitl_reason: str | None
 
     # Chẩn đoán lỗi thông minh (Error Diagnostic Agent)
@@ -252,7 +337,11 @@ class AgentState(TypedDict, total=False):
     user_context: UserContext
     question: str
 
-    # Khâu Clarification
+    # Khâu Pre-flight Guardrails & Clarification
+    preflight_decision: PreflightDecision | None
+    is_safe: bool
+    safety_category: str | None
+    refusal_reason: str | None
     needs_clarification: bool
     clarification_question: str | None
     clarification_options: list[str] | None
@@ -268,8 +357,62 @@ class AgentState(TypedDict, total=False):
 
     # Khâu Thực thi và Kiểm soát (Control Pipeline)
     query_result: ControlPipelineOutput | None
+    query_artifact: QueryArtifact | None
     hitl_approved: bool | None
 
     # Khâu Phản hồi và Trực quan hóa
     response_insight: str | None
     visualization_config: dict[str, Any] | None
+    artifact_bundle: ArtifactBundle | None
+    response_package: ResponsePackage | None
+
+
+class AnalyticsState(TypedDict, total=False):
+    """Trạng thái luân chuyển bên trong Analytics Subgraph (Kiến trúc v4.1)."""
+
+    question: str
+    original_question: str
+    analysis_context: dict[str, Any] | None
+    requirements: list[dict[str, Any]]
+    business_reference_date: str | None
+    analytics_timezone: str | None
+    turn_resolution: dict[str, Any] | None
+    analysis_mode: Literal["DIRECT", "MULTI_STEP"] | None
+    user_context: UserContext
+    session_id: str
+    plan: AnalysisPlan | None
+    artifacts: list[QueryArtifact]
+    expected_source_identity: dict[str, Any] | None
+    expected_snapshot: dict[str, Any] | None
+    invalidation_reason: str | None
+    query_budget: Any
+    budget_terminal_reason: str | None
+    current_evaluation: EvidenceEvaluation | None
+    insight: str | None
+    visualization: dict[str, Any] | None
+    response_package: ResponsePackage | None
+    verification: dict[str, Any] | None
+    response_type: str | None
+    derived_tables: list[Any]
+    status: Literal["COMPLETED", "PARTIAL", "FAILED"]
+    error_message: str | None
+
+
+__all__ = [
+    "AgentState",
+    "AnalyticsState",
+    "ClarificationResult",
+    "ControlPipelineInput",
+    "ControlPipelineOutput",
+    "ControlState",
+    "DiagnosticResult",
+    "InputPreflightEvaluation",
+    "PreflightDecision",
+    "PreflightDecisionType",
+    "RechartsConfig",
+    "SQLGenerationResult",
+    "SafetyCategory",
+    "SchemaContextResult",
+    "SelfCorrectionResult",
+    "SynthesizerResult",
+]
