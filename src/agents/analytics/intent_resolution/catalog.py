@@ -55,7 +55,7 @@ def _resolve_schema_column(
     if "." in lowered:
         table_name, col_name = lowered.split(".", 1)
         if table_name not in tables_lower or col_name not in tables_lower[table_name]:
-            raise _ResolutionError("unavailable", f"Unknown schema column '{raw}'")
+            raise _ResolutionError("invalid_draft", f"Unknown schema column '{raw}'")
     else:
         owners = _column_owner_map(catalog).get(lowered, set())
         if len(owners) == 1:
@@ -68,7 +68,7 @@ def _resolve_schema_column(
                 missing_fields=[f"column:{raw}"],
             )
         else:
-            raise _ResolutionError("unavailable", f"Unknown schema column '{raw}'")
+            raise _ResolutionError("invalid_draft", f"Unknown schema column '{raw}'")
 
     if allowed_tables is not None and table_name not in {
         t.lower() for t in allowed_tables
@@ -591,6 +591,21 @@ def build_default_resolver_catalog(
         target = f"{dim.table.lower()}.{dim.column.lower()}"
         dimensions[dim.dimension_id.lower()] = target
         dimensions[dim.vietnamese_name.lower()] = target
+
+    # Unambiguous schema aliases used for entity keys and common column names.
+    for alias, target in {
+        "orderkey": "orders.o_orderkey",
+        "order_id": "orders.o_orderkey",
+        "total_price": "orders.o_totalprice",
+        "part_manufacturer": "part.p_mfgr",
+        "part_container": "part.p_container",
+        "customer": "customer.c_custkey",
+        "supplier": "supplier.s_suppkey",
+        "part": "part.p_partkey",
+    }.items():
+        table, column = target.split(".", 1)
+        if column in {c.lower() for c in tables.get(table, ())}:
+            dimensions.setdefault(alias, target)
 
     from src.utils.categorical_search import CATEGORICAL_REGISTRY
 

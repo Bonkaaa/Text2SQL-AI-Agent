@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 from typing import Any
 
 from src.models.analysis import (
@@ -203,32 +204,43 @@ def evaluate_completion(
 
         if kl == "time_series":
             period = ctx.period if ctx else None
+            grain = (ctx.time_grain or (period.grain if period else None)) if ctx else None
             metric_ids = list(req_obj.metric_refs) if req_obj else []
             expected: set[str] = set()
-            if period and period.start and period.end_exclusive and period.grain:
-                step = {"month": 1, "quarter": 3, "year": 12}[period.grain]
-                cursor = period.start
+            if period and period.start and period.end_exclusive and grain:
+                step = {"month": 1, "quarter": 3, "year": 12}[grain]
+                cursor = date(period.start.year, ((period.start.month - 1) // step) * step + 1, 1)
                 while cursor < period.end_exclusive and len(expected) < 1200:
-                    if period.grain == "month":
+                    if grain == "month":
                         expected.add(f"T{cursor.month}/{cursor.year}")
-                    elif period.grain == "quarter":
+                    elif grain == "quarter":
                         expected.add(f"Q{(cursor.month - 1) // 3 + 1}/{cursor.year}")
                     else:
                         expected.add(str(cursor.year))
                     index = cursor.year * 12 + cursor.month - 1 + step
                     if index // 12 > 9999:
                         break
-                    from datetime import date
                     cursor = date(index // 12, index % 12 + 1, 1)
-            complete = bool(expected and metric_ids)
+            unbounded = bool(period and period.kind == "all_available" and grain)
+            complete = bool((expected or unbounded) and metric_ids)
+            full_artifacts = {
+                lin.artifact_key for lin in ver.artifact_lineage
+                if lin.lineage_valid and not lin.is_sql_limited and not lin.is_truncated_at_cap
+            }
             for mid in metric_ids:
                 groups: dict[str, set[str | None]] = {}
                 for fact in verified_facts:
                     if fact.metric_or_measure != mid and not _is_metric_alias(fact.metric_or_measure.lower(), mid):
                         continue
+                    if unbounded and fact.artifact_key not in full_artifacts:
+                        complete = False
+                        continue
                     group = repr(sorted(fact.entity_key.items()))
                     groups.setdefault(group, set()).add(fact.period_label)
-                if not groups or any(not expected <= labels for labels in groups.values()):
+                if not groups or any(
+                    (None in labels if unbounded else not expected <= labels)
+                    for labels in groups.values()
+                ):
                     complete = False
             verdicts_out.append(RequirementVerdictRecord(
                 requirement_id=req_id, kind=kind, summary=summary,

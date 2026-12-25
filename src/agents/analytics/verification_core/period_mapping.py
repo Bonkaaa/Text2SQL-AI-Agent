@@ -521,7 +521,8 @@ def calendar_group_column(sql: str, ctx: AnalysisContext) -> str | None:
     """Prove a single calendar grouping on the requested date role."""
     from .sql_expression import _allowed_windows_from_ctx, _date_col_from_expr
 
-    if not ctx.period or not ctx.period.grain:
+    grain = ctx.time_grain or (ctx.period.grain if ctx.period else None)
+    if not grain:
         return None
     _, expected_date = _allowed_windows_from_ctx(ctx)
     if not expected_date:
@@ -545,7 +546,7 @@ def calendar_group_column(sql: str, ctx: AnalysisContext) -> str | None:
         expr = unwrap_calendar(projection.unalias())
         if not isinstance(expr, exp.TimestampTrunc):
             continue
-        if str(expr.args.get("unit")).lower() != ctx.period.grain:
+        if str(expr.args.get("unit")).lower() != grain:
             continue
         if _date_col_from_expr(expr.this) != expected_date:
             continue

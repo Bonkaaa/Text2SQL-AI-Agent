@@ -625,7 +625,7 @@ def test_adhoc_expression_accepts_safe_formula_and_rejects_unsafe_or_pii() -> No
         ),
         catalog=catalog,
     )
-    assert unknown_metric.status == "unavailable"
+    assert unknown_metric.status == "invalid_draft"
 
 
 def test_invalid_dates_sort_sample_and_stale_reuse_rejection() -> None:
@@ -691,7 +691,7 @@ def test_invalid_dates_sort_sample_and_stale_reuse_rejection() -> None:
         ),
         catalog=catalog,
     )
-    assert bad_sort.status == "unavailable"
+    assert bad_sort.status == "invalid_draft"
 
     # Missing period for non-snapshot metric triggers clarification_required
     missing_period = resolve_analysis_intent(
@@ -2120,7 +2120,7 @@ def test_requirements_canonicalize_and_validate_metric_refs() -> None:
         ),
         catalog=catalog,
     )
-    assert unknown_res.status == "unavailable"
+    assert unknown_res.status == "invalid_draft"
     assert unknown_res.context is None
 
     # 3. Valid catalog metric that is NOT in resolved scope metrics is rejected as invalid_draft

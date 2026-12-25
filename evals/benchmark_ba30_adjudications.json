@@ -1,0 +1,158 @@
+{
+  "version": "phase-b-provisional-rubric-review-v1",
+  "basis": "Review of captured answers, tables, context and source limitations against Phase A. Independent review remains pending.",
+  "cases": {
+    "BA01": [
+      "pass",
+      "Hai kỳ, chênh lệch, khu vực giảm và bình quân ngày có trong phản hồi và bảng."
+    ],
+    "BA02": [
+      "pass",
+      "Sửa tiền đề số đơn giảm và phân biệt tổng tháng với bình quân ngày."
+    ],
+    "BA03": [
+      "pass",
+      "Bảng đủ ba tháng, doanh thu, số đơn và AOV, phản hồi nêu điểm đảo chiều."
+    ],
+    "BA04": [
+      "pass",
+      "Giữ tham chiếu BA01, hai thành phần phân rã cộng về chênh lệch."
+    ],
+    "BA05": [
+      "pass",
+      "Có doanh thu từng vùng, nêu thiếu chỉ tiêu nên không kết luận mức đạt."
+    ],
+    "BA06": [
+      "pass",
+      "Bảng đủ phân khúc, nêu phân khúc dẫn đầu và giới hạn lịch sử quan sát."
+    ],
+    "BA07": [
+      "pass",
+      "Bảng có tử số, mẫu số theo phân khúc và tỷ lệ thấp nhất."
+    ],
+    "BA08": [
+      "not_assessed",
+      "Rubric hiện tại đổi so với bản lịch sử, cần duyệt lại yêu cầu cửa sổ 90 ngày."
+    ],
+    "BA09": [
+      "pass",
+      "Bảng có nhóm top, số khách hoạt động và mẫu số theo phân khúc."
+    ],
+    "BA10": [
+      "pass",
+      "Hỏi tiêu chí KPI trước khi chạy; ngữ cảnh lưu mốc tháng 03/1996 theo ngày tham chiếu."
+    ],
+    "BA11": [
+      "pass",
+      "Nêu biên, doanh thu, giá vốn theo cặp và giới hạn ước tính snapshot."
+    ],
+    "BA12": [
+      "pass",
+      "Bảng có giá niêm yết, tiền chiết khấu, tỷ lệ và nhóm vượt ngưỡng."
+    ],
+    "BA13": [
+      "pass",
+      "Có hai doanh thu, chênh lệch và giả định giữ nguyên hành vi mua."
+    ],
+    "BA14": [
+      "pass",
+      "Bảng có tử số và mẫu số theo ngày nhận, giải thích giới hạn cờ trả."
+    ],
+    "BA15": [
+      "pass",
+      "Nhận diện mã, lịch, phạm vi tiếp xúc và đối chứng còn thiếu, không gán nhân quả."
+    ],
+    "BA16": [
+      "pass",
+      "Bảng hai quý, chênh lệch dương và tỷ lệ, phản hồi nêu nhóm tăng nhiều nhất."
+    ],
+    "BA17": [
+      "pass",
+      "Có số đơn đồng xuất hiện, mẫu số Brand#12 và giới hạn nhân quả."
+    ],
+    "BA18": [
+      "pass",
+      "Bảng giữ hai kỳ và hai chênh lệch với dấu phù hợp."
+    ],
+    "BA19": [
+      "pass",
+      "Bảng xếp hạng riêng từng năm, phản hồi chỉ ra tháng giao và giới hạn dự báo."
+    ],
+    "BA20": [
+      "pass",
+      "Có lượng, mẫu số, tỷ trọng và giới hạn lần đầu quan sát."
+    ],
+    "BA21": [
+      "pass",
+      "Bảng có số dòng nhận, trễ, tỷ lệ theo ngày nhận và ngưỡng mẫu."
+    ],
+    "BA22": [
+      "pass",
+      "Giữ tham chiếu BA21, hai tỷ lệ và đóng góp theo số dòng trễ."
+    ],
+    "BA23": [
+      "pass",
+      "Bảng có số dòng nhận, trễ nặng và tỷ lệ, phản hồi nêu ngưỡng bảy ngày."
+    ],
+    "BA24": [
+      "pass",
+      "Bảng phân vùng có hoàn tất, chưa hoàn tất và p90 của nhóm hoàn tất."
+    ],
+    "BA25": [
+      "pass",
+      "Bảng đúng hạn theo tháng và phản hồi nêu thiếu trường để xác minh OTIF."
+    ],
+    "BA26": [
+      "pass",
+      "Có giá vốn, tỷ trọng, tích lũy và giới hạn giá cung ứng ước tính."
+    ],
+    "BA27": [
+      "pass",
+      "Có SKU, lượng, nhà cung cấp cực trị, giá và giới hạn snapshot."
+    ],
+    "BA28": [
+      "pass",
+      "Có lượng, nguồn đã dùng, nguồn thay thế và lưu ý cần xác minh."
+    ],
+    "BA29": [
+      "pass",
+      "Nhóm theo vùng nhà cung cấp, tổng và tỷ trọng snapshot, nêu giới hạn tồn kho."
+    ],
+    "BA30": [
+      "pass",
+      "Nhận diện thiếu lịch sử tồn và nhu cầu chưa đáp ứng, không suy ra mất doanh số."
+    ]
+  },
+  "fingerprints": {
+    "BA01": "61edd7dd56488cc51307f803dbde1a092b2b2ad100eb4aee5383fff86c0692cc",
+    "BA02": "4222c8f7e1702af1772d5dcb057b70866270f52a15725a2e0430290a3b79eea7",
+    "BA03": "8533b245955afb94f4d678f8ef40765b3767ba6e2cb273726f8f31332ccc392b",
+    "BA04": "196396aea2015cd884b1a2827b1959e06d8c67554e7d0c67a1ce86b8c2c30e46",
+    "BA05": "26160c0ab591479151908740f239fd7048b1569f02a1b3ad79feb23dac1836c4",
+    "BA06": "af00c811bc82d364d721d6f92113efb5557181e586d5cdcd62a1d26c9b47672b",
+    "BA07": "1c54853fc93a8ab21e9d54dbdf1b22da74777a7fb614bbb1139d5eaeafbb5807",
+    "BA08": "0f607a993d10c4a59d5609535e5e90f0fb9357d89ed8b08aeb123c328b7f59a0",
+    "BA09": "f2cdd9ebaa20d00c28dc243411c77b3ea3b44ccda34d87c51cd882df54c2041f",
+    "BA10": "9de52dc824a3dbb8f56019ef0ce2e8e3e904b6d1128749b7a2d30462ad2dda08",
+    "BA11": "6277ddc790c184a1bb214208af52c88f648f8af8f7dd04d0f7dfbd2d98b33de6",
+    "BA12": "dded41d152156c72edfd91dac7073e5423205c6f5f61abbc94145e664d39a734",
+    "BA13": "edd769487a1fde4cc29634fc6442803dded89cf2ab4592457e35412dd8c43ebd",
+    "BA14": "da8fb4276dd599e69cc4355dd117f328c015772e54b8b49586057003168a3fcd",
+    "BA15": "3fec9630c90eb21412a84798b76caf7c1411be456a545323591c621460899aa7",
+    "BA16": "e286d4b7d3da7a01ea9d1921c732020168f5923c6db9e390b2a025c17e0f79e0",
+    "BA17": "658e47171034eebd544e9ce2c0060a4cb577639db3acf42af6eefcf5eee4af44",
+    "BA18": "0c30754ac73a275755162c358b2869decdbc3c7b2151b4bc4f19dce47a1646c6",
+    "BA19": "a692035cc6b377a60bd86179329f8dafdc16a3aba98c337ae5956b16454aa4f9",
+    "BA20": "f37bda5036d9d31b4e93ba132dd56edc6ac5a4a3a7965c52700a735f2af2530e",
+    "BA21": "2f788e9d8425f95f2313437869b5cb8c7689e3c58723e54667c60db25669be33",
+    "BA22": "58589217d4722f3f7e7194d3064782d25eda15e13bf97493e21712bb9e192710",
+    "BA23": "d2d81252b9716d2575fc4cd6aa2754c6e8cbd5f1410357e514a8154fcca62c4a",
+    "BA24": "4abdbd7caf458045ddfbcd9d3ed89cc78704d226eb265724adf460e878a4d2e3",
+    "BA25": "2233984485386fc3b6234d620e2f8ca7d6c0f571978812886754e5c4954f1f20",
+    "BA26": "9c07723e51f2da854215a7b4182b07ab2967ca6a34ff20adb94962824fb6d36d",
+    "BA27": "cef0de1446222cb680c1e774a8c1bad8bffba438c70c2dd46d6f6083dd11e94d",
+    "BA28": "855854ddad997fec4bbcdea069847d8c2c67dad1c28baf758acfe5a140cfe2e5",
+    "BA29": "2da7d5cde615f3e715d0daceb0fcfc61857030446f7df3597351c437c39e105b",
+    "BA30": "df251654ebc4a07d306eeca2acd10b04bf2e2511bd7eb5b24ca71cd07e7daf76"
+  }
+}

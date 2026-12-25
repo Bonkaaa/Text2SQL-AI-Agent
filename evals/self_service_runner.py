@@ -44,6 +44,7 @@ from evals.self_service_contracts import (  # noqa: F401 - compatibility re-expo
     validate_dataset,
     validate_select,
 )
+from evals.self_service_expression_projection import project_equivalent_candidate
 from evals.self_service_oracle import (  # noqa: F401 - compatibility re-exports
     UNIT_LABELS,
     _convert_decimal_unit,
@@ -78,6 +79,7 @@ from evals.self_service_worker import (  # noqa: F401 - compatibility re-exports
     sanitize,
     sha256_file,
 )
+from evals.sql_equivalence import prove_equivalence
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "outputs" / "self-service-analytics" / "gate-0"
@@ -1149,7 +1151,24 @@ def _collect_artifact_candidates(
 ) -> list[dict[str, Any]]:
     if not isinstance(response, dict):
         return []
-    sql_by_task: dict[str, str] = {}
+    sql_by_task: dict[str, set[str]] = defaultdict(set)
+    sql_by_attempt: dict[tuple[str, str], set[str]] = defaultdict(set)
+    dispatches_by_attempt: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    if isinstance(observation, dict):
+        for event in observation.get("sql_attempts") or []:
+            if (
+                isinstance(event, dict)
+                and event.get("event_type") == "sql_dispatch"
+                and event.get("attempt_id")
+            ):
+                dispatches_by_attempt[str(event["attempt_id"])].append(event)
+
+    def remember_sql(item: dict[str, Any]) -> None:
+        task, sql = item.get("task_id"), item.get("sql")
+        if task and isinstance(sql, str):
+            sql_by_task[str(task)].add(sql)
+            if item.get("attempt_id"):
+                sql_by_attempt[(str(task), str(item["attempt_id"]))].add(sql)
     package = response.get("response_package")
     if isinstance(package, dict):
         for item in package.get("executed_queries") or []:
@@ -1158,14 +1177,14 @@ def _collect_artifact_candidates(
                 and item.get("task_id")
                 and isinstance(item.get("sql"), str)
             ):
-                sql_by_task[str(item["task_id"])] = item["sql"]
+                remember_sql(item)
     for item in response.get("artifacts") or []:
         if (
             isinstance(item, dict)
             and item.get("task_id")
             and isinstance(item.get("sql"), str)
         ):
-            sql_by_task[str(item["task_id"])] = item["sql"]
+            remember_sql(item)
     for task in response.get("tasks") or []:
         if isinstance(task, dict):
             qa = task.get("query_artifact")
@@ -1174,7 +1193,7 @@ def _collect_artifact_candidates(
                 and qa.get("task_id")
                 and isinstance(qa.get("sql"), str)
             ):
-                sql_by_task[str(qa["task_id"])] = qa["sql"]
+                remember_sql(qa)
 
     candidates: list[dict[str, Any]] = []
 
@@ -1189,7 +1208,11 @@ def _collect_artifact_candidates(
             raw.get("sql") if isinstance(raw.get("sql"), str) else None
         )
         if sql is None and task_id:
-            sql = sql_by_task.get(task_id)
+            attempt_id = raw.get("attempt_id")
+            choices = (sql_by_attempt.get((task_id, str(attempt_id)), set())
+                       if attempt_id else sql_by_task.get(task_id, set()))
+            if len(choices) == 1:
+                sql = next(iter(choices))
         if (
             sql is None
             and source_kind == "legacy_response"
@@ -1201,6 +1224,26 @@ def _collect_artifact_candidates(
             if isinstance(sql, str) and sql
             else None
         )
+        digest = hashlib.sha256(sql.encode()).hexdigest() if sql else None
+        identity_fields = ("turn_id", "session_id", "run_id")
+        binding_valid = sql_sha in (None, digest) and all(
+            len({str(obj[field]) for obj in (raw, response, observation or {})
+                 if isinstance(obj, dict) and obj.get(field)}) <= 1
+            for field in identity_fields
+        )
+        dispatches = dispatches_by_attempt.get(str(raw.get("attempt_id")), [])
+        if len(dispatches) > 1 or (source_kind == "sql_result" and not dispatches):
+            binding_valid = False
+        elif dispatches:
+            dispatch = dispatches[0]
+            binding_valid = binding_valid and all(
+                not raw.get(field) or not dispatch.get(field)
+                or str(raw[field]) == str(dispatch[field])
+                for field in (*identity_fields, "task_id", "sql_sha256", "sql")
+            ) and (not dispatch.get("sql") or not sql or dispatch["sql"] == sql)
+        if raw.get("attempt_id") and task_id and sql:
+            known = sql_by_attempt.get((task_id, str(raw["attempt_id"])), set())
+            binding_valid = binding_valid and (not known or known == {sql})
         effective_kind = (
             "model_preview" if _is_preview_candidate(raw, source_kind) else source_kind
         )
@@ -1225,6 +1268,9 @@ def _collect_artifact_candidates(
                 "coverage": coverage,
                 "lineage_key": (task_id, sql_sha),
                 "sql": sql,
+                "binding_valid": binding_valid,
+                "identity": {field: raw.get(field) for field in identity_fields},
+                "execution_status": raw.get("status"),
             }
         )
 
@@ -1242,13 +1288,6 @@ def _collect_artifact_candidates(
             add_candidate(enriched, "full_artifact")
 
     if isinstance(observation, dict):
-        dispatches_by_attempt = {
-            attempt["attempt_id"]: attempt
-            for attempt in observation.get("sql_attempts", [])
-            if isinstance(attempt, dict)
-            and attempt.get("event_type") == "sql_dispatch"
-            and attempt.get("attempt_id")
-        }
         for attempt in observation.get("sql_attempts", []):
             if (
                 not isinstance(attempt, dict)
@@ -1256,7 +1295,8 @@ def _collect_artifact_candidates(
                 or attempt.get("success") is not True
             ):
                 continue
-            dispatch = dispatches_by_attempt.get(attempt.get("attempt_id"), {})
+            dispatches = dispatches_by_attempt.get(str(attempt.get("attempt_id")), [])
+            dispatch = dispatches[0] if len(dispatches) == 1 else {}
             sql = dispatch.get("sql") if isinstance(dispatch.get("sql"), str) else None
             enriched = {
                 **attempt,
@@ -1348,6 +1388,7 @@ def _select_artifact_for_oracle(
     ambiguous_errors: list[dict[str, Any]] = []
     unmapped_errors: list[dict[str, Any]] = []
     for candidate in candidates:
+        candidate = project_equivalent_candidate(candidate, oracle)
         candidate = project_period_candidate(candidate, oracle)
         mapping_error = _candidate_mapping_check(candidate, oracle)
         if mapping_error is None:
@@ -1384,7 +1425,9 @@ def _select_artifact_for_oracle(
                 "coverage_status": coverage["coverage_status"],
             }
             sig = json.dumps(
-                {"row_unit": row_unit_sig, "coverage": coverage_sig},
+                {"row_unit": row_unit_sig, "coverage": coverage_sig,
+                 "lineage": item["lineage_key"], "attempt_id": coverage.get("attempt_id"),
+                 "binding_valid": item.get("binding_valid")},
                 sort_keys=True,
                 ensure_ascii=False,
             )
@@ -1438,7 +1481,7 @@ def _select_artifact_for_oracle(
                         "source_kind": item["source_kind"],
                         "columns": item["columns"],
                         "mapping_error": _candidate_mapping_check(
-                            project_period_candidate(item, oracle), oracle
+                            project_period_candidate(project_equivalent_candidate(item, oracle), oracle), oracle
                         ),
                     }
                     for item in candidates
@@ -1759,6 +1802,27 @@ def _score_numeric_observations(
                     }
                     comparisons.append({"oracle_id": selected_oracle.id, **error})
                     continue
+                sql = selected_candidate.get("sql")
+                if not selected_candidate.get("binding_valid"):
+                    comparisons.append({"oracle_id": selected_oracle.id, "verdict": "not_assessed",
+                                        "reason": "artifact_provenance_conflict"})
+                    continue
+                if not isinstance(sql, str) or not sql:
+                    comparisons.append({
+                        "oracle_id": selected_oracle.id, "verdict": "not_assessed",
+                        "reason": "executed_sql_scope_evidence_missing",
+                    })
+                    continue
+                period_proof = selected_candidate["coverage"].get("period_projection")
+                if not period_proof:
+                    proof = prove_equivalence(sql, selected_oracle.sql)
+                    if proof["status"] != "proven":
+                        comparisons.append({
+                            "oracle_id": selected_oracle.id,
+                            "verdict": "fail" if proof["status"] in {"mismatch", "invalid"} else "not_assessed",
+                            "reason": proof["reason"],
+                        })
+                        continue
                 expected_rows = expected_result["rows"]
                 comparison = compare_rows(
                     selected_oracle,

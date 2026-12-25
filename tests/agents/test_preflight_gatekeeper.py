@@ -732,9 +732,10 @@ def test_g2_r04_non_temporal_quantifiers_never_authorize_period_and_explicit_his
                 business_reference_date=date(2026, 6, 15),
                 catalog=catalog,
             )
-            assert outcome.status == "clarification_required", question
-            assert "period" in outcome.missing_fields, question
-            assert outcome.context is None, question
+            assert outcome.status == "ready", question
+            assert outcome.context is not None and outcome.context.period is not None
+            assert outcome.context.period.kind == "all_available"
+            assert outcome.context.field_provenance["period"] == "derived"
 
     # Positive controls: explicit temporal all-history phrases keep all_available and resolve ready
     explicit_history_questions = [

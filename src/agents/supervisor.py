@@ -127,9 +127,12 @@ def get_default_checkpointer() -> BaseCheckpointSaver:
 
 
 def reset_default_checkpointer() -> None:
-    """Reset dữ liệu checkpointer phục vụ cho unit testing."""
+    """Close the owned SQLite connection and reset the test singleton."""
     global _shared_supervisor_checkpointer
+    saver = _shared_supervisor_checkpointer
     _shared_supervisor_checkpointer = None
+    if isinstance(saver, SqliteSaver):
+        saver.conn.close()
 
 
 from src.agents.analytics import get_analytics_subagent
@@ -658,25 +661,72 @@ def _process_preflight_and_resolve_scope(
             list(preflight.evaluation.source_turn_ids) if preflight.evaluation else None
         ),
     )
-    active_tracer.log_artifact(
-        "01_scope_resolution.json",
-        {
+    scope_decision = {
+            "turn_id": active_user_context.turn_id,
+            "stage": "scope_resolution",
             "status": scope_outcome.status,
+            "reason": scope_outcome.reason_code or scope_outcome.unavailable_reason,
             "requested_reference_turn_id": scope_outcome.requested_reference_turn_id,
             "resolved_reference_turn_id": scope_outcome.resolved_reference_turn_id,
             "requested_reference_analysis_id": scope_outcome.requested_reference_analysis_id,
             "resolved_reference_analysis_id": scope_outcome.resolved_reference_analysis_id,
             "missing_fields": scope_outcome.missing_fields,
+            "missing_fields_before": list(draft.missing_user_inputs),
+            "missing_fields_after": list(scope_outcome.missing_fields),
             "source_notice": scope_outcome.source_notice,
+            "assumptions": [a.message for a in scope_outcome.context.assumptions]
+            if scope_outcome.context else [],
             "context_hash": scope_outcome.context.context_hash
             if scope_outcome.context
             else None,
-        },
-    )
+        }
+    active_tracer.log_artifact("01_scope_resolution.json", scope_decision)
+    if active_user_context.turn_id:
+        emit_trace_event(
+            active_session_id, active_user_context.turn_id,
+            stage="scope_resolution",
+            status="completed" if scope_outcome.status in {"ready", "non_sql"} else "blocked"
+            if scope_outcome.status == "blocked_rbac" else "waiting"
+            if scope_outcome.status == "clarification_required" else "failed",
+            message="Đã xác định trạng thái phạm vi phân tích.",
+            terminal_reason=scope_outcome.reason_code or scope_outcome.unavailable_reason,
+        )
+
+    if scope_outcome.status == "blocked_rbac":
+        from src.utils.audit_logger import AuditEvent, log_audit_event
+
+        log_audit_event(AuditEvent(
+            session_id=active_session_id, turn_id=active_user_context.turn_id,
+            user_id=active_user_context.user_id, role=active_user_context.role.value,
+            question="", sql="", status="BLOCKED_RBAC",
+            error_message="scope_authorization_denied",
+        ))
+        msg = scope_outcome.clarification_question or "Bạn không có quyền truy cập dữ liệu cần thiết."
+        active_tracer.log_summary(status="SECURITY_BLOCKED", question=question,
+                                  extra={"reason": "access_denied"})
+        return ({
+            "status": "SECURITY_BLOCKED", "error_code": "BLOCKED_RBAC",
+            "question": question, "session_id": active_session_id,
+            "is_safe": False, "refusal_reason": msg,
+            "messages": [AIMessage(content=msg)],
+            "metadata": {"scope_decision": scope_decision}, "tracer": active_tracer,
+        }, {})
+
+    if scope_outcome.status == "error":
+        msg = scope_outcome.clarification_question or "Không thể xử lý phạm vi phân tích. Vui lòng thử lại."
+        active_tracer.log_summary(status="ERROR", question=question,
+                                  error="SCOPE_RESOLUTION_ERROR")
+        return ({
+            "status": "ERROR", "error_code": "SCOPE_RESOLUTION_ERROR",
+            "error_stage": "scope_resolution", "error": msg,
+            "question": question, "session_id": active_session_id,
+            "messages": [AIMessage(content=msg)],
+            "metadata": {"scope_decision": scope_decision}, "tracer": active_tracer,
+        }, {})
 
     if (
         scope_outcome.status == "unavailable"
-        and scope_outcome.unavailable_reason == "missing_source"
+        and scope_outcome.unavailable_reason in {"missing_source", "out_of_domain"}
     ):
         from src.agents.analytics.verification import evaluate_completion
         from src.models.analysis import AnalysisVerification
@@ -739,25 +789,18 @@ def _process_preflight_and_resolve_scope(
                     r.model_dump(mode="json")
                     for r in (scope_outcome.requirements or [])
                 ],
+                "metadata": {"scope_decision": scope_decision},
                 "tracer": active_tracer,
             },
             {},
         )
 
     if scope_outcome.status in {"clarification_required", "unavailable"}:
-        prefer_scope_q = bool(
-            scope_outcome.source_notice
-            or scope_outcome.status == "unavailable"
-            or "reference_turn_id" in (scope_outcome.missing_fields or [])
-            or "snapshot" in (scope_outcome.clarification_question or "").lower()
-        )
         clarify_q = (
-            (scope_outcome.clarification_question if prefer_scope_q else None)
-            or preflight.clarification_question
-            or scope_outcome.clarification_question
+            scope_outcome.clarification_question
             or "Vui lòng làm rõ thêm chỉ số hoặc khoảng thời gian bạn muốn phân tích."
         )
-        opts = scope_outcome.suggested_options or preflight.suggested_options or []
+        opts = scope_outcome.suggested_options or []
         active_tracer.log_summary(
             status="CLARIFICATION_REQUIRED",
             question=question,
@@ -783,6 +826,7 @@ def _process_preflight_and_resolve_scope(
                 ),
                 "missing_fields": scope_outcome.missing_fields,
                 "source_notice": scope_outcome.source_notice,
+                "metadata": {"scope_decision": scope_decision},
                 "pending_clarification": scope_outcome.pending_clarification_payload,
                 "messages": [AIMessage(content=clarify_q)],
                 "data": None,
@@ -793,82 +837,6 @@ def _process_preflight_and_resolve_scope(
             },
             {},
         )
-
-    if (
-        preflight.decision == PreflightDecisionType.CLARIFICATION_REQUIRED
-        and scope_outcome.status == "ready"
-        and scope_outcome.context is not None
-    ):
-        resolved_ctx = scope_outcome.context
-        has_complete_scope = bool(resolved_ctx.metrics) and (
-            resolved_ctx.period is not None or resolved_ctx.date_role == "snapshot"
-        )
-        non_dim_missing = [
-            item
-            for item in (draft.missing_user_inputs or [])
-            if item.strip().lower()
-            not in {
-                "dimensions",
-                "dimension",
-                "segment",
-                "customer_segment",
-                "region",
-                "geography",
-                "breakdown",
-            }
-        ]
-        if not has_complete_scope or (
-            scope_outcome.resolved_reference_turn_id is None
-            and scope_outcome.resolved_reference_analysis_id is None
-            and not (
-                scope_state is not None
-                and getattr(scope_state, "pending_clarification", None)
-            )
-            and bool(non_dim_missing)
-        ):
-            from src.api.analysis_context import build_pending_clarification_payload
-
-            clarify_q = (
-                preflight.clarification_question
-                or "Vui lòng làm rõ thêm chỉ số hoặc khoảng thời gian bạn muốn phân tích."
-            )
-            opts = list(preflight.suggested_options or [])
-            missing = list(non_dim_missing or ["scope"])
-            active_tracer.log_summary(
-                status="CLARIFICATION_REQUIRED", question=question
-            )
-            return (
-                {
-                    "status": "CLARIFICATION_REQUIRED",
-                    "question": question,
-                    "session_id": active_session_id,
-                    "is_safe": True,
-                    "is_ambiguous": True,
-                    "clarification_question": clarify_q,
-                    "suggested_options": opts,
-                    "ambiguity_type": (
-                        evaluation.clarification_reason
-                        if evaluation and evaluation.clarification_reason
-                        else "AMBIGUOUS_SCOPE"
-                    ),
-                    "missing_fields": missing,
-                    "pending_clarification": build_pending_clarification_payload(
-                        original_question=question,
-                        clarification_question=clarify_q,
-                        draft=draft,
-                        missing_fields=missing,
-                        business_reference_date=business_reference_date,
-                        analytics_timezone=analytics_timezone,
-                    ),
-                    "messages": [AIMessage(content=clarify_q)],
-                    "data": None,
-                    "columns": None,
-                    "sql": None,
-                    "recharts_config": None,
-                    "tracer": active_tracer,
-                },
-                {},
-            )
 
     if scope_outcome.status == "non_sql":
         return (
@@ -970,6 +938,7 @@ def _process_preflight_and_resolve_scope(
         "assumptions": assumptions_text,
         "comparison": comparison_record,
         "context_hash": ctx.context_hash,
+        "scope_decision": scope_decision,
         "requested_reference_turn_id": scope_outcome.requested_reference_turn_id,
         "resolved_reference_turn_id": scope_outcome.resolved_reference_turn_id,
         "requested_reference_analysis_id": scope_outcome.requested_reference_analysis_id,

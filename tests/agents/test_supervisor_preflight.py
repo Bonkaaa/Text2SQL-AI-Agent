@@ -81,5 +81,7 @@ def test_supervisor_clarification_required():
 
     assert result["status"] == "CLARIFICATION_REQUIRED"
     assert result["is_ambiguous"] is True
-    assert result["clarification_question"] == "Bạn muốn xem doanh thu theo năm nào?"
-    assert len(result["suggested_options"]) == 2
+    assert result["clarification_question"] == "Bạn muốn phân tích theo chỉ số nào?"
+    assert result["missing_fields"] == ["metrics"]
+    assert result["suggested_options"]
+    assert all("năm" not in option.lower() for option in result["suggested_options"])

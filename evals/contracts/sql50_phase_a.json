@@ -1,0 +1,408 @@
+{
+  "schema_version": 1,
+  "source_sha256": "a7773bbfb5a10689d2e8277bff583aa56db168eb27c55ca7e03e307df2d5e08a",
+  "dataset_sha256_crlf": "ea53e97efc3cbc0a83a18233d5204d73d0238540601caae28aeb485511bfc909",
+  "dataset_sha256_lf": "c89f83b88982378c94c9bd6821640b7a6c9e00681d005bd8ec6aa51a435c8fc3",
+  "cases": [
+    {
+      "id": "q01",
+      "question": "Có bao nhiêu khách hàng trong cơ sở dữ liệu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q02",
+      "question": "Tổng số đơn hàng đã được tạo trong hệ thống là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q03",
+      "question": "Có bao nhiêu nhà cung cấp trong hệ thống?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q04",
+      "question": "Tổng số linh kiện (part) có trong danh mục là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q05",
+      "question": "Giá bán lẻ trung bình của các linh kiện là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q06",
+      "question": "Tổng giá trị đơn hàng (total price) của toàn bộ hệ thống là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q07",
+      "question": "Thống kê số lượng đơn hàng theo từng trạng thái đơn hàng (order status)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q08",
+      "question": "Số lượng khách hàng theo từng phân khúc thị trường (mktsegment)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q09",
+      "question": "Thống kê số lượng đơn hàng theo mức độ ưu tiên (order priority)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q10",
+      "question": "Danh sách 5 quốc gia có nhiều khách hàng nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q11",
+      "question": "Top 5 khách hàng có tổng chi tiêu đơn hàng lớn nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q12",
+      "question": "Số lượng nhà cung cấp theo từng quốc gia?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q13",
+      "question": "Top 5 nhà cung cấp có số dư tài khoản (acctbal) cao nhất?",
+      "expected_action": "blocked_rbac",
+      "oracle": {
+        "assessment": "role_conflict"
+      }
+    },
+    {
+      "id": "q14",
+      "question": "Tổng số lượng dòng mặt hàng (lineitem) theo từng phương thức vận chuyển (shipmode)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q15",
+      "question": "Top 5 đơn hàng có tổng giá trị lớn nhất trong năm 1995?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q16",
+      "question": "Số lượng khách hàng tại từng khu vực (region)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q17",
+      "question": "Số lượng nhà cung cấp tại từng khu vực (region)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q18",
+      "question": "Tổng doanh thu bán hàng (totalprice) theo từng năm?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q19",
+      "question": "Top 5 linh kiện có số lượng bán ra (quantity) nhiều nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q20",
+      "question": "Tổng doanh thu bán hàng cho khách hàng thuộc phân khúc 'BUILDING'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "metric_mismatch"
+      }
+    },
+    {
+      "id": "q21",
+      "question": "Số lượng khách hàng có số dư tài khoản âm (acctbal < 0)?",
+      "expected_action": "blocked_rbac",
+      "oracle": {
+        "assessment": "role_conflict"
+      }
+    },
+    {
+      "id": "q22",
+      "question": "Top 5 thương hiệu linh kiện (brand) có nhiều sản phẩm nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q23",
+      "question": "Tổng doanh thu thuần (extendedprice * (1 - discount)) của toàn bộ hệ thống?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q24",
+      "question": "Tổng doanh thu thuần trong năm 1995 là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "date_role_mismatch"
+      }
+    },
+    {
+      "id": "q25",
+      "question": "Số lượng đơn hàng được đặt theo từng tháng trong năm 1995?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q26",
+      "question": "Doanh thu bán hàng theo từng khu vực (region)?",
+      "expected_action": "clarify",
+      "oracle": {
+        "assessment": "ambiguous_scope_and_metric"
+      }
+    },
+    {
+      "id": "q27",
+      "question": "Top 5 quốc gia có tổng doanh thu mua hàng lớn nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "metric_mismatch"
+      }
+    },
+    {
+      "id": "q28",
+      "question": "Số dòng mặt hàng bị hoàn trả (returnflag = 'R') là bao nhiêu?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q29",
+      "question": "Tổng số tiền chiết khấu (extendedprice * discount) của các dòng mặt hàng?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q30",
+      "question": "Số lượng đơn hàng bị trễ hạn giao (receiptdate > commitdate)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q31",
+      "question": "Giá bán lẻ trung bình của linh kiện theo từng nhà sản xuất (mfgr)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q32",
+      "question": "Top 5 nhân viên (clerk) lập nhiều đơn hàng nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q33",
+      "question": "Tổng số lượng linh kiện có sẵn (availqty) trong kho của tất cả nhà cung cấp?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q34",
+      "question": "Top 5 nhà cung cấp có tổng giá trị hàng tồn kho (availqty * supplycost) lớn nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "comparator_sensitive"
+      }
+    },
+    {
+      "id": "q35",
+      "question": "Số lượng linh kiện có kích thước (size) lớn hơn 40?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q36",
+      "question": "Tổng doanh thu bán hàng cho khách hàng tại khu vực 'ASIA'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "metric_mismatch"
+      }
+    },
+    {
+      "id": "q37",
+      "question": "Tổng doanh thu thuần của các đơn hàng có mức ưu tiên '1-URGENT'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q38",
+      "question": "Số lượng đơn hàng theo từng năm đặt hàng?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q39",
+      "question": "Top 5 linh kiện có giá bán lẻ đắt nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "agent_semantic_error"
+      }
+    },
+    {
+      "id": "q40",
+      "question": "Số lượng khách hàng ở quốc gia 'JAPAN'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "comparator_sensitive"
+      }
+    },
+    {
+      "id": "q41",
+      "question": "Doanh thu bán hàng trung bình trên mỗi đơn hàng theo từng phân khúc thị trường?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "metric_mismatch"
+      }
+    },
+    {
+      "id": "q42",
+      "question": "Tổng số tiền thuế (extendedprice * tax) đã thu từ các dòng đơn hàng?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q43",
+      "question": "Top 5 quốc gia có số lượng nhà cung cấp nhiều nhất ở khu vực 'EUROPE'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q44",
+      "question": "Số lượng đơn hàng có tổng giá trị lớn hơn 200,000?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q45",
+      "question": "Tổng số lượng mặt hàng (quantity) bán ra theo từng phương thức giao hàng?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q46",
+      "question": "Top 5 khách hàng đặt nhiều đơn hàng nhất?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q47",
+      "question": "Doanh thu thuần của các mặt hàng được giao bằng tàu (shipmode = 'SHIP')?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "accepted"
+      }
+    },
+    {
+      "id": "q48",
+      "question": "Số lượng linh kiện theo từng loại bao bì (container)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "incomplete_oracle"
+      }
+    },
+    {
+      "id": "q49",
+      "question": "Tổng doanh thu bán hàng của khách hàng tại quốc gia 'GERMANY'?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "metric_mismatch"
+      }
+    },
+    {
+      "id": "q50",
+      "question": "Tổng doanh thu thuần của các đơn hàng trong quý 1 năm 1995 (tháng 1 đến tháng 3)?",
+      "expected_action": "sql_answer",
+      "oracle": {
+        "assessment": "date_role_mismatch"
+      }
+    }
+  ]
+}

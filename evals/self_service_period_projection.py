@@ -11,6 +11,7 @@ from sqlglot import exp
 from sqlglot.errors import ParseError
 
 from evals.self_service_contracts import OracleQuery
+from evals.sql_equivalence import period_projection_shape_matches
 
 Span = tuple[int, int]
 _ALL: list[Span] = [(1, date.max.toordinal() + 1)]
@@ -197,6 +198,8 @@ def project_period_candidate(candidate: dict[str, Any], oracle: OracleQuery) -> 
     )]
     if len(label_projections) == len(metric_projections) == 1:
         actual_name, actual_spans = label_projections[0]
+        if not period_projection_shape_matches(sql, oracle.sql, label_name, actual_name):
+            return candidate
         mapping = {label: by_span[span] for label, span in actual_spans.items()}
         if all(actual_name in row and row[actual_name] in mapping and metric_projections[0] in row for row in rows):
             normalized = [{label_name: mapping[row[actual_name]], value_column.name: row[metric_projections[0]]} for row in rows]
@@ -205,6 +208,8 @@ def project_period_candidate(candidate: dict[str, Any], oracle: OracleQuery) -> 
     if normalized is None and len(rows) == 1 and not any(
         source.args.get(key) for key in ("group", "having", "distinct", "qualify", "offset")
     ):
+        if not period_projection_shape_matches(sql, oracle.sql, label_name, None):
+            return candidate
         values: dict[tuple[Span, ...], str] = {}
         for item in source.expressions:
             metric = _metric(item.unalias(), value_column.scale)

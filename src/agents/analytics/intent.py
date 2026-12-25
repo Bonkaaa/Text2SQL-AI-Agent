@@ -8,6 +8,7 @@ database, warehouse, filesystem, or LLM calls and contains no BA/Phase dispatch.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 from typing import Any
 
@@ -62,6 +63,10 @@ from src.agents.analytics.intent_resolution.period_baseline import (  # noqa: F4
     _parse_iso_date,
     _resolve_period,
     _resolve_relative_period,
+    choose_default_period,
+    focal_period_text,
+    has_time_anchor,
+    requested_time_grain,
 )
 from src.agents.analytics.intent_resolution.requirements import _build_requirements
 from src.agents.analytics.intent_resolution.source import (  # noqa: F401
@@ -413,9 +418,75 @@ def resolve_analysis_intent(
         # 1. Metrics & missing warehouse source detection
         text_missing_sources = detect_missing_source_concepts(question, draft)
         missing_source_concepts: list[str] = list(text_missing_sources)
+        if re.search(
+            r"làm\s+tốt\s+nhất|hiệu\s+quả\s+nhất|best\s+perform",
+            question,
+            re.IGNORECASE,
+        ) and not re.search(
+            r"doanh\s+thu|lợi\s+nhuận|số\s+đơn|giá\s+trị|tỷ\s+lệ|revenue|profit|order\s+count",
+            question,
+            re.IGNORECASE,
+        ):
+            raise _ResolutionError(
+                "clarification_required",
+                "Bạn muốn đánh giá theo chỉ số nào?",
+                missing_fields=["metrics"],
+            )
         if "metrics" in clear_set:
             metrics: list[ResolvedMetricRef] = []
         elif draft.metrics is not None:
+            # A quantity column explicitly named by the user can disambiguate a
+            # conflicting inventory-value catalog guess in the same draft.
+            corrected_refs: set[str] = set()
+            normalized_items = []
+            for item in draft.metrics:
+                if item.metric_ref == "inventory_value" and item.expression:
+                    try:
+                        quantity = sqlglot.parse_one(item.expression, read="duckdb")
+                    except sqlglot.errors.ParseError:
+                        quantity = None
+                    if (
+                        isinstance(quantity, exp.Sum)
+                        and isinstance(quantity.this, exp.Column)
+                        and quantity.this.name.lower() == "ps_availqty"
+                        and re.search(
+                            r"\b(?:ps_availqty|availqty)\b", question, re.IGNORECASE
+                        )
+                        and re.search(
+                            r"số\s+lượng|quantity|units", question, re.IGNORECASE
+                        )
+                        and not re.search(
+                            r"giá\s+trị|value|cost", question, re.IGNORECASE
+                        )
+                    ):
+                        corrected_refs.add(item.metric_ref)
+                        item = item.model_copy(update={"metric_ref": None})
+                normalized_items.append(item)
+            if corrected_refs:
+                draft = draft.model_copy(
+                    update={
+                        "metrics": normalized_items,
+                        "objectives": [
+                            obj.model_copy(
+                                update={
+                                    "metric_refs": [
+                                        ref
+                                        for ref in obj.metric_refs
+                                        if ref not in corrected_refs
+                                    ]
+                                }
+                            )
+                            for obj in draft.objectives
+                        ],
+                    }
+                )
+                assumptions.append(
+                    ScopeAssumption(
+                        field="metrics",
+                        source="derived",
+                        message="Dùng số lượng có sẵn từ cột availqty theo yêu cầu đã nêu.",
+                    )
+                )
             # First pass: collect anchor tables from resolvable catalog metrics / column expressions
             # so COUNT(*) paired with another metric (e.g. late_delivery_rate + total COUNT(*)) resolves cleanly.
             hint_anchor_tables: list[str] = []
@@ -464,11 +535,7 @@ def resolve_analysis_intent(
             allow_key_count = (
                 not draft.dimensions and not draft.filters and not can_inherit
             )
-            if (
-                not hint_anchor_tables
-                and allow_key_count
-                and len(draft.metrics) == 1
-            ):
+            if not hint_anchor_tables and allow_key_count and len(draft.metrics) == 1:
                 count_item = draft.metrics[0]
                 if count_item.expression and count_item.expression.strip():
                     try:
@@ -509,6 +576,22 @@ def resolve_analysis_intent(
                     dspec = catalog.dimension_specs.get(d.strip().lower())
                     if dspec and dspec.table.lower() not in hint_anchor_tables:
                         hint_anchor_tables.append(dspec.table.lower())
+            if not hint_anchor_tables and draft.filters:
+                for flt in draft.filters:
+                    try:
+                        column = _resolve_schema_column(
+                            flt.column,
+                            catalog,
+                            allowed_tables=allowed_tables,
+                            denied_columns=denied_columns,
+                        )
+                    except _ResolutionError as exc:
+                        if exc.is_access_denied:
+                            raise
+                        continue  # The filter validator reports the original error below.
+                    table = column.split(".", 1)[0]
+                    if table not in hint_anchor_tables:
+                        hint_anchor_tables.append(table)
             fallback_anchor = (
                 _pick_primary_anchor(hint_anchor_tables, catalog)
                 if hint_anchor_tables
@@ -629,6 +712,12 @@ def resolve_analysis_intent(
         if "period" in clear_set:
             period: ResolvedPeriod | None = None
             period_changed = True
+        elif (
+            draft.period is not None
+            and draft.period.kind == "all_available"
+            and has_time_anchor(question)
+        ):
+            period = None
         elif draft.period is not None:
             period = _resolve_period(draft.period, business_reference_date)
             provenance["period"] = "explicit"
@@ -655,12 +744,75 @@ def resolve_analysis_intent(
             can_inherit
             and inherited_context is not None
             and inherited_context.period is not None
+            and not has_time_anchor(
+                focal_period_text(question)
+                if draft.baseline is not None and draft.baseline.kind != "none"
+                else question
+            )
         ):
             period = inherited_context.period.model_copy(deep=True)
             provenance["period"] = "inherited"
             used_inheritance = True
         else:
             period = None
+
+        time_grain = (
+            None if "time_grain" in clear_set else requested_time_grain(question)
+        )
+        if (
+            time_grain is None
+            and can_inherit
+            and inherited_context is not None
+            and "time_grain" not in clear_set
+        ):
+            time_grain = inherited_context.time_grain
+            if time_grain:
+                provenance["time_grain"] = "inherited"
+                used_inheritance = True
+        elif time_grain:
+            provenance["time_grain"] = "explicit"
+        if period is None and "period" not in clear_set:
+            comparison_requested = (
+                (draft.baseline is not None and draft.baseline.kind != "none")
+                or bool(
+                    re.search(
+                        r"kỳ\s+trước|cùng\s+kỳ|previous\s+period|"
+                        r"biến\s+động|tụt|sụt|(?:tăng|giảm)\s+(?:bao\s+nhiêu|mạnh|thế\s+nào)",
+                        question,
+                        re.IGNORECASE,
+                    )
+                )
+                or (
+                    can_inherit
+                    and inherited_context is not None
+                    and inherited_context.baseline is not None
+                )
+            )
+            period = choose_default_period(
+                question,
+                has_metrics=bool(metrics),
+                snapshot=any_snapshot or all_entity_snapshot,
+                comparison_requested=comparison_requested,
+                missing_fields=draft.missing_user_inputs,
+            )
+            if period is not None:
+                provenance["period"] = "derived"
+                assumptions.append(
+                    ScopeAssumption(
+                        field="period",
+                        source="derived",
+                        message="Tính trên dữ liệu hiện có vì câu hỏi không nêu kỳ thời gian.",
+                    )
+                )
+        if time_grain and any_snapshot:
+            raise _ResolutionError(
+                "unavailable",
+                "Nguồn chỉ lưu trạng thái hiện tại và không có lịch sử theo kỳ.",
+                unavailable_reason="missing_source",
+                missing_sources=["historical_inventory_snapshot"]
+                if "inventory_value" in active_metric_ids
+                else [],
+            )
 
         # 3. Date role
         from src.utils.date_role_evidence import (
@@ -695,9 +847,11 @@ def resolve_analysis_intent(
                     missing_fields=["date_role"],
                 )
 
-        if "date_role" in draft.missing_user_inputs or (
+        if ("date_role" in draft.missing_user_inputs and draft.date_role is None) or (
             draft.date_role_evidence is not None
-            and not has_grounded_date_role(question, draft.date_role, draft.date_role_evidence)
+            and not has_grounded_date_role(
+                question, draft.date_role, draft.date_role_evidence
+            )
         ):
             raise _ResolutionError(
                 "clarification_required",
@@ -802,6 +956,7 @@ def resolve_analysis_intent(
                 and period.kind == "all_available"
                 and not all_snapshot
                 and not has_active_baseline
+                and time_grain is None
             ):
                 date_role = "not_applicable"
                 provenance["date_role"] = "derived"
@@ -830,6 +985,14 @@ def resolve_analysis_intent(
                         f"Metrics disagree on default date_role: {sorted(defaults)}",
                         missing_fields=["date_role"],
                     )
+        if (
+            date_role is None
+            and time_grain
+            and "order_date" in catalog.date_roles
+            and set(scope_anchor_tables) & {"orders", "lineitem"}
+        ):
+            date_role = "order_date"
+            provenance["date_role"] = "derived"
 
         # 4. Baseline
         def _derive_baseline_preserving_missing() -> tuple[
@@ -907,14 +1070,138 @@ def resolve_analysis_intent(
                 "Cannot apply historical comparison baseline for snapshot-only metric",
             )
 
+        # A named entity immediately following Top N determines the ranked grain.
+        # Additional grouping phrases require the draft's full dimension scope.
+        top_entity = None
+        if draft.top_n is not None:
+            from src.utils.date_role_evidence import is_negated_at
+
+            entity_keys = {
+                "khách hàng": "customer.c_custkey",
+                "customers": "customer.c_custkey",
+                "nhà cung cấp": "supplier.s_suppkey",
+                "suppliers": "supplier.s_suppkey",
+                "linh kiện": "part.p_partkey",
+                "parts": "part.p_partkey",
+                "đơn hàng": "orders.o_orderkey",
+                "orders": "orders.o_orderkey",
+            }
+            for phrase, key in entity_keys.items():
+                if any(
+                    not is_negated_at(question.casefold(), match.start())
+                    for match in re.finditer(
+                        rf"\btop\s+{draft.top_n}\s+{re.escape(phrase)}\b",
+                        question,
+                        re.IGNORECASE,
+                    )
+                ):
+                    if top_entity and top_entity != key:
+                        top_entity = None
+                        break
+                    grouping_text = re.sub(
+                        r"\btheo\s+(?:doanh\s+thu|số\s+lượng|giá|tổng\s+tiền)\b|\bby\s+(?:revenue|quantity|price|count)\b",
+                        " ",
+                        question,
+                        flags=re.IGNORECASE,
+                    )
+                    if not re.search(
+                        r"\b(?:theo|mỗi|từng|by|per|each)\b",
+                        grouping_text,
+                        re.IGNORECASE,
+                    ):
+                        top_entity = key
+
         # 5. Dimensions
         if "dimensions" in clear_set:
             dimensions: list[str] = []
-        elif draft.dimensions is not None:
+        elif (
+            top_entity
+            or draft.dimensions is not None
+            or re.search(
+                r"(?:theo\s+(?:từng\s+)?(?:khu\s+vực|vùng)|by\s+(?:the\s+)?region)\b",
+                question,
+                re.IGNORECASE,
+            )
+        ):
             from src.agents.analytics.intent_resolution.catalog import (
                 _question_geographic_dimension,
             )
 
+            dimension_drafts = (
+                [top_entity]
+                if top_entity
+                else list(draft.dimensions)
+                if draft.dimensions is not None
+                else ["region"]
+            )
+            if top_entity:
+                # Validate the original draft before replacing its ranked grain.
+                for raw_dim in draft.dimensions or []:
+                    _resolve_dimension_or_column(
+                        _question_geographic_dimension(raw_dim, catalog, question),
+                        catalog,
+                        allowed_tables=allowed_tables,
+                        denied_columns=denied_columns,
+                        anchor_tables=scope_anchor_tables,
+                    )
+            geographic = [
+                i
+                for i, dim in enumerate(dimension_drafts)
+                if dim.casefold()
+                in {
+                    "customer_region",
+                    "supplier_region",
+                    "region",
+                    "r_name",
+                    "region.r_name",
+                }
+            ]
+            if geographic:
+                from src.utils.date_role_evidence import is_negated_at
+
+                def stated_role(pattern: str) -> bool:
+                    return any(
+                        not is_negated_at(question.casefold(), m.start())
+                        for m in re.finditer(pattern, question, re.IGNORECASE)
+                    )
+
+                customer = stated_role(
+                    r"(?:khu\s+vực|vùng|region)\s+(?:của\s+)?(?:khách\s+hàng|customer|buyer)|\b(?:customer|buyer)\s+region\b"
+                )
+                supplier = stated_role(
+                    r"(?:khu\s+vực|vùng|region)\s+(?:của\s+)?(?:nhà\s+cung\s+cấp|supplier|vendor)|\b(?:supplier|vendor)\s+region\b"
+                )
+                if not customer and not supplier and len(metrics) == 1:
+                    # Counting one entity identifies its own geography.
+                    expression = metrics[0].expression
+                    if expression:
+                        try:
+                            count = sqlglot.parse_one(expression, read="duckdb")
+                        except sqlglot.errors.ParseError:
+                            count = None
+                        if isinstance(count, exp.Count):
+                            owners = {
+                                c.table.lower() for c in count.find_all(exp.Column)
+                            }
+                            customer = (
+                                owners == {"customer"}
+                                and "khách hàng" in question.casefold()
+                            )
+                            supplier = (
+                                owners == {"supplier"}
+                                and "nhà cung cấp" in question.casefold()
+                            )
+                if not customer and not supplier:
+                    raise _ResolutionError(
+                        "clarification_required",
+                        "Bạn muốn phân theo khu vực của khách hàng hay của nhà cung cấp?",
+                        missing_fields=["region_role"],
+                    )
+                if customer != supplier:
+                    for i in geographic:
+                        dimension_drafts[i] = (
+                            "customer_region" if customer else "supplier_region"
+                        )
             dimensions = [
                 _resolve_dimension_or_column(
                     _question_geographic_dimension(dim, catalog, question),
@@ -923,7 +1210,7 @@ def resolve_analysis_intent(
                     denied_columns=denied_columns,
                     anchor_tables=scope_anchor_tables,
                 )
-                for dim in draft.dimensions
+                for dim in dimension_drafts
             ]
             provenance["dimensions"] = "explicit"
         elif (
@@ -984,6 +1271,24 @@ def resolve_analysis_intent(
             filters = [
                 flt for col_filters in filters_by_col.values() for flt in col_filters
             ]
+
+        # A single equality filter on a named location does not request a
+        # separate grouping of that location.
+        if (
+            not can_inherit
+            and len(dimensions) == 1
+            and any(f.column == dimensions[0] and f.operator == "eq" for f in filters)
+            and re.search(
+                r"\b(?:ở|tại|in|from)\s+(?:quốc\s+gia|nước|country|nation)\b",
+                question,
+                re.IGNORECASE,
+            )
+            and not re.search(
+                r"\b(?:theo|mỗi|từng|by|per|each|top)\b", question, re.IGNORECASE
+            )
+        ):
+            dimensions = []
+            provenance["dimensions"] = "derived"
 
         # 7. Sort, top_n, sample_floor
         incompatible_inherited_fields: list[str] = []
@@ -1155,11 +1460,18 @@ def resolve_analysis_intent(
             item
             for item in dict.fromkeys(draft.missing_user_inputs)
             if not (metrics and item.strip().lower() in optional_breakdown_tokens)
+            and not (
+                (period is not None or all_snapshot or all_entity_snapshot)
+                and item.strip().lower() == "period"
+            )
         ]
         if not metrics and "metrics" not in missing_fields:
             missing_fields.append("metrics")
+        if not metrics and "period" in missing_fields:
+            missing_fields.remove("period")
         if (
             period is None
+            and metrics
             and not all_snapshot
             and not all_entity_snapshot
             and "period" not in missing_fields
@@ -1181,17 +1493,31 @@ def resolve_analysis_intent(
                 if reuse_rejected_reason
                 else untrusted_notice
             )
+            prompts = {
+                "metrics": "Bạn muốn phân tích theo chỉ số nào?",
+                "period": "Bạn muốn dùng kỳ thời gian nào cho phân tích?",
+                "date_role": "Bạn muốn lọc theo ngày đặt, ngày giao hay ngày nhận hàng?",
+                "baseline": "Bạn muốn so sánh với kỳ nào?",
+                "reference_turn_id": "Bạn muốn tham chiếu lượt phân tích nào?",
+            }
             return ContextResolution(
                 status="clarification_required",
                 missing_fields=missing_fields,
                 reuse_rejected_reason=reuse_rejected_reason,
                 source_notice=notice,
-                clarification_question=(
-                    f"Cần làm rõ thêm thông tin bắt buộc: {', '.join(missing_fields)}."
+                clarification_question=" ".join(
+                    prompts.get(
+                        field, "Bạn có thể làm rõ phạm vi phân tích cần dùng không?"
+                    )
+                    for field in missing_fields
                 ),
             )
-        if (period is not None and period.kind == "all_available" and any_snapshot
-                and active_metric_ids <= {"customer_count", "supplier_count"}):
+        if (
+            period is not None
+            and period.kind == "all_available"
+            and any_snapshot
+            and active_metric_ids <= {"customer_count", "supplier_count"}
+        ):
             period = None
             provenance["period"] = "snapshot"
         if period is not None and any_snapshot:
@@ -1205,7 +1531,9 @@ def resolve_analysis_intent(
                 "unavailable",
                 "Nguồn chỉ lưu trạng thái hiện tại của đối tượng snapshot nên không thể tính cho kỳ lịch sử.",
                 unavailable_reason="missing_source",
-                missing_sources=["historical_inventory_snapshot"] if "inventory_value" in active_metric_ids else [],
+                missing_sources=["historical_inventory_snapshot"]
+                if "inventory_value" in active_metric_ids
+                else [],
             )
 
         _validate_scope_dependencies(
@@ -1227,6 +1555,7 @@ def resolve_analysis_intent(
             period,
             baseline,
             catalog,
+            time_grain=time_grain,
             allowed_tables=allowed_tables,
             denied_columns=denied_columns,
         )
@@ -1285,12 +1614,19 @@ def resolve_analysis_intent(
                 provenance_sources[field_key] = (
                     "policy:previous_calendar_period_v1"
                     if field_key == "baseline"
+                    else "policy:all_available_v1"
+                    if field_key == "period"
+                    and period
+                    and period.kind == "all_available"
                     else "business_reference_clock"
+                    if field_key == "period"
+                    else "semantic_catalog"
                 )
 
         scope_payload = {
             "metrics": [m.model_dump(mode="json") for m in metrics],
             "period": period.model_dump(mode="json") if period else None,
+            "time_grain": time_grain,
             "baseline": baseline.model_dump(mode="json") if baseline else None,
             "date_role": date_role,
             "dimensions": dimensions,
@@ -1310,6 +1646,7 @@ def resolve_analysis_intent(
             original_question=question,
             metrics=metrics,
             period=period,
+            time_grain=time_grain,
             baseline=baseline,
             date_role=date_role,
             dimensions=dimensions,
@@ -1461,6 +1798,10 @@ def format_canonical_scope_prompt_block(
             )
     elif ctx.date_role == "snapshot":
         lines.append("period: snapshot_current_state (NO historical date filter)")
+    if ctx.time_grain:
+        lines.append(
+            f"time_grain: GROUP BY calendar {ctx.time_grain} of the resolved date_role"
+        )
 
     if ctx.baseline is not None:
         col_hint = date_col or "orders.o_orderdate"

@@ -26,6 +26,7 @@ def _build_requirements(
     baseline: ResolvedBaseline | None,
     catalog: ResolverCatalog,
     *,
+    time_grain: str | None = None,
     allowed_tables: set[str] | None,
     denied_columns: set[str] | None,
 ) -> list[AnalysisRequirement]:
@@ -36,10 +37,12 @@ def _build_requirements(
         scope_refs.append("baseline")
     if dimensions:
         scope_refs.append("dimensions")
+    if time_grain:
+        scope_refs.append("time_grain")
     metric_ids = [m.metric_id for m in metrics]
     active_metric_ids = set(metric_ids)
 
-    if not draft.objectives:
+    if not draft.objectives and not time_grain:
         if not metrics:
             return []
         return [
@@ -54,7 +57,14 @@ def _build_requirements(
         ]
 
     requirements: list[AnalysisRequirement] = []
-    for index, obj in enumerate(draft.objectives, start=1):
+    objectives = list(draft.objectives)
+    if time_grain and not any(obj.kind == "time_series" for obj in objectives):
+        from src.models.analysis import ObjectiveDraft
+
+        objectives.append(ObjectiveDraft(
+            kind="time_series", description=f"Tính chỉ số theo từng {time_grain} của vai trò ngày đã xác định."
+        ))
+    for index, obj in enumerate(objectives, start=1):
         if not obj.metric_refs:
             canonical_refs = list(metric_ids)
         else:

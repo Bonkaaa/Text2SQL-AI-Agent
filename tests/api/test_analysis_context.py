@@ -1101,7 +1101,7 @@ async def test_g2_merge_matrix_dimensions_metrics_snapshot_baseline_sort_reset_s
         assert len(g2_env.recorder.executed_sqls) == sql_count
 
         r_reset = await _ask(client, headers, conv_a, "RESET_NEW_MISSING: Bắt đầu phân tích khác: tính số đơn")
-        assert r_reset.json()["status"] == "CLARIFICATION_REQUIRED"
+        assert r_reset.json()["status"] == "COMPLETED"
 
         # Chain B: explicit date_role + line_count floor -> swap to order_count blocks incompatible line_count floor (0 SQL)
         conv_b = await _create_conv(client, headers)
@@ -1127,7 +1127,7 @@ async def test_g2_merge_matrix_dimensions_metrics_snapshot_baseline_sort_reset_s
         )
         sql_before_sc = len(g2_env.recorder.executed_sqls)
         rc_err = await _ask(client, headers, conv_c, "SET_AND_CLEAR: test")
-        assert rc_err.json()["status"] == "CLARIFICATION_REQUIRED"
+        assert rc_err.json()["status"] == "ERROR"
         assert len(g2_env.recorder.executed_sqls) == sql_before_sc
 
 
@@ -2263,9 +2263,10 @@ def test_g2_r06_r07_r08_r09_scope_merge_aliases_snapshots_and_clock() -> None:
 
     # G2-R07: Pending filter override using different canonical spelling replaces instead of ANDing
     first_alias = resolve_turn_scope(
-        question="Order count for BUILDING",
+        question="Order count for BUILDING compared to previous period",
         draft=AnalysisIntentDraft(
             metrics=[MetricDraft(metric_ref="order_count")],
+            baseline=BaselineDraft(kind="previous_period"),
             filters=[FilterDraft(column="customer_segment", value="BUILDING")],
         ),
         scope_state=ConversationScopeState(),

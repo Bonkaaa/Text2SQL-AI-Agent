@@ -226,6 +226,7 @@ def _check_patch_conflicts(
     field_values: dict[str, Any] = {
         "metrics": draft.metrics,
         "period": draft.period,
+        "time_grain": draft.time_grain,
         "baseline": draft.baseline,
         "date_role": draft.date_role,
         "dimensions": draft.dimensions,
@@ -290,6 +291,13 @@ def _resolve_sort(
             allowed_tables=allowed_tables,
             denied_columns=denied_columns,
         )
+        if matched_by is None:
+            label_hits = [
+                metric.metric_id for metric in metrics
+                if metric.label and metric.label.strip().casefold() == raw_by.casefold()
+            ]
+            if len(label_hits) == 1:
+                matched_by = label_hits[0]
         if matched_by is not None:
             resolved_by = matched_by
         elif raw_by in valid_sort_targets:

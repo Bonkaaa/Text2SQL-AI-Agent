@@ -870,7 +870,7 @@ def _process_single_artifact(
                             is_undefined=True,
                             undefined_reason="zero_denominator",
                             entity_key=ent_key,
-                            period_label=_series_bucket_label(row.get(series_column), ctx.period.grain)
+                            period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
                             if series_column and ctx.period else None,
                             numerator=str(int(num_dec)) if num_dec is not None else None,
                             denominator="0",
@@ -937,7 +937,7 @@ def _process_single_artifact(
                         display_scale=2,
                         unit="percent",
                         entity_key=ent_key,
-                        period_label=_series_bucket_label(row.get(series_column), ctx.period.grain)
+                        period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
                         if series_column and ctx.period else None,
                         numerator=str(int(num_dec)) if num_dec is not None else None,
                         denominator=str(int(den_dec)) if den_dec is not None else None,
@@ -1932,7 +1932,7 @@ def _process_single_artifact(
                         display_scale=d_scl,
                         unit=unit,
                         entity_key=ent_key,
-                        period_label=_series_bucket_label(row.get(series_column), ctx.period.grain)
+                        period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
                         if series_column and ctx and ctx.period else None,
                         rank=(grouped_rank_val if cur_sort_key is not None else (r_idx + 1)) if (ctx and ctx.sort is not None and complete_ranking and len(rows) > 1) else None,
                         is_tied_rank=row_tied,

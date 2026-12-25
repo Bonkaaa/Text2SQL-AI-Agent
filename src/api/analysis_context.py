@@ -7,6 +7,7 @@ checkpoints hold execution/interrupt state only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
@@ -166,6 +167,7 @@ def should_continue_pending_clarification(
     followup: AnalysisIntentDraft,
     *,
     catalog: ResolverCatalog | None = None,
+    question: str = "",
 ) -> bool:
     """Decide whether a new message answers the pending clarification rather than starting a new topic."""
     if pending.draft is None:
@@ -178,6 +180,11 @@ def should_continue_pending_clarification(
         return True
     if followup.clear_fields or followup.clear_filter_columns:
         return True
+    if followup.metrics and re.match(
+        r"\s*(?:đếm|tính|liệt kê|cho tôi|bắt đầu|count|calculate|show|list)\b",
+        question, re.IGNORECASE,
+    ):
+        return False
 
     eff_catalog = catalog or build_default_resolver_catalog()
     has_complete_standalone = _is_standalone_self_contained(followup, eff_catalog)
@@ -226,11 +233,15 @@ def merge_clarification_drafts(
             data.top_n = None
         elif field_name == "sample_floor":
             data.sample_floor = None
+        elif field_name == "time_grain":
+            data.time_grain = None
 
     if patch.metrics is not None:
         data.metrics = [m.model_copy(deep=True) for m in patch.metrics]
     if patch.period is not None:
         data.period = patch.period.model_copy(deep=True)
+    if patch.time_grain is not None:
+        data.time_grain = patch.time_grain
     if patch.baseline is not None:
         data.baseline = patch.baseline.model_copy(deep=True)
     if patch.date_role is not None:
@@ -286,6 +297,7 @@ def merge_clarification_drafts(
         "sort": patch.sort is not None,
         "top_n": patch.top_n is not None,
         "sample_floor": patch.sample_floor is not None,
+        "time_grain": patch.time_grain is not None,
     }
     accum_clear_fields: list[ClearableScopeField] = []
     promoted_clear_cols: dict[str, str] = {}
@@ -552,6 +564,10 @@ def _is_standalone_self_contained(
         return False
     if draft.period is not None:
         return True
+    if draft.scope_action == "auto" and not (
+        set(draft.missing_user_inputs) - {"period", "dimensions", "region"}
+    ):
+        return True
     eff_catalog = catalog or build_default_resolver_catalog()
     return all(
         _metric_draft_is_snapshot_or_entity_standalone(m, eff_catalog)
@@ -578,6 +594,7 @@ class TurnScopeResolutionOutcome:
     pending_clarification_payload: dict[str, Any] | None = None
     interaction_kind: str = "data_analysis"
     unavailable_reason: str | None = None
+    reason_code: str | None = None
     missing_sources: list[str] = field(default_factory=list)
 
 
@@ -615,7 +632,12 @@ def _resolution_to_outcome(
         )
         if notice and notice not in q_text:
             q_text = f"{notice} {q_text}"
-        opts = list(suggested_options or [])
+        if "region_role" in res.missing_fields:
+            opts = ["Khu vực của khách hàng", "Khu vực của nhà cung cấp"]
+        elif "metrics" in res.missing_fields:
+            opts = ["Doanh thu thuần", "Số đơn hàng", "Giá trị đơn hàng trung bình"]
+        else:
+            opts = []
         if (
             not opts
             and "period" in res.missing_fields
@@ -637,6 +659,7 @@ def _resolution_to_outcome(
             suggested_options=opts,
             missing_fields=list(res.missing_fields),
             source_notice=notice,
+            reason_code="clarification_required",
             pending_clarification_payload=build_pending_clarification_payload(
                 original_question=effective_question,
                 clarification_question=q_text,
@@ -648,21 +671,30 @@ def _resolution_to_outcome(
             ),
         )
 
-    msg = (
-        "; ".join(res.validation_errors)
-        or res.source_notice
-        or (
-            "Không thể xác định phạm vi phân tích hợp lệ theo nguồn dữ liệu và quyền hiện tại."
+    reason = res.unavailable_reason or ("invalid_draft" if res.status == "invalid_draft" else "unavailable")
+    if res.reuse_rejected_reason == "inherited_scope_access_denied":
+        return TurnScopeResolutionOutcome(
+            status="clarification_required", requested_reference_turn_id=requested_ref,
+            effective_question=effective_question, reason_code="inherited_scope_access_denied",
+            source_notice="Ngữ cảnh tham chiếu không còn thuộc phạm vi được phép.",
+            clarification_question="Vui lòng nêu phạm vi phân tích mới được phép truy cập.",
+            missing_fields=["reference_turn_id"],
         )
-    )
+    messages = {
+        "access_denied": "Bạn không có quyền truy cập dữ liệu cần thiết cho yêu cầu này.",
+        "invalid_draft": "Không thể xác định phạm vi phân tích do lỗi kỹ thuật. Vui lòng thử lại.",
+        "missing_source": (res.clarification_question or "Nguồn dữ liệu hiện tại chưa hỗ trợ yêu cầu này."),
+        "out_of_domain": "Yêu cầu nằm ngoài phạm vi dữ liệu TPC-H hiện có.",
+    }
     return TurnScopeResolutionOutcome(
-        status="unavailable",
+        status="blocked_rbac" if reason == "access_denied" else "error" if reason == "invalid_draft" else "unavailable",
         requested_reference_turn_id=requested_ref,
         resolved_reference_turn_id=None,
         effective_question=effective_question,
-        clarification_question=msg,
+        clarification_question=messages.get(reason, "Không thể xử lý phạm vi phân tích hiện tại."),
         source_notice=notice,
-        unavailable_reason=res.unavailable_reason,
+        unavailable_reason=reason,
+        reason_code=reason,
         missing_sources=list(res.missing_sources or []),
     )
 
@@ -867,7 +899,7 @@ def resolve_turn_scope(
     if (
         not scope_state.implicit_scope_blocked
         and pending is not None
-        and should_continue_pending_clarification(pending, draft, catalog=effective_catalog)
+        and should_continue_pending_clarification(pending, draft, catalog=effective_catalog, question=question)
     ):
         base_ctx: AnalysisContext | None = None
         base_ref: str | None = None

@@ -2,6 +2,7 @@
 và Context Window Guardrail qua LangGraph Checkpointer.
 """
 
+import sqlite3
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -50,6 +51,8 @@ def test_reset_default_checkpointer():
     """Kiểm tra reset_default_checkpointer tạo instance mới sạch sẽ."""
     cp1 = get_default_checkpointer()
     reset_default_checkpointer()
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        cp1.conn.execute("SELECT 1")
     cp2 = get_default_checkpointer()
     assert cp1 is not cp2
 

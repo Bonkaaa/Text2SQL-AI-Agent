@@ -478,6 +478,12 @@ def assemble_query_response(
         "requested_reference_turn_id": req_ref,
         "resolved_reference_turn_id": res_ref,
     }
+    raw_metadata = result.get("metadata")
+    scope_decision = raw_metadata.get("scope_decision") if isinstance(raw_metadata, dict) else None
+    if not isinstance(scope_decision, dict) and isinstance(turn_resolution, dict):
+        scope_decision = turn_resolution.get("scope_decision")
+    if isinstance(scope_decision, dict):
+        meta_out["scope_decision"] = scope_decision
     if response_type is not None:
         meta_out["response_type"] = response_type
     if ver_dump is not None:

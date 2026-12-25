@@ -87,6 +87,22 @@ def _resolve_metric_draft(
                             catalog.metrics[mid], catalog,
                             allowed_tables=allowed_tables, denied_columns=denied_columns,
                         ), []
+        if isinstance(parsed, exp.Count) and isinstance(parsed.this, exp.Star) and fallback_anchor_table:
+            keys = {
+                "orders": "o_orderkey", "lineitem": "l_linenumber",
+                "customer": "c_custkey", "supplier": "s_suppkey",
+                "part": "p_partkey", "partsupp": "ps_partkey",
+                "nation": "n_nationkey", "region": "r_regionkey",
+            }
+            table = fallback_anchor_table.lower()
+            key = keys.get(table)
+            if key and key in {c.lower() for c in catalog.tables.get(table, ())}:
+                # These TPC-H columns are NOT NULL. The anchor is established
+                # independently by the requested entity, dimension or filter.
+                normalized_sql = _validate_adhoc_expression(
+                    f"COUNT({table}.{key})", catalog,
+                    allowed_tables=allowed_tables, denied_columns=denied_columns,
+                )
         expr_hash = hashlib.sha256(normalized_sql.encode("utf-8")).hexdigest()[:12]
         return (
             ResolvedMetricRef(
@@ -173,7 +189,7 @@ def _resolve_metric_draft(
         )
 
     raise _ResolutionError(
-        "unavailable",
+        "invalid_draft",
         f"Unknown metric '{raw_ref}' is not registered in the semantic catalog",
     )
 

@@ -185,8 +185,45 @@ def _has_period_cue_for_draft(period: Any, question: str) -> bool:
     if period is None:
         return False
     if getattr(period, "kind", None) == "all_available":
-        return bool(_EXPLICIT_ALL_AVAILABLE_PATTERN.search(question))
-    return bool(_TEMPORAL_CUE_PATTERN.search(question))
+        from src.utils.date_role_evidence import is_negated_at
+
+        return any(
+            not is_negated_at(question.casefold(), match.start())
+            for match in _EXPLICIT_ALL_AVAILABLE_PATTERN.finditer(question.casefold())
+        )
+    if period.kind == "relative":
+        from src.utils.date_role_evidence import is_negated_at
+
+        units = {
+            "month": r"tháng|month",
+            "quarter": r"quý|quarter",
+            "year": r"năm|year",
+        }
+        unit = units.get(period.relative_unit or "")
+        if not unit or period.relative_offset not in (0, -1):
+            return False
+        direction = (
+            r"này|nay|hiện tại|this|current"
+            if period.relative_offset == 0
+            else r"trước|ngoái|qua|last|previous|prior"
+        )
+        return any(not is_negated_at(question.casefold(), match.start()) for match in re.finditer(
+            rf"(?:{unit})\s+(?:{direction})\b|\b(?:{direction})\s+(?:{unit})\b",
+            question, re.IGNORECASE,
+        ))
+    if period.kind == "range":
+        from src.utils.period_evidence import explicit_calendar_window
+
+        window = explicit_calendar_window(question)
+        if window is None:
+            return False
+        start, end, grain = window
+        return (
+            period.start == start.isoformat()
+            and period.end_exclusive == end.isoformat()
+            and (period.grain is None or period.grain == grain)
+        )
+    return False
 _METRIC_CUE_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"doanh\s+thu|lợi\s+nhuận|chiết\s+khấu|giảm\s+giá|thuế|số\s+(?:lượng\s+)?đơn|đơn\s+hàng"
     r"|giá\s+trị|tồn\s+kho|giao\s+trễ|trễ\s+hạn|hoàn\s+hàng|trả\s+hàng|tổng\s+tiền|tỷ\s+lệ|trung\s+bình|bình\s+quân"
@@ -313,6 +350,14 @@ def _sanitize_llm_intent_draft(
 
     if draft.period is not None and not _has_period_cue_for_draft(draft.period, question):
         updates["period"] = None
+
+    if draft.time_grain is not None:
+        from src.agents.analytics.intent_resolution.period_baseline import (
+            requested_time_grain,
+        )
+
+        if requested_time_grain(question) != draft.time_grain:
+            updates["time_grain"] = None
 
     if (
         draft.baseline is not None

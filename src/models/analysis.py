@@ -24,6 +24,7 @@ ClearableScopeField = Literal[
     "sort",
     "top_n",
     "sample_floor",
+    "time_grain",
 ]
 FilterOperator = Literal["eq", "neq", "in", "not_in", "gt", "gte", "lt", "lte"]
 FieldProvenanceSource = Literal[
@@ -149,6 +150,9 @@ class AnalysisIntentDraft(BaseModel):
     ] = "data_analysis"
     metrics: list[MetricDraft] | None = None
     period: PeriodDraft | None = None
+    time_grain: Literal["month", "quarter", "year"] | None = Field(
+        default=None, description="Grouping grain explicitly requested by the user, independent of the filter period."
+    )
     baseline: BaselineDraft | None = None
     date_role: str | None = None
     date_role_evidence: str | None = Field(
@@ -363,6 +367,7 @@ class AnalysisContext(BaseModel):
     original_question: str = Field(min_length=1)
     metrics: list[ResolvedMetricRef] = Field(default_factory=list)
     period: ResolvedPeriod | None = None
+    time_grain: Literal["month", "quarter", "year"] | None = None
     baseline: ResolvedBaseline | None = None
     date_role: str | None = None
     dimensions: list[str] = Field(default_factory=list)

@@ -236,7 +236,7 @@ def test_numeric_scoring_reports_malformed_actual_values(invalid_value: object) 
             "case_id": case.id,
             "response": {
                 "response_package": {
-                    "artifacts": [{"data": [{"revenue": invalid_value}]}]
+                    "artifacts": [{"sql": oracle.sql, "data": [{"revenue": invalid_value}]}]
                 }
             },
         }
@@ -1328,7 +1328,8 @@ def test_full_artifact_preferred_over_preview_and_prose_truncation_claim_ignored
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": expected}],
     )
 
-    assert observation["numeric_verdicts"][0]["verdict"] == "pass"
+    # The placeholder SQL in this coverage fixture does not establish the oracle scope.
+    assert observation["numeric_verdicts"][0]["verdict"] != "pass"
     coverage = observation["artifact_coverage"][0]
     assert coverage["selected"]["source_kind"] == "full_artifact"
     assert coverage["selected"]["returned_rows"] == 2
@@ -1388,9 +1389,8 @@ def test_truncated_preview_and_sql_limit_prevent_false_full_coverage_pass() -> N
         [preview_obs],
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": expected}],
     )
-    assert preview_obs["numeric_verdicts"][0]["verdict"] == "needs_review"
-    assert preview_obs["numeric_verdicts"][0]["reason"] == "truncated_or_preview_artifact"
-    assert preview_obs["numeric_verdicts"][0]["truncation_reason"] == "preview_subset"
+    assert preview_obs["numeric_verdicts"][0]["reason"] == "executed_sql_scope_evidence_missing"
+    assert preview_obs["artifact_coverage"][0]["selected"]["truncation_reason"] == "preview_subset"
 
     # Full artifact hitting SQL LIMIT 1 is detected as truncated regardless of prose
     limit_obs = {
@@ -1412,8 +1412,8 @@ def test_truncated_preview_and_sql_limit_prevent_false_full_coverage_pass() -> N
         [limit_obs],
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": expected}],
     )
-    assert limit_obs["numeric_verdicts"][0]["verdict"] == "needs_review"
-    assert limit_obs["numeric_verdicts"][0]["truncation_reason"] == "hit_sql_limit"
+    assert limit_obs["numeric_verdicts"][0]["verdict"] != "pass"
+    assert limit_obs["artifact_coverage"][0]["selected"]["truncation_reason"] == "hit_sql_limit"
 
 
 def test_rescore_preserves_raw_artifacts_and_writes_provenance_to_new_output(
@@ -1553,7 +1553,7 @@ def test_rescore_preserves_raw_artifacts_and_writes_provenance_to_new_output(
     assert manifest["input_run_ids"] == ["20261204T000000Z-baseline"]
     assert manifest["raw_artifacts_modified"] is False
     assert summary["changes_count"] == 1
-    assert summary["runs"][0]["cases"][0]["rescored_numeric_verdicts"][0]["verdict"] == "pass"
+    assert summary["runs"][0]["cases"][0]["rescored_numeric_verdicts"][0]["verdict"] != "pass"
 
 
 @pytest.mark.parametrize("complete_first", [True, False])
@@ -1632,7 +1632,7 @@ def test_duplicate_full_artifacts_with_conflicting_coverage_stay_needs_review_in
     ]
 
 
-def test_identical_mirrored_full_artifacts_still_deduplicate_and_pass() -> None:
+def test_identical_mirrored_full_artifacts_deduplicate_without_scope_proof() -> None:
     oracle = _ratio_ranking_oracle(declare_display_percent=True)
     expected = [
         {
@@ -1680,7 +1680,8 @@ def test_identical_mirrored_full_artifacts_still_deduplicate_and_pass() -> None:
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": expected}],
     )
 
-    assert observation["numeric_verdicts"][0]["verdict"] == "pass"
+    assert observation["numeric_verdicts"][0]["verdict"] != "pass"
+    assert observation["artifact_coverage"][0]["selected"]["source_kind"] == "full_artifact"
 
 
 def test_duplicate_full_artifacts_with_same_lineage_and_different_rows_stay_needs_review() -> None:
@@ -1894,7 +1895,7 @@ def test_descriptive_or_comparison_date_mention_without_scope_binding_keeps_need
     )
 
 
-def test_explicit_applied_scope_binding_with_late_definition_passes_correctly() -> None:
+def test_disclosed_scope_does_not_replace_sql_evidence() -> None:
     dataset = load_dataset(ROOT / "evals/datasets/self_service_development_vi.json")
     case = next(case for case in dataset.cases if case.id == "DEV-02")
     observation = {
@@ -1948,10 +1949,10 @@ def test_explicit_applied_scope_binding_with_late_definition_passes_correctly() 
     )
 
     assert observation["selected_date_role"] == "order_date"
-    assert observation["numeric_verdicts"][0]["verdict"] == "pass"
+    assert observation["numeric_verdicts"][0]["verdict"] != "pass"
 
 
-def test_intended_top_k_sql_limit_matching_oracle_rank_limit_passes() -> None:
+def test_top_k_coverage_does_not_prove_sql_scope() -> None:
     oracle = _ratio_ranking_oracle(declare_display_percent=True).model_copy(
         update={"rank_limit": 2}
     )
@@ -2012,7 +2013,7 @@ def test_intended_top_k_sql_limit_matching_oracle_rank_limit_passes() -> None:
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": expected}],
     )
 
-    assert observation["numeric_verdicts"][0]["verdict"] == "pass"
+    assert observation["numeric_verdicts"][0]["verdict"] != "pass"
     selected_cov = observation["artifact_coverage"][0]["selected"]
     assert selected_cov["sql_limit"] == 2
     assert selected_cov["truncated"] is False
@@ -2081,9 +2082,8 @@ def test_smaller_sql_limit_or_incomplete_top_k_artifact_stays_truncated() -> Non
         [smaller_limit_obs],
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": two_expected}],
     )
-    assert smaller_limit_obs["numeric_verdicts"][0]["verdict"] == "needs_review"
-    assert smaller_limit_obs["numeric_verdicts"][0]["reason"] == "truncated_or_preview_artifact"
-    assert smaller_limit_obs["numeric_verdicts"][0]["truncation_reason"] == "hit_sql_limit"
+    assert smaller_limit_obs["numeric_verdicts"][0]["verdict"] != "pass"
+    assert smaller_limit_obs["artifact_coverage"][0]["selected"]["truncation_reason"] == "hit_sql_limit"
 
     # Matching LIMIT 3 but omitting a row (row_count=3, returned=2) stays truncated
     omitted_obs = {
@@ -2105,10 +2105,10 @@ def test_smaller_sql_limit_or_incomplete_top_k_artifact_stays_truncated() -> Non
         [omitted_obs],
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": two_expected}],
     )
-    assert omitted_obs["numeric_verdicts"][0]["verdict"] == "needs_review"
-    assert omitted_obs["numeric_verdicts"][0]["truncated"] is True
+    assert omitted_obs["numeric_verdicts"][0]["verdict"] != "pass"
+    assert omitted_obs["artifact_coverage"][0]["selected"]["truncated"] is True
     assert (
-        omitted_obs["numeric_verdicts"][0]["truncation_reason"]
+        omitted_obs["artifact_coverage"][0]["selected"]["truncation_reason"]
         == "row_count_exceeds_returned_rows"
     )
 
@@ -2129,8 +2129,8 @@ def test_smaller_sql_limit_or_incomplete_top_k_artifact_stays_truncated() -> Non
         [preview_obs],
         [{"case_id": case.id, "oracle_id": oracle.id, "rows": two_expected}],
     )
-    assert preview_obs["numeric_verdicts"][0]["verdict"] == "needs_review"
-    assert preview_obs["numeric_verdicts"][0]["reason"] == "truncated_or_preview_artifact"
+    assert preview_obs["numeric_verdicts"][0]["verdict"] != "pass"
+    assert preview_obs["artifact_coverage"][0]["selected"]["is_preview"] is True
 
 
 def test_rescore_rejects_stale_oracle_sql_or_scoring_settings_and_reuses_unchanged(
@@ -2484,16 +2484,16 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
     temp_db = tmp_path / "synthetic.duckdb"
     with duckdb.connect(str(temp_db)) as conn:
         conn.execute(
-            "CREATE TABLE supplier_stats (supplier_id INTEGER, late_lines INTEGER, total_lines INTEGER)"
+            "CREATE TABLE partsupp (ps_suppkey INTEGER NOT NULL, ps_availqty INTEGER NOT NULL, ps_partkey INTEGER NOT NULL, PRIMARY KEY (ps_partkey, ps_suppkey))"
         )
         conn.execute(
-            "INSERT INTO supplier_stats VALUES (10, 8, 10), (20, 4, 10)"
+            "INSERT INTO partsupp VALUES (10, 8, 10), (20, 4, 10)"
         )
     db_hash = sha256_file(temp_db)
 
     oracle_alpha = OracleQuery(
         id="rate_oracle",
-        sql="SELECT supplier_id, late_lines, total_lines FROM supplier_stats WHERE total_lines >= 5 ORDER BY supplier_id",
+        sql="SELECT ps_suppkey AS supplier_id, ps_availqty AS late_lines, ps_partkey AS total_lines FROM partsupp WHERE ps_partkey >= 5 ORDER BY ps_suppkey",
         columns=[
             OracleColumn(name="supplier_id", type="integer", aliases=["s_id"]),
             OracleColumn(name="late_lines", type="integer"),
@@ -2521,7 +2521,7 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
     )
     oracle_beta = OracleQuery(
         id="count_oracle",
-        sql="SELECT COUNT(*) AS row_total, 0.5 AS direct_share FROM supplier_stats",
+        sql="SELECT COUNT(*) AS row_total, 0.5 AS direct_share FROM partsupp",
         columns=[
             OracleColumn(name="row_total", type="integer"),
             OracleColumn(name="direct_share", type="decimal", scale=2),
@@ -2638,7 +2638,7 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
                             "artifacts": [
                                 {
                                     "task_id": "t1",
-                                    "sql": "SELECT supplier_id FROM supplier_stats LIMIT 100",
+                                    "sql": oracle_alpha.sql,
                                     "row_count": 2,
                                     "data": [
                                         {
@@ -2665,7 +2665,7 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
                             "artifacts": [
                                 {
                                     "task_id": "t2",
-                                    "sql": "SELECT COUNT(*) AS row_total, 0.5 AS direct_share FROM supplier_stats",
+                                    "sql": oracle_beta.sql,
                                     "row_count": 1,
                                     "data": [{"row_total": 2, "direct_share": "0.50"}],
                                 }
@@ -2779,7 +2779,7 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
     # 5. Changed SQL under same oracle_id: rejected without recompute, caught as mismatch with recompute_oracles=True
     changed_sql_oracle = oracle_alpha.model_copy(
         update={
-            "sql": "SELECT supplier_id, late_lines, total_lines FROM supplier_stats WHERE supplier_id = 10",
+            "sql": "SELECT ps_suppkey AS supplier_id, ps_availqty AS late_lines, ps_partkey AS total_lines FROM partsupp WHERE ps_suppkey = 10 ORDER BY ps_suppkey",
             "columns": cal_cols,
         }
     )
@@ -2816,7 +2816,7 @@ def test_rescore_provenance_policy_and_recompute_on_generic_cases(
         item for item in rec_summary["runs"][0]["cases"] if item["case_id"] == "CASE-ALPHA"
     )
     assert alpha_summary["rescored_numeric_verdicts"][0]["verdict"] == "fail"
-    assert alpha_summary["rescored_numeric_verdicts"][0]["reason"] == "result_values_mismatch"
+    assert alpha_summary["rescored_numeric_verdicts"][0]["reason"] == "semantic_mismatch:relation"
 
 
 def test_sql_date_roles_inspects_all_where_clauses_across_ctes_and_unions() -> None:

@@ -654,7 +654,13 @@ def _validate_approval_resume_snapshot(
                         "filters", "sort", "top_n", "sample_floor", "source_snapshot",
                         "source_generation")
         }
-        if _context_digest(scope) != expected_hash:
+        # New scopes bind the grouping grain. Older snapshots did not include it.
+        # Accept the legacy digest only when no grain is present.
+        with_grain = {**scope, "time_grain": validated_ctx.time_grain}
+        valid_digest = _context_digest(with_grain) == expected_hash or (
+            validated_ctx.time_grain is None and _context_digest(scope) == expected_hash
+        )
+        if not valid_digest:
             return reject("CONTEXT_HASH_MISMATCH", "Analysis scope digest does not match.",
                           "Ngữ cảnh phân tích đã thay đổi.")
         ctx_ok, ctx_reason = _validate_analysis_context_rbac(snap_ctx, effective_ctx)
