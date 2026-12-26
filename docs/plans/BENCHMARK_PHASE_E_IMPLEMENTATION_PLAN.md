@@ -2,6 +2,8 @@
 
 Ngày lập 25/12/2026. Trạng thái đề xuất triển khai sau Phase D. Mốc D đã đẩy lên remote là `d1dac45` trên nhánh `codex/benchmark-implementation-plan`. Tài liệu này chưa phải báo cáo benchmark. Chưa gọi provider để thực hiện kế hoạch.
 
+Cập nhật theo người dùng. API key hiện tại có **500 request** cho đợt chạy. Khi hết quota phải lưu tiến độ và báo ngay để người dùng bổ sung key mới, sau đó tiếp tục phần chưa hoàn thành. Ưu tiên hoàn tất sớm bằng kiểm chứng offline trước live và tránh chạy lặp không cần thiết. Không yêu cầu có sẵn 800 request mới được bắt đầu.
+
 Tài liệu cụ thể hóa mục E của [kế hoạch tổng](BENCHMARK_IMPLEMENTATION_PLAN.md). BA30 là phép đo nghiệp vụ chính, SQL50 đo chất lượng truy vấn. Đánh giá holdout độc lập và C03 ba vòng thuộc Phase F.
 
 ## 1. Kết quả cần bàn giao
@@ -118,7 +120,7 @@ Chạy tuần tự. Smoke có run ID và phiên riêng, không gộp điểm và
 3. Chạy SQL50 một vòng 50 ca trên cùng bản khóa. Khai báo ngày tham chiếu riêng của từng bộ và giữ mẫu số chính 50.
 4. Ghi phản hồi người dùng thực nhận, bảng/nhận xét, SQL thực thi qua Control Pipeline, audit, approval, retry và latency. SQL nháp hoặc SQL do evaluator tạo không thay thế bằng chứng thực thi agent.
 5. Ghi journal sau mỗi ca. Phục hồi ca chưa hoàn tất khi state và fingerprint khớp. Nếu phải chạy lại cha để khôi phục hội thoại, giữ bản gốc, đánh dấu replay và tính request. Không chọn kết quả cao hơn giữa các lần thử.
-6. Với 429/503/timeout, dùng backoff và retry đã khóa. Tạm dừng khi quota không đủ. Báo attempted/completed/failed/pending và lý do dừng.
+6. Phân biệt lỗi rate limit tạm thời với hết quota qua mã và nội dung lỗi provider. Rate limit tạm thời, 503 và timeout dùng backoff/retry đã khóa. Khi provider báo hết quota, dừng dispatch, lưu checkpoint và báo ngay để người dùng bổ sung key mới theo quy trình ở mục 10. Không retry lặp bằng key đã hết quota. Báo attempted/completed/failed/pending và lý do dừng.
 
 Một vòng BA30/SQL50 cung cấp số đo trên tập phát triển. Chưa đủ để khẳng định tổng quát hóa hoặc ổn định qua nhiều vòng.
 
@@ -167,7 +169,7 @@ Kế hoạch tổng ghi C03 từng dùng 762 request cho 150 lượt, trung bìn
 | SQL50 chính thức | 50 | Khoảng 254 |
 | Tổng E cơ bản | **95** | **Khoảng 483** |
 
-Tổng làm tròn từ 95 × 5,08. Các hàng làm tròn riêng có thể lệch một request. Khoảng dự kiến ban đầu là **400–650 request model** nếu hành vi gần mốc lịch sử. Đề xuất chuẩn bị **800 request model cho E lần đầu**, gồm smoke và đo chính thức. Đây là ngân sách đề xuất, chưa phải quyền tự tiêu quota trong phiên lập kế hoạch và chưa bảo đảm chạy đủ ca.
+Tổng làm tròn từ 95 × 5,08. Các hàng làm tròn riêng có thể lệch một request. Khoảng dự kiến ban đầu là **400–650 request model** nếu hành vi gần mốc lịch sử. Key hiện tại có **500 request** theo người dùng. Mức cơ bản khoảng 483 chỉ để lại khoảng 17 request dự phòng, vì vậy chưa thể bảo đảm hoàn tất bằng một key. Mức **800 request cho cả chiến dịch E lần đầu** là dự toán có dự phòng, không phải quota hiện có hoặc điều kiện phải đáp ứng trước khi bắt đầu. Phiên cập nhật tài liệu này chưa gọi provider ứng dụng.
 
 | Dự phòng | Phép tính | Ý nghĩa |
 |---|---|---|
@@ -176,9 +178,20 @@ Tổng làm tròn từ 95 × 5,08. Các hàng làm tròn riêng có thể lệch
 | Một vòng đo bổ sung | 80 × 5,08 ≈ 407 | Tính thêm, chưa gồm smoke lại/làm rõ/retry |
 | C03 thuộc F | 150 × 5,08 = 762 | Tính riêng, ngoài ngân sách E |
 
-Mười lăm lượt làm rõ là giả định ngân sách, không phải số chắc chắn hoặc thay đổi hợp đồng tối đa hai lượt bổ sung mỗi ca. Chi phí có thể vượt dự kiến. Trần 800 có thể buộc dừng trước khi đủ 80 ca chính thức.
+Mười lăm lượt làm rõ là giả định ngân sách, không phải số chắc chắn hoặc thay đổi hợp đồng tối đa hai lượt bổ sung mỗi ca. Chi phí có thể vượt dự kiến. Mốc dự toán 800 chưa được đặt thành trần chiến dịch đã duyệt. Nếu cần thêm quota, báo số đã dùng và phần còn lại để người dùng bổ sung key, không tự cắt bớt ca hoặc đổi tiêu chí chấm.
 
-Đề xuất cảnh báo ở 640/800, dừng dispatch khi hết 800 và kiểm ngân sách trước mọi request, gồm retry. Sau smoke tính lại bằng `R_E = R_smoke + 30 × r_BA + 50 × r_SQL + R_làm_rõ + R_retry_phát_sinh + R_khôi_phục`. Nếu trung bình đã gồm retry, không cộng cùng retry lần thứ hai.
+Với key hiện tại, cảnh báo tại **400/500 request**, kiểm ngân sách trước mọi request kể cả retry và dừng dispatch khi bộ đếm đạt 500 hoặc provider báo hết quota sớm hơn. Đối chiếu số còn lại do provider cung cấp nếu có vì key có thể được dùng ngoài runner. Sau smoke tính lại bằng `R_E = R_smoke + 30 × r_BA + 50 × r_SQL + R_làm_rõ + R_retry_phát_sinh + R_khôi_phục`. Nếu trung bình đã gồm retry, không cộng cùng retry lần thứ hai.
+
+### Hết quota, bổ sung key và tiếp tục
+
+1. Ngay khi xác nhận hết quota, ngừng gửi request mới và retry bằng key đó. Ghi journal, ledger và checkpoint bền vững, giữ nguyên output đã có. Tác vụ đang chạy cần được thu trạng thái, không bỏ mất bằng chứng.
+2. Báo người dùng ngay trong phiên làm việc, gồm thông báo hết quota đã lọc secrets, request đã dùng, số ca hoàn tất/còn lại, ca hoặc chuỗi đang dở và vị trí checkpoint. Nêu rõ cần bổ sung API key mới để chạy tiếp. Không đợi chạy xong cả bộ mới báo.
+3. Người dùng cập nhật key qua cấu hình cục bộ đang dùng. Không yêu cầu dán key vào chat hoặc ghi key vào Git, manifest hay log. Ghi một mã thế hệ cấu hình không chứa secret và quota mới do người dùng xác nhận.
+4. Nạp lại client/worker cần thiết để nhận key mới. Giữ nguyên model, prompt, scorer, warehouse, ngày tham chiếu và phiên bản code. Bộ đếm theo key mới bắt đầu với quota mới, tổng request toàn chiến dịch tiếp tục cộng dồn. Đổi key không tự tạo lượt đo mới nếu các điều kiện thí nghiệm vẫn khớp.
+5. Tiếp tục từ ca hoặc bước chưa hoàn tất khi state cho phép. Không chạy lại ca đã hoàn thành. Nếu worker mới không phục hồi được hội thoại, chạy lại tối thiểu phần cha cần thiết trong cùng chuỗi, đánh dấu phục hồi và tính toàn bộ request phát sinh. Giữ lần bị gián đoạn và verdict lỗi gốc, công bố kết quả phục hồi riêng theo chính sách scoring đã khóa, không chọn điểm cao hơn.
+6. Nếu key mới vẫn báo hết quota, lưu trạng thái và báo lại, không tự luân phiên nhiều key hoặc retry liên tục. Resume phải được kiểm thử bằng mock trước live, gồm lỗi quota giữa một ca và giữa hai lượt của chuỗi.
+
+Để hoàn tất sớm, làm xong sửa lỗi AOV, kiểm thử runner/ledger và oracle ngoại tuyến trước khi dùng quota. Chạy smoke một lần trên bản ổn định, sau đó ưu tiên BA30 rồi SQL50 theo kế hoạch. Chấm lại capture và sinh báo cáo ngoại tuyến. Chỉ chạy lại khi có sửa đổi, thất bại cần phục hồi hoặc thiếu bằng chứng cụ thể. Giữ đủ 95 lượt ban đầu và tiêu chí đã khóa.
 
 Theo dõi model chính/phụ riêng. QueryBudget giới hạn SQL/nhiệm vụ không thay giới hạn request provider. Chi phí reviewer code, embedding hoặc dịch vụ khác báo riêng nếu phát sinh. Ước tính này chỉ tính model ứng dụng phục vụ benchmark.
 
