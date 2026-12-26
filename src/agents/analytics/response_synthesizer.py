@@ -9,6 +9,7 @@ hoàn chỉnh thông qua cơ chế 2 nhịp:
 from __future__ import annotations
 
 import logging
+from collections import Counter, defaultdict, deque
 from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -98,16 +99,153 @@ def _contribution_ordered_rows(
     return [row for _, row in sorted(zip(order, rows, strict=True), key=lambda pair: pair[0])]
 
 
+def _verification_data(verification: Any) -> dict[str, Any]:
+    if isinstance(verification, dict):
+        return {
+            **verification,
+            **{
+                key: [item.model_dump(mode="json") if hasattr(item, "model_dump") else item
+                      for item in verification.get(key, []) or []]
+                for key in ("artifact_lineage", "facts")
+            },
+        }
+    if hasattr(verification, "model_dump"):
+        return verification.model_dump(mode="json")
+    return {}
+
+
+def _valid_artifacts(
+    artifacts: list[QueryArtifact], verification: Any = None
+) -> list[QueryArtifact]:
+    """Select successful, current artifacts with matching verification lineage."""
+    lineage = _verification_data(verification).get("artifact_lineage", []) or []
+    valid = {
+        (item["artifact_key"], item["task_id"], item.get("attempt_id"), item["sql_hash"])
+        for item in lineage if item.get("lineage_valid") and item.get("status") == "SUCCESS"
+    }
+    return [
+        art for index, art in enumerate(artifacts)
+        if art.status == "SUCCESS" and not art.invalidation_reason
+        and (verification is None or (
+            f"{art.task_id}:{art.attempt_id or index}", art.task_id, art.attempt_id, sha256_sql(art.sql)
+        ) in valid)
+    ]
+
+
+def _restrict_verification(verification: Any, artifacts: list[QueryArtifact]) -> Any:
+    if verification is None:
+        return None
+    data = _verification_data(verification)
+    selected = {id(art) for art in _valid_artifacts(artifacts, verification)}
+    identities = {
+        (f"{art.task_id}:{art.attempt_id or index}", art.task_id, art.attempt_id, sha256_sql(art.sql))
+        for index, art in enumerate(artifacts) if id(art) in selected
+    }
+    lineage = []
+    for item in data.get("artifact_lineage", []) or []:
+        identity = (item.get("artifact_key"), item.get("task_id"), item.get("attempt_id"), item.get("sql_hash"))
+        if item.get("lineage_valid") and identity not in identities:
+            item = {**item, "lineage_valid": False, "lineage_reason": "artifact_no_longer_current"}
+        lineage.append(item)
+    restricted = {**data, "artifact_lineage": lineage}
+    verified = _verification_fact_map(restricted)
+    valid_lineage = {
+        (item.get("artifact_key"), item.get("task_id"), item.get("attempt_id"), item.get("sql_hash"))
+        for item in lineage if item.get("lineage_valid") and item.get("status") == "SUCCESS"
+    }
+    facts = data.get("facts", []) or []
+    counts = Counter(f.get("fact_id") for f in facts)
+    retained = [f for f in facts if (
+        counts[f.get("fact_id")] == 1 and (
+            f.get("fact_id") in verified or (
+                f.get("verdict") != "verified"
+                and (f.get("artifact_key"), f.get("task_id"), f.get("attempt_id"), f.get("sql_hash"))
+                in valid_lineage and all(ref in verified for ref in f.get("derivation_inputs", []) or [])
+            )
+        )
+    )]
+    restricted["facts"] = retained
+    if len(retained) != len(facts) or any(
+        old.get("lineage_valid") and not new.get("lineage_valid")
+        for old, new in zip(data.get("artifact_lineage", []) or [], lineage, strict=True)
+    ):
+        restricted.update(
+            totals_reconciled=False, contributions_reconciled=False, no_data_valid=False,
+            premise_check=None, requirement_verdicts=[], overall_verdict="unverifiable", response_type="partial",
+        )
+    return restricted
+
+
 def _verification_fact_map(verification: Any) -> dict[str, Any]:
     if verification is None:
         return {}
-    raw = verification.get("facts", []) if isinstance(verification, dict) else getattr(verification, "facts", [])
+    data = _verification_data(verification)
+    lineage = {
+        (item["artifact_key"], item["task_id"], item.get("attempt_id"), item["sql_hash"])
+        for item in data.get("artifact_lineage", []) or []
+        if item.get("lineage_valid") and item.get("status") == "SUCCESS"
+    }
+    raw = data.get("facts", []) or []
+    counts = Counter(f.get("fact_id") for f in raw)
+    candidates = {}
+    for fact in raw:
+        fid = fact.get("fact_id")
+        identity = (fact.get("artifact_key"), fact.get("task_id"), fact.get("attempt_id"), fact.get("sql_hash"))
+        if fid and counts[fid] == 1 and fact.get("verdict") == "verified" and identity in lineage:
+            candidates[fid] = fact
+
+    # Resolve dependencies in topological order. Missing inputs and cycles never
+    # enter the verified set, including when the derived fact's own source is current.
+    remaining: dict[str, set[str]] = {}
+    dependents: dict[str, set[str]] = defaultdict(set)
+    ready: deque[str] = deque()
+    for fid, fact in candidates.items():
+        inputs = fact.get("derivation_inputs") or []
+        if not inputs and fact.get("proof_method") in {
+            "verified_order_value_decomposition", "verified_late_line_contribution", "verified_period_comparison",
+        }:
+            continue
+        if not isinstance(inputs, list) or any(not isinstance(ref, str) for ref in inputs):
+            continue
+        deps = set(inputs)
+        if not deps <= candidates.keys():
+            continue
+        remaining[fid] = deps
+        if not deps:
+            ready.append(fid)
+        for ref in deps:
+            dependents[ref].add(fid)
     result = {}
-    for fact in raw or []:
-        fid = fact.get("fact_id") if isinstance(fact, dict) else getattr(fact, "fact_id", None)
-        if fid:
-            result[str(fid)] = fact
+    while ready:
+        fid = ready.popleft()
+        result[fid] = candidates[fid]
+        for child in dependents[fid]:
+            remaining[child].discard(fid)
+            if not remaining[child]:
+                ready.append(child)
     return result
+
+
+def _valid_derived_table(
+    table: TableArtifact, artifacts: list[QueryArtifact], verification: Any
+) -> bool:
+    proof = table.derivation_proof or {}
+    source = next((
+        art for art in artifacts if art.task_id == proof.get("source_task_id")
+        and art.status == "SUCCESS" and not art.invalidation_reason
+        and art.attempt_id == proof.get("source_attempt_id")
+        and sha256_sql(art.sql) == proof.get("source_sql_hash")
+    ), None)
+    if verification is None:
+        return source is not None
+    facts = _verification_fact_map(verification)
+    refs = proof.get("source_fact_ids") or []
+    return bool(source and refs and all(
+        ref in facts and facts[ref].get("task_id") == source.task_id
+        and facts[ref].get("attempt_id") == source.attempt_id
+        and facts[ref].get("sql_hash") == sha256_sql(source.sql)
+        for ref in refs
+    ))
 
 
 class ResponseSynthesizer:
@@ -141,16 +279,19 @@ class ResponseSynthesizer:
         verification: Any = None,
     ) -> list[ArtifactItem]:
         """Bơm (hydrate) mảng dữ liệu thực thi chính xác 100% từ QueryArtifact hoặc VerifiedFacts."""
-        task_map = {a.task_id: a for a in artifacts if a.status == "SUCCESS"}
-        successful_artifacts = [
-            a for a in artifacts if a.status == "SUCCESS" and a.data
-        ]
+        valid_artifacts = _valid_artifacts(artifacts, verification)
+        task_map = {a.task_id: a for a in valid_artifacts}
+        successful_artifacts = [a for a in valid_artifacts if a.data]
         default_artifact = successful_artifacts[0] if successful_artifacts else None
-        fact_map = _verification_fact_map(verification)
+        fact_map = _verification_fact_map(_restrict_verification(verification, artifacts))
 
         hydrated_items: list[ArtifactItem] = []
 
         for spec in specs:
+            if spec.artifact_type == "kpi" and spec.fact_id:
+                fact = fact_map.get(spec.fact_id)
+                if fact is None or (spec.target_task_id and fact.get("task_id") != spec.target_task_id):
+                    continue
             if (
                 spec.artifact_type == "kpi"
                 and spec.fact_id
@@ -351,9 +492,8 @@ class ResponseSynthesizer:
             "Kích hoạt gói phản hồi dự phòng (Fallback ResponsePackage) cho câu hỏi: %s",
             question,
         )
-        successful_artifacts = [
-            a for a in artifacts if a.status == "SUCCESS" and a.data
-        ]
+        valid_artifacts = _valid_artifacts(artifacts, verification)
+        successful_artifacts = [a for a in valid_artifacts if a.data]
         items: list[ArtifactItem] = []
 
         if successful_artifacts:
@@ -394,8 +534,7 @@ class ResponseSynthesizer:
             artifacts=items,
             executed_queries=[
                 {"task_id": a.task_id, "sql": a.sql}
-                for a in artifacts
-                if a.status == "SUCCESS"
+                for a in valid_artifacts
             ],
             total_execution_time_ms=sum(a.execution_time_ms for a in artifacts),
         )
@@ -418,6 +557,16 @@ class ResponseSynthesizer:
                 else verification
             )
             if isinstance(v_dict, dict):
+                raw_facts = list(_verification_fact_map(verification).values())
+                derived = [
+                    f for f in raw_facts
+                    if f.get("verdict") == "verified" and f.get("proof_method") in {
+                        "verified_order_value_decomposition", "verified_late_line_contribution",
+                        "verified_period_comparison",
+                    }
+                ]
+                derived_ids = {f.get("fact_id") for f in derived}
+                ordered_facts = derived + [f for f in raw_facts if f.get("fact_id") not in derived_ids]
                 facts_compact = [
                     {
                         "fact_id": f.get("fact_id"),
@@ -430,9 +579,11 @@ class ResponseSynthesizer:
                         "numerator": f.get("numerator"),
                         "denominator": f.get("denominator"),
                         "is_undefined": f.get("is_undefined"),
+                        "unit": f.get("unit"),
+                        "proof_method": f.get("proof_method"),
                         "verdict": f.get("verdict"),
                     }
-                    for f in (v_dict.get("facts") or [])[:25]
+                    for f in ordered_facts[:max(25, len(derived))]
                 ]
                 if facts_compact:
                     parts.append("VERIFIED FACTS CATALOG: " + str(facts_compact))
@@ -476,7 +627,10 @@ class ResponseSynthesizer:
                 total_execution_time_ms=0.0,
             )
 
-        successful_artifacts = [a for a in artifacts if a.status == "SUCCESS"]
+        original_artifacts = artifacts
+        successful_artifacts = _valid_artifacts(artifacts, verification)
+        verification = _restrict_verification(verification, artifacts)
+        artifacts = [a for a in artifacts if a.status != "SUCCESS"] + successful_artifacts
         artifacts_with_data = [a for a in successful_artifacts if a.data]
 
         if not successful_artifacts:
@@ -530,7 +684,7 @@ class ResponseSynthesizer:
         # ======================================================================
         # 2. NHỊP 1: LLM SPEC DECISION (Single Hop ~1s)
         # ======================================================================
-        artifacts_context = self._format_artifacts_context(artifacts)
+        artifacts_context = self._format_artifacts_context(successful_artifacts)
         findings_summary = self._build_findings_context(
             successful_artifacts, evaluation, verification
         )
@@ -554,7 +708,7 @@ class ResponseSynthesizer:
                 "Lỗi khi gọi LLM cho ResponseSynthesizer. Kích hoạt fallback dự phòng."
             )
             return self._create_fallback_package(
-                question, artifacts, session_id, error_reason=str(exc), verification=verification
+                question, original_artifacts, session_id, error_reason=str(exc), verification=verification
             )
 
         self._last_fact_refs = list(getattr(decision, "fact_refs", []) or [])
@@ -564,32 +718,48 @@ class ResponseSynthesizer:
         # 3. NHỊP 2: DETERMINISTIC DATA HYDRATION (Code thuần < 2ms)
         # ======================================================================
         hydrated_items = self._hydrate_artifacts(
-            decision.selected_artifacts, artifacts, verification=verification
+            decision.selected_artifacts, original_artifacts, verification=verification
         )
         for dt in derived_tables or []:
-            hydrated_items.append(dt)
+            if _valid_derived_table(dt, successful_artifacts, verification):
+                hydrated_items.append(dt)
 
-        # Bảo đảm mọi query có dữ liệu đều có bảng/artifact phản chiếu nếu LLM bỏ sót table
-        if (
-            not any(isinstance(it, TableArtifact) for it in hydrated_items)
-            and artifacts_with_data
-        ):
-            for art in artifacts_with_data:
-                columns = art.columns or list(art.data[0].keys())
-                catalog_labels = _catalog_column_labels()
-                hydrated_items.append(
-                    TableArtifact(
-                        task_id=art.task_id,
-                        title="Bảng số liệu chi tiết",
-                        columns=columns,
-                        column_labels={col: _column_display_label(col, catalog_labels, "") for col in columns},
-                        rows=_contribution_ordered_rows(art, _verification_fact_map(verification)),
-                        total_row_count=len(art.data),
-                        data_schema_version=art.data_schema_version,
-                        data_encoding=art.data_encoding,
-                        column_types=dict(art.column_types),
-                    )
+        # Preserve each executed task's full table even if the model selects
+        # a table for only one of several tasks or omits required columns.
+        fact_map = _verification_fact_map(verification)
+        catalog_labels = _catalog_column_labels()
+        for art in artifacts_with_data:
+            columns = art.columns or list(art.data[0].keys())
+            kpi_columns = {
+                spec.kpi_metric_column for spec in decision.selected_artifacts
+                if spec.artifact_type == "kpi" and spec.target_task_id == art.task_id
+                and spec.kpi_metric_column
+            }
+            if (
+                len(art.data) == 1 and set(columns).issubset(kpi_columns)
+                and any(isinstance(it, KpiArtifact) and it.task_id == art.task_id for it in hydrated_items)
+            ):
+                continue
+            if any(
+                isinstance(it, TableArtifact)
+                and it.task_id == art.task_id
+                and set(columns).issubset(it.columns)
+                for it in hydrated_items
+            ):
+                continue
+            hydrated_items.append(
+                TableArtifact(
+                    task_id=art.task_id,
+                    title="Bảng số liệu chi tiết",
+                    columns=columns,
+                    column_labels={col: _column_display_label(col, catalog_labels, "") for col in columns},
+                    rows=_contribution_ordered_rows(art, fact_map),
+                    total_row_count=len(art.data),
+                    data_schema_version=art.data_schema_version,
+                    data_encoding=art.data_encoding,
+                    column_types=dict(art.column_types),
                 )
+            )
 
         layout = self._determine_layout(hydrated_items)
 
@@ -629,9 +799,11 @@ class ResponseSynthesizer:
             verification=verification,
             derived_tables=derived_tables,
         )
-        if not any(a.status == "SUCCESS" for a in artifacts):
+        valid_artifacts = _valid_artifacts(artifacts, verification)
+        if not valid_artifacts:
             package.status = "FAILED"
-        elif (evaluation is not None and not evaluation.has_enough_evidence) or (
+        elif (len(valid_artifacts) < sum(a.status == "SUCCESS" for a in artifacts)
+              or (evaluation is not None and not evaluation.has_enough_evidence)) or (
             evaluation is None and any(a.status != "SUCCESS" for a in artifacts)
         ):
             package.status = "PARTIAL"

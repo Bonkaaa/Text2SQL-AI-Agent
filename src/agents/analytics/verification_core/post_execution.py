@@ -48,6 +48,8 @@ from .reconciliation import (
     assemble_analysis_verification,
     check_user_premise,
     reconcile_cross_artifact_totals,
+    reconcile_late_line_contributions,
+    reconcile_order_value_effects,
     reconcile_rollup_candidates,
 )
 from .verification_transport import (
@@ -240,6 +242,13 @@ def verify_post_execution_sync(
         totals_reconciled=totals_reconciled,
         contributions_reconciled=contributions_reconciled,
     )
+    if not any(f.proof_level == "proven_contradiction" for f in findings):
+        order_effects = reconcile_order_value_effects(ctx, facts, semantic, _next_fact_id)
+        late_effects = reconcile_late_line_contributions(ctx, facts, lineage_records, _next_fact_id)
+        if (order_effects is True or late_effects is True) and contributions_reconciled is not False:
+            contributions_reconciled = True
+            if totals_reconciled is None:
+                totals_reconciled = True
 
     premise_res, premise_findings = check_user_premise(
         ctx=ctx,
@@ -254,9 +263,11 @@ def verify_post_execution_sync(
     for req in reqs:
         if req.notes and req.notes.startswith("missing_source:"):
             cid = req.notes.split(":", 1)[1]
-            if cid and cid not in missing_sources:
-                missing_sources.append(cid)
-                limitations.append(req.description)
+            if cid:
+                if cid not in missing_sources:
+                    missing_sources.append(cid)
+                if req.description not in limitations:
+                    limitations.append(req.description)
 
     if ctx and any(m.metric_id == "late_delivery_rate" for m in ctx.metrics):
         limitations.append(

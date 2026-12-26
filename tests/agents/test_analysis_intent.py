@@ -1618,7 +1618,7 @@ def test_legacy_persisted_context_without_t4_optional_fields_remains_compatible(
     assert loaded.dropped_reference_notice is None
 
 
-def test_default_resolver_catalog_covers_all_11_metrics_and_geography_roles() -> None:
+def test_default_resolver_catalog_covers_metrics_and_geography_roles() -> None:
     catalog = build_default_resolver_catalog()
     expected_metrics = {
         "net_revenue",
@@ -1634,6 +1634,11 @@ def test_default_resolver_catalog_covers_all_11_metrics_and_geography_roles() ->
         "average_order_value",
         "returned_line_rate",
         "revenue_with_tax",
+        "order_total_amount",
+        "line_count",
+        "late_order_count",
+        "part_retail_price",
+        "on_time_line_rate",
     }
     assert set(catalog.metrics) == expected_metrics
 
@@ -1641,7 +1646,7 @@ def test_default_resolver_catalog_covers_all_11_metrics_and_geography_roles() ->
     temporal_period = PeriodDraft(
         kind="range", start="1995-01-01", end_exclusive="1995-02-01", grain="month"
     )
-    for mid in expected_metrics - {"inventory_value", "customer_count", "supplier_count"}:
+    for mid in expected_metrics - {"inventory_value", "customer_count", "supplier_count", "part_retail_price"}:
         res = resolve_analysis_intent(
             f"Compute {mid}",
             AnalysisIntentDraft(

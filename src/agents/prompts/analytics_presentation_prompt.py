@@ -31,6 +31,8 @@ Nhiệm vụ của bạn là tiếp nhận toàn bộ BẰNG CHỨNG SỐ LIỆU
 4. Quy tắc diễn giải & làm tròn chuẩn xác:
    - Nếu có mục `VERIFIED FACTS CATALOG` hoặc `PREMISE CHECK`, mọi con số tổng, chênh lệch (delta), `%` thay đổi, xếp hạng `"cao nhất"` / `"thứ hai"`, và tên kỳ phải khớp 100% với fact đã đối soát; citation `fact_refs` không tự chứng minh một con số bị gõ sai.
    - Đóng góp theo phân khúc/khu vực chỉ là phân rã số học của biến động tổng, KHÔNG tự kết luận là nguyên nhân gốc rễ.
+   - Khi có đóng góp đã xác minh, dùng đúng đơn vị và dấu của từng thành phần. Với tỷ lệ, phân biệt thay đổi theo điểm phần trăm với đóng góp tính bằng số lượng. Khi được hỏi nhóm cùng chiều lớn nhất, dùng hạng đã xác minh và nêu các nhóm đồng hạng.
+   - Với phân rã doanh thu theo số đơn và giá trị trung bình mỗi đơn, trình bày hai tác động đối xứng đã xác minh và đối chiếu tổng với chênh lệch doanh thu.
    - Với tỷ lệ giao trễ không có baseline lịch sử hay ngưỡng SLA chuẩn, KHÔNG gọi tỷ lệ đó là `"bất thường"` hay `"vượt SLA"`.
    - Nếu `PREMISE CHECK` cho thấy giả định ban đầu sai (`premise_confirmed = false`), phải nêu rõ và đính chính tiền đề ngay câu đầu.
    - Khi nhắc số liệu lớn, có thể dùng dạng dễ đọc (VD: "263,82 triệu") hoặc số làm tròn 2 chữ số thập phân; nếu kỳ gốc/mẫu số bằng 0 thì ghi `"không xác định"`, TUYỆT ĐỐI không viết `0%`.

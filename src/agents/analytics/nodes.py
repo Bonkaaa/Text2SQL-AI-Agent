@@ -31,7 +31,12 @@ from src.agents.analytics.query_budget import (
     sha256_sql,
     summarize_query_budget,
 )
-from src.agents.analytics.response_synthesizer import ResponseSynthesizer
+from src.agents.analytics.response_synthesizer import (
+    ResponseSynthesizer,
+    _restrict_verification,
+    _valid_artifacts,
+    _valid_derived_table,
+)
 from src.agents.analytics.task_executor import aexecute_analysis_task
 from src.config import get_settings
 from src.models.artifacts import (
@@ -897,6 +902,9 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
         for edt in extra_dt:
             if not any(t.columns == edt.columns and t.rows == edt.rows for t in derived_tables):
                 derived_tables.append(edt)
+    if ver_obj is not None:
+        ver_obj = AnalysisVerification.model_validate(_restrict_verification(ver_obj, artifacts))
+    valid_artifacts = _valid_artifacts(artifacts, ver_obj)
 
     scope_block = format_canonical_scope_prompt_block(
         state.get("analysis_context"),
@@ -922,8 +930,9 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
             artifacts,
             session_id,
             error_reason=f"Dừng tổng hợp bằng mô hình do giới hạn ngân sách ({budget_reason or 'active_time_exhausted'}).",
+            verification=ver_obj,
         )
-        if not any(a.status == "SUCCESS" for a in artifacts):
+        if not valid_artifacts:
             response_package.status = "FAILED"
         else:
             response_package.status = "PARTIAL"
@@ -960,13 +969,16 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
                 artifacts,
                 session_id,
                 error_reason=exc.detail,
+                verification=ver_obj,
             )
             response_package.status = (
-                "PARTIAL" if any(a.status == "SUCCESS" for a in artifacts) else "FAILED"
+                "PARTIAL" if valid_artifacts else "FAILED"
             )
 
     # Ensure derived verified rollup tables are attached even if synthesizer was mocked
     for dt in derived_tables:
+        if not _valid_derived_table(dt, valid_artifacts, ver_obj):
+            continue
         if not any(
             isinstance(item, TableArtifact) and item.columns == dt.columns and item.rows == dt.rows
             for item in response_package.artifacts
@@ -976,7 +988,7 @@ async def presentation_node(state: AnalyticsState) -> dict[str, Any]:
     if ver_obj is not None:
         term_err = (
             "FAILED"
-            if response_package.status == "FAILED" and not any(a.status == "SUCCESS" for a in artifacts)
+            if response_package.status == "FAILED" and not valid_artifacts
             else None
         )
         finalization = reconcile_response_package(

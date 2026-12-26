@@ -24,6 +24,7 @@ from src.models.artifacts import AnalysisPlan, QueryArtifact
 from src.utils.numeric_values import format_canonical_decimal, parse_typed_number
 from src.utils.schema_context import (
     TPCH_CATALOG_VERSION,
+    TPCH_DATE_ROLES,
     get_semantic_metrics,
 )
 
@@ -62,7 +63,65 @@ from .sql_expression import (
     _is_approx_equal_double,
     _source_alias_to_relation,
 )
-from .sql_scope import _collect_active_where_nodes, _collect_join_safety_violations
+from .sql_scope import (
+    _active_where_date_predicates_match_extracted_scope,
+    _collect_active_where_nodes,
+    _collect_effective_date_coverage,
+    _collect_join_safety_violations,
+)
+
+
+def _single_comparison_period_label(sql: str, ctx: AnalysisContext | None) -> str | None:
+    """Bind a complete artifact to one proven comparison window."""
+    if (
+        not ctx or not ctx.period or not ctx.baseline
+        or ctx.date_role not in TPCH_DATE_ROLES
+    ):
+        return None
+    notes = {r.notes for r in ctx.requirements}
+    grouped = "late_line_contribution" in notes and ctx.dimensions == ["lineitem.l_shipmode"]
+    if not grouped and (ctx.dimensions or "order_value_decomposition" not in notes):
+        return None
+    try:
+        tree = sqlglot.parse_one(sql, read="duckdb")
+    except sqlglot.errors.ParseError:
+        return None
+    if (
+        not isinstance(tree, exp.Select) or len(list(tree.find_all(exp.Select))) != 1
+        or tree.args.get("having") or tree.args.get("limit") or tree.args.get("offset")
+        or tree.args.get("distinct") or any(tree.find_all((exp.Window, exp.Qualify)))
+    ):
+        return None
+    group = tree.args.get("group")
+    if grouped:
+        if (
+            group is None or len(group.expressions) != 1 or len(group.args) != 1
+            or not isinstance(group.expressions[0], exp.Column)
+            or group.expressions[0].name.lower() != "l_shipmode"
+        ):
+            return None
+    elif group is not None:
+        return None
+    ctes = _collect_cte_info(tree)
+    date_cols, intervals, tautology, _unparsed, negated = _collect_effective_date_coverage(
+        tree, ctes,
+    )
+    expected_column = TPCH_DATE_ROLES[ctx.date_role].column.lower()
+    if tautology or negated or date_cols != {expected_column} or len(intervals) != 1:
+        return None
+    if _active_where_date_predicates_match_extracted_scope(
+        _collect_active_where_nodes(tree, ctes), expected_column,
+        cte_info=ctes, fallback_select=tree,
+    ) is not True:
+        return None
+    column, start, end = intervals[0]
+    if column != expected_column:
+        return None
+    periods = [
+        period for period in (ctx.baseline, ctx.period)
+        if (period.start, period.end_exclusive) == (start, end)
+    ]
+    return _format_period_range_label(periods[0]) if len(periods) == 1 else None
 
 
 def _series_bucket_label(value: Any, grain: str | None) -> str | None:
@@ -762,11 +821,16 @@ def _process_single_artifact(
         if candidate in cols:
             series_column = candidate
 
+    comparison_label = _single_comparison_period_label(art.sql, ctx)
+
     def _extract_rate_facts() -> bool:
-        if ctx is not None and any(m.metric_id in {"late_delivery_rate", "returned_line_rate"} for m in ctx.metrics):
+        if ctx is not None and (
+            any(m.metric_id in {"late_delivery_rate", "returned_line_rate"} for m in ctx.metrics)
+            or len(ctx.metrics) == 1 and ctx.metrics[0].metric_id == "on_time_line_rate"
+        ):
             num_col = _match_column_case_insensitive(
                 cols,
-                ("late_lines", "late_shipments", "returned_lines", "returned_items", "late_count", "numerator"),
+                ("late_lines", "late_shipments", "returned_lines", "returned_items", "late_count", "on_time_lines", "numerator"),
             )
             den_col = _match_column_case_insensitive(
                 cols,
@@ -775,7 +839,7 @@ def _process_single_artifact(
             )
             rate_col = _match_column_case_insensitive(
                 cols,
-                ("late_rate_pct", "late_delivery_rate", "late_rate", "return_rate_pct", "returned_line_rate", "return_rate", "rate_pct"),
+                ("late_rate_pct", "late_delivery_rate", "late_rate", "return_rate_pct", "returned_line_rate", "return_rate", "rate_pct", "on_time_line_rate"),
                 exclude={c for c in (num_col, den_col) if c},
             )
             entity_id_col = _match_column_case_insensitive(cols, ("supplier_id", "s_suppkey", "customer_id", "c_custkey"))
@@ -871,7 +935,7 @@ def _process_single_artifact(
                             undefined_reason="zero_denominator",
                             entity_key=ent_key,
                             period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
-                            if series_column and ctx.period else None,
+                            if series_column and ctx.period else comparison_label,
                             numerator=str(int(num_dec)) if num_dec is not None else None,
                             denominator="0",
                             task_id=art.task_id,
@@ -925,7 +989,7 @@ def _process_single_artifact(
                         entity_id=str(ent_key.get("id") or ""),
                     )
                 )
-                if canonical_pct is not None and (series_column or r_idx < 10 or len(rows) <= 25):
+                if canonical_pct is not None and (series_column or comparison_label or r_idx < 10 or len(rows) <= 25):
                     rate_f = VerifiedFact(
                         fact_id=_next_fact_id(),
                         metric_or_measure=ctx.metrics[0].metric_id,
@@ -938,7 +1002,7 @@ def _process_single_artifact(
                         unit="percent",
                         entity_key=ent_key,
                         period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
-                        if series_column and ctx.period else None,
+                        if series_column and ctx.period else comparison_label,
                         numerator=str(int(num_dec)) if num_dec is not None else None,
                         denominator=str(int(den_dec)) if den_dec is not None else None,
                         task_id=art.task_id,
@@ -1765,6 +1829,7 @@ def _process_single_artifact(
     def _extract_standard_facts() -> None:
 
         # Standard single-period scalar or grouped table facts
+        scalar_comparison_label = comparison_label if len(rows) == 1 else None
         lin.complete_ranking_coverage = complete_ranking and not is_pre_unverifiable
 
         measure_cols: list[str] = []
@@ -1933,7 +1998,7 @@ def _process_single_artifact(
                         unit=unit,
                         entity_key=ent_key,
                         period_label=_series_bucket_label(row.get(series_column), ctx.time_grain or ctx.period.grain)
-                        if series_column and ctx and ctx.period else None,
+                        if series_column and ctx and ctx.period else scalar_comparison_label,
                         rank=(grouped_rank_val if cur_sort_key is not None else (r_idx + 1)) if (ctx and ctx.sort is not None and complete_ranking and len(rows) > 1) else None,
                         is_tied_rank=row_tied,
                         task_id=art.task_id,

@@ -1693,6 +1693,86 @@ def _count_key_proof(
     return "match"
 
 
+def _direct_column_of_table(
+    node: exp.Expression | None, select: exp.Select, table_name: str, column_name: str,
+) -> bool:
+    node = _unwrap_lossless_expr(node)
+    if not isinstance(node, exp.Column) or node.name.lower() != column_name:
+        return False
+    relations = _source_alias_to_relation(select)
+    if node.table:
+        return node.table.lower() in relations and relations[node.table.lower()][0] == table_name
+    return any(relation == table_name for relation, _ in relations.values())
+
+
+def _is_late_line_predicate(node: exp.Expression | None, select: exp.Select) -> bool:
+    node = _unwrap_lossless_expr(node)
+    if isinstance(node, exp.GT):
+        receipt, commit = node.left, node.right
+    elif isinstance(node, exp.LT):
+        commit, receipt = node.left, node.right
+    else:
+        return False
+    return (
+        _direct_column_of_table(receipt, select, "lineitem", "l_receiptdate")
+        and _direct_column_of_table(commit, select, "lineitem", "l_commitdate")
+        and (not getattr(receipt, "table", "") or not getattr(commit, "table", "")
+             or receipt.table.lower() == commit.table.lower())
+    )
+
+
+def _is_on_time_line_predicate(node: exp.Expression | None, select: exp.Select) -> bool:
+    node = _unwrap_lossless_expr(node)
+    if isinstance(node, exp.LTE):
+        receipt, commit = node.left, node.right
+    elif isinstance(node, exp.GTE):
+        commit, receipt = node.left, node.right
+    else:
+        return False
+    return (
+        _direct_column_of_table(receipt, select, "lineitem", "l_receiptdate")
+        and _direct_column_of_table(commit, select, "lineitem", "l_commitdate")
+        and (not getattr(receipt, "table", "") or not getattr(commit, "table", "")
+             or receipt.table.lower() == commit.table.lower())
+    )
+
+
+def _on_time_ratio_proof(node: exp.Expression, select: exp.Select) -> Literal["match", "contradiction", "unverifiable"]:
+    ratio = _strip_pct_scale_factors(node)
+    if not isinstance(ratio, exp.Div):
+        return "contradiction" if isinstance(ratio, (exp.Sum, exp.Count, exp.Avg)) else "unverifiable"
+    numerator = _unwrap_lossless_expr(ratio.left)
+    denominator = _unwrap_lossless_expr(ratio.right)
+    if isinstance(denominator, exp.Nullif):
+        if _extract_numeric_literal(denominator.expression) != Decimal(0):
+            return "contradiction"
+        denominator = _unwrap_lossless_expr(denominator.this)
+    if not (
+        isinstance(denominator, exp.Count) and isinstance(denominator.this, exp.Star)
+        and not denominator.args.get("filter")
+    ):
+        return "contradiction"
+    if isinstance(numerator, exp.Filter):
+        predicate = numerator.args.get("expression")
+        if isinstance(predicate, exp.Where):
+            predicate = predicate.this
+        count = numerator.this
+        valid = isinstance(count, exp.Count) and isinstance(count.this, exp.Star)
+    elif isinstance(numerator, exp.Count):
+        case = _unwrap_lossless_expr(numerator.this)
+        if not isinstance(case, exp.Case):
+            return "contradiction"
+        branches = case.args.get("ifs") or []
+        default = case.args.get("default")
+        if len(branches) != 1 or not (default is None or isinstance(default, exp.Null)):
+            return "contradiction"
+        predicate = branches[0].this
+        valid = _extract_numeric_literal(branches[0].args.get("true")) == Decimal(1)
+    else:
+        return "unverifiable"
+    return "match" if valid and _is_on_time_line_predicate(predicate, select) else "contradiction"
+
+
 def _verify_single_metric_expr(
     raw_expr: exp.Expression,
     expanded_expr: exp.Expression | None,
@@ -1709,35 +1789,115 @@ def _verify_single_metric_expr(
     if unsafe_cte != "ok":
         return unsafe_cte
 
+    raw = _unwrap_metric_projection_shell(raw_expr)
+    if metric_id == "part_retail_price":
+        if (
+            _direct_column_of_table(raw, outer_select, "part", "p_retailprice")
+            and not any(outer_select.args.get(k) for k in ("joins", "group", "distinct"))
+        ):
+            return "match"
+        return "contradiction" if isinstance(raw, exp.AggFunc) else "unverifiable"
+    if metric_id == "order_total_amount":
+        if isinstance(raw, exp.Sum):
+            if raw.args.get("distinct") or isinstance(raw.this, exp.Distinct):
+                return "contradiction"
+            return (
+                "match" if _direct_column_of_table(raw.this, outer_select, "orders", "o_totalprice")
+                else "unverifiable"
+            )
+        return "contradiction" if isinstance(raw, (exp.Count, exp.Avg)) else "unverifiable"
+    if metric_id == "line_count":
+        if not isinstance(raw, exp.Count) or raw.args.get("filter"):
+            return "contradiction" if isinstance(raw, (exp.Sum, exp.Avg)) else "unverifiable"
+        target = raw.this
+        if isinstance(target, exp.Distinct):
+            return "contradiction"
+        if isinstance(target, exp.Star):
+            relations = _source_alias_to_relation(outer_select)
+            return "match" if any(r == "lineitem" for r, _ in relations.values()) else "unverifiable"
+        return "match" if _direct_column_of_table(target, outer_select, "lineitem", "l_linenumber") else "unverifiable"
+    if metric_id == "late_order_count":
+        filtered = raw if isinstance(raw, exp.Filter) else None
+        count = filtered.this if filtered is not None else raw
+        if not isinstance(count, exp.Count) or not isinstance(count.this, exp.Distinct):
+            return "contradiction" if isinstance(count, (exp.Count, exp.Sum, exp.Avg)) else "unverifiable"
+        args = count.this.expressions
+        if len(args) != 1:
+            return "contradiction"
+        key = _unwrap_lossless_expr(args[0])
+        predicate = filtered.args.get("expression") if filtered is not None else None
+        if isinstance(predicate, exp.Where):
+            predicate = predicate.this
+        if isinstance(key, exp.Case):
+            branches = key.args.get("ifs") or []
+            default = key.args.get("default")
+            if filtered is not None or len(branches) != 1 or not (default is None or isinstance(default, exp.Null)):
+                return "contradiction"
+            predicate, key = branches[0].this, branches[0].args.get("true")
+        elif predicate is None:
+            where = outer_select.args.get("where")
+            predicate = where.this if where is not None else None
+        key_matches = (
+            _direct_column_of_table(key, outer_select, "lineitem", "l_orderkey")
+            or _direct_column_of_table(key, outer_select, "orders", "o_orderkey")
+        )
+        return "match" if key_matches and _is_late_line_predicate(predicate, outer_select) else "contradiction"
+
     # Check two-stage AOV CTE equivalence BEFORE generic expansion when outer is AVG(order_rev)
     if metric_id == "average_order_value":
         raw_u = _unwrap_metric_projection_shell(raw_expr)
         if isinstance(raw_u, exp.Avg):
             inner_col = _unwrap_lossless_expr(raw_u.this)
-            if isinstance(inner_col, exp.Column):
+            if (
+                isinstance(inner_col, exp.Column)
+                and not outer_select.args.get("joins")
+                and not any(outer_select.args.get(k) for k in
+                            ("where", "having", "qualify", "distinct", "offset"))
+            ):
                 cname = (inner_col.name or "").lower()
-                rels = _source_alias_to_relation(outer_select)
-                for rname, _ss in rels.values():
-                    if rname in cte_info:
-                        cmeta = cte_info[rname]
+                source = outer_select.args.get("from_")
+                table = source.this if source is not None else None
+                if (
+                    isinstance(table, exp.Table)
+                    and not table.db and not table.catalog
+                    and (not inner_col.table or inner_col.table.lower() == table.alias_or_name.lower())
+                    and table.name.lower() in cte_info
+                ):
+                    cmeta = cte_info[table.name.lower()]
+                    group = cmeta.select_node.args.get("group") if cmeta.select_node else None
+                    # AVG of per-order sums is equivalent to AOV only when
+                    # each input row represents exactly one order.
+                    group_keys = list(group.expressions) if group is not None else []
+                    order_grain = (
+                        len(group_keys) == 1
+                        and isinstance(group_keys[0], exp.Column)
+                        and group_keys[0].name.lower() in {"o_orderkey", "l_orderkey"}
+                    )
+                    if (
+                        cmeta.select_node is not None
+                        and not cmeta.has_having
+                        and not cmeta.has_grouping_sets
+                        and not cmeta.is_distinct
+                        and not cmeta.has_limit
+                        and not cmeta.has_window_or_qualify
+                        and not cmeta.select_node.args.get("offset")
+                        and order_grain
+                        and cname in cmeta.col_map
+                    ):
+                        inner_exp = _expand_cte_expr(cmeta.col_map[cname], cmeta.select_node, cte_info)
                         if (
-                            cmeta.select_node is not None
-                            and not cmeta.has_having
-                            and not cmeta.has_grouping_sets
-                            and not cmeta.is_distinct
-                            and not cmeta.has_limit
-                            and cname in cmeta.col_map
-                            and any(g in {"o_orderkey", "l_orderkey"} for g in cmeta.group_cols)
+                            inner_exp is not None
+                            and _matches_sum_target(inner_exp, "net_revenue", ctx, expected_date_col) == "match"
                         ):
-                            inner_exp = _expand_cte_expr(cmeta.col_map[cname], cmeta.select_node, cte_info)
-                            if (
-                                inner_exp is not None
-                                and _matches_sum_target(inner_exp, "net_revenue", ctx, expected_date_col) == "match"
-                            ):
-                                return "match"
+                            return "match"
+                # Expanding AVG of a grouped SUM loses the intermediate
+                # grain. Do not use that expansion as a proof.
+                return "unverifiable"
 
     if expanded_expr is None:
         return "unverifiable"
+    if metric_id == "on_time_line_rate":
+        return _on_time_ratio_proof(expanded_expr, outer_select)
     if metric_id in {"late_delivery_rate", "returned_line_rate"}:
         if any(isinstance(n, exp.Window) for n in expanded_expr.walk()):
             return "unverifiable"
@@ -2173,6 +2333,8 @@ def _verify_and_bind_projected_metrics(
 def _is_metric_alias(col_lower: str, metric_id: str) -> bool:
     if col_lower == metric_id:
         return True
+    if col_lower in get_semantic_metrics():
+        return False
     distinct_catalog_revenues = {"net_revenue", "gross_revenue", "revenue_with_tax"}
     if col_lower in distinct_catalog_revenues and metric_id in distinct_catalog_revenues:
         return False

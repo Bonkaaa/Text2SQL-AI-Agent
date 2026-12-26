@@ -19,6 +19,7 @@ from sqlglot import (
 from src.models.analysis import (
     AnalysisContext,
     ProofLevel,
+    ResolvedSampleFloor,
     VerificationFinding,
 )
 from src.utils.schema_context import (
@@ -70,9 +71,92 @@ from .sql_scope import (
     _effective_value_filters_by_col,
     _extract_interval_from_predicate,
     _extract_non_date_eq_filters,
+    _has_measure_fanout,
     _strict_total_nonnull_domain,
     _verify_conjunctive_scope_filter,
 )
+
+
+def _matches_sample_floor(
+    select: exp.Select,
+    ctes: Mapping[str, Any],
+    floor: ResolvedSampleFloor,
+) -> bool:
+    """Prove the count and comparison on the grouped population."""
+    forward, reverse = (
+        (exp.GTE, exp.LTE) if floor.operator == "gte" else (exp.GT, exp.LT)
+    )
+
+    def count_matches(node: exp.Expression | None, grouped: exp.Select) -> bool:
+        if not isinstance(node, exp.Count) or node.args.get("filter") or node.expressions:
+            return False
+        metric = floor.metric_or_column.lower()
+        if metric in {"line_count", "lineitem", "row_count", "record_count"}:
+            tables = [grouped.args.get("from_"), *(grouped.args.get("joins") or [])]
+            return (
+                isinstance(node.this, exp.Star)
+                and not any(node.this.args.values())
+                and any(
+                    isinstance(src.this, exp.Table)
+                    and src.this.name.lower() == "lineitem"
+                    and not src.this.db and not src.this.catalog
+                    for src in tables if src is not None
+                )
+            )
+        keys = {
+            "order_count": {"o_orderkey", "l_orderkey"},
+            "customer_count": {"c_custkey"},
+            "supplier_count": {"s_suppkey"},
+        }
+        target = node.this
+        return bool(
+            metric in keys and isinstance(target, exp.Distinct)
+            and len(target.expressions) == 1
+            and isinstance(target.expressions[0], exp.Column)
+            and target.expressions[0].name.lower() in keys[metric]
+        )
+
+    def comparison_matches(condition: exp.Expression | None, grouped: exp.Select,
+                           source_name: str | None = None) -> bool:
+        condition = _unwrap_lossless_expr(condition)
+        if isinstance(condition, forward):
+            count, literal = condition.left, condition.right
+        elif isinstance(condition, reverse):
+            count, literal = condition.right, condition.left
+        else:
+            return False
+        count = _unwrap_lossless_expr(count)
+        if source_name and isinstance(count, exp.Column):
+            if count.table and count.table.lower() != source_name:
+                return False
+            count = ctes[grouped_source].col_map.get(count.name.lower())
+        return (
+            _extract_numeric_literal(literal) == Decimal(floor.min_count)
+            and count_matches(count, grouped)
+        )
+
+    having = select.args.get("having")
+    if select.args.get("group") and having is not None:
+        return comparison_matches(having.this, select)
+
+    # A grouped CTE may apply the same floor in the consuming WHERE.
+    source = select.args.get("from_")
+    table = source.this if source is not None else None
+    if not isinstance(table, exp.Table) or select.args.get("joins"):
+        return False
+    grouped_source = table.name.lower()
+    meta = ctes.get(grouped_source)
+    if (
+        meta is None or meta.select_node is None or not meta.has_group_by
+        or meta.has_having or meta.has_grouping_sets or meta.is_distinct
+        or meta.has_limit or meta.has_window_or_qualify
+        or meta.select_node.args.get("offset")
+    ):
+        return False
+    where = select.args.get("where")
+    if where is None:
+        return False
+    return comparison_matches(where.this, meta.select_node, table.alias_or_name.lower())
 
 
 def verify_sql_pre_execution(
@@ -232,6 +316,19 @@ def verify_sql_pre_execution(
             "Loại bỏ `ROLLUP`/`CUBE`/`GROUPING SETS` và dùng `GROUP BY` phân hoạch không chồng lắp.",
         )
     for sel in parsed.find_all(exp.Select):
+        catalog = get_semantic_metrics()
+        measure_tables = {
+            catalog[mid].required_tables[0]
+            for mid in metric_ids
+            if mid in catalog and catalog[mid].aggregation in {"sum", "ratio", "count"}
+            and catalog[mid].required_tables
+        }
+        if any(_has_measure_fanout(sel, table) for table in measure_tables):
+            _contradict(
+                "GRAIN_FANOUT_JOIN",
+                "JOIN có thể nhân bản dòng của chỉ số do đi từ khóa duy nhất sang nhiều dòng.",
+                "Giữ cấp dữ liệu của chỉ số, dùng đủ khóa JOIN hoặc tổng hợp trước khi nối.",
+            )
         scope_tables: set[str] = set()
         for src in [sel.args.get("from_"), *(sel.args.get("joins") or [])]:
             if src is None:
@@ -730,84 +827,22 @@ def verify_sql_pre_execution(
             "Bỏ TABLESAMPLE, OFFSET, DISTINCT hoặc QUALIFY khỏi truy vấn địa lý.",
         )
 
-    if geographic_scope:
-        having = parsed.args.get("having")
-        floor = ctx.sample_floor
-        floor_matches = False
-        if having is not None and floor is not None and floor.metric_or_column.lower() in {
-            "line_count", "lineitem", "row_count", "record_count"
-        }:
-            condition = _unwrap_lossless_expr(having.this)
-            if isinstance(condition, (exp.GTE, exp.GT, exp.LTE, exp.LT)):
-                left = _unwrap_lossless_expr(condition.left)
-                right = _unwrap_lossless_expr(condition.right)
-                forward = exp.GTE if floor.operator == "gte" else exp.GT
-                reverse = exp.LTE if floor.operator == "gte" else exp.LT
-                if isinstance(condition, forward):
-                    count, literal = left, right
-                elif isinstance(condition, reverse):
-                    count, literal = right, left
-                else:
-                    count, literal = None, None
-                floor_matches = bool(
-                    isinstance(count, exp.Count)
-                    and isinstance(count.this, exp.Star)
-                    and not any(count.this.args.values())
-                    and not count.expressions
-                    and _extract_numeric_literal(literal) == Decimal(floor.min_count)
-                )
-        if (floor is not None or having is not None) and not floor_matches:
+    if ctx.sample_floor is not None:
+        if not isinstance(outer_select_root, exp.Select) or not _matches_sample_floor(
+            outer_select_root, cte_info, ctx.sample_floor
+        ):
             _contradict(
-                "WRONG_SAMPLE_FLOOR" if floor is not None else "UNREQUESTED_HAVING",
-                "HAVING phải khớp toàn bộ ngưỡng đếm dòng đã yêu cầu.",
-                "Bỏ HAVING ngoài phạm vi hoặc dùng đúng COUNT(*) và ngưỡng đã yêu cầu.",
+                "WRONG_SAMPLE_FLOOR",
+                "Không chứng minh được ngưỡng mẫu trên đúng số dòng của từng nhóm.",
+                f"Áp dụng COUNT(*) với ngưỡng {ctx.sample_floor.operator} "
+                f"{ctx.sample_floor.min_count} trước khi xếp hạng.",
             )
-    elif ctx.sample_floor is not None:
-        min_cnt = ctx.sample_floor.min_count
-        having_nodes = list(parsed.find_all(exp.Having))
-        outer_where = parsed.args.get("where") if isinstance(parsed, exp.Select) and cte_map else None
-        floor_nodes = having_nodes or ([outer_where] if outer_where is not None else [])
-        if not floor_nodes:
-            _contradict(
-                "MISSING_SAMPLE_FLOOR",
-                f"Truy vấn thiếu điều kiện ngưỡng mẫu tối thiểu `>= {min_cnt}` trong HAVING.",
-                f"Thêm `HAVING COUNT(*) >= {min_cnt}`.",
-            )
-        else:
-            floor_matched = False
-            wrong_floor = False
-            expected_cls = {
-                "gte": exp.GTE,
-                "gt": exp.GT,
-                "lte": exp.LTE,
-                "lt": exp.LT,
-            }.get(ctx.sample_floor.operator, exp.GTE)
-            for fnode in floor_nodes:
-                for cmp_n in fnode.find_all((exp.GTE, exp.GT, exp.LTE, exp.LT)):
-                    rlit = _extract_numeric_literal(cmp_n.right)
-                    llit = _extract_numeric_literal(cmp_n.left)
-                    num_lit = rlit if rlit is not None else llit
-                    if num_lit is None:
-                        continue
-                    if int(num_lit) == min_cnt and isinstance(cmp_n, expected_cls):
-                        floor_matched = True
-                    elif (
-                        "count" in cmp_n.sql(dialect="duckdb").lower()
-                        or "line" in cmp_n.sql(dialect="duckdb").lower()
-                    ):
-                        wrong_floor = True
-            if wrong_floor and not floor_matched:
-                _contradict(
-                    "WRONG_SAMPLE_FLOOR",
-                    f"Ngưỡng mẫu trong HAVING không khớp yêu cầu `{ctx.sample_floor.operator} {min_cnt}`.",
-                    f"Sửa điều kiện HAVING đúng thành `>= {min_cnt}` (hoặc toán tử yêu cầu).",
-                )
-            elif not floor_matched:
-                _contradict(
-                    "MISSING_SAMPLE_FLOOR",
-                    f"Không tìm thấy ngưỡng mẫu `{ctx.sample_floor.operator} {min_cnt}` trong HAVING.",
-                    f"Bổ sung `HAVING COUNT(*) >= {min_cnt}`.",
-                )
+    elif geographic_scope and parsed.args.get("having") is not None:
+        _contradict(
+            "UNREQUESTED_HAVING",
+            "HAVING lọc nhóm ngoài phạm vi đã yêu cầu.",
+            "Bỏ điều kiện HAVING không được yêu cầu.",
+        )
 
     # 8. Grouping, Sort direction, Rounded Ratio Sort, and Limits
     outer_select = parsed if isinstance(parsed, exp.Select) else parsed.find(exp.Select)
@@ -833,7 +868,26 @@ def verify_sql_pre_execution(
                 )
             else:
                 unproven_reasons.add("unproven_time_series_projection")
-        if ctx.dimensions and not has_any_group_by:
+        part_key_ranking = (
+            "part_retail_price" in metric_ids
+            and {d.lower() for d in ctx.dimensions} <= {"part.p_partkey", "p_partkey"}
+            and bool(ctx.dimensions)
+            and isinstance(outer_select, exp.Select)
+            and not has_any_group_by
+        )
+        if part_key_ranking:
+            projected_keys = {
+                node.name.lower()
+                for projection in outer_select.expressions
+                if isinstance((node := projection.this if isinstance(projection, exp.Alias) else projection), exp.Column)
+            }
+            if "p_partkey" not in projected_keys:
+                _contradict(
+                    "MISSING_ENTITY_KEY",
+                    "Xếp hạng linh kiện cần trả khóa p_partkey để phân biệt các tên trùng.",
+                    "Chiếu p_partkey cùng giá bán lẻ của từng linh kiện.",
+                )
+        if ctx.dimensions and not has_any_group_by and not part_key_ranking:
             _contradict(
                 "MISSING_GROUP_DIMENSION",
                 f"Phạm vi yêu cầu phân nhóm theo {ctx.dimensions}, nhưng SQL không có GROUP BY.",
@@ -856,6 +910,7 @@ def verify_sql_pre_execution(
             ctx.baseline is not None
             and bool(ctx.dimensions)
             and not is_totals_subtask
+            and not (is_multi_step and any(r.notes == "late_line_contribution" for r in ctx.requirements))
             and ("đóng góp" in question or "contribution" in question)
             and any(word in question for word in ("nhiều nhất", "lớn nhất", "ít nhất", "thấp nhất", "xếp", "top", "highest", "largest", "least", "rank"))
         )

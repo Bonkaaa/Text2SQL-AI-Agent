@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from typing import Any, Literal
 
 from src.agents.analytics.query_budget import sha256_sql
@@ -51,6 +51,210 @@ from .period_mapping import (
     _period_projection_round_scale,
     _period_projection_rounding_error,
 )
+
+
+def reconcile_order_value_effects(
+    ctx: AnalysisContext | None,
+    facts: list[VerifiedFact],
+    semantic: Mapping[str, Any],
+    next_fact_id: Any,
+) -> bool | None:
+    """Derive symmetric effects only from matching, verified period inputs."""
+    if (
+        not ctx or not ctx.period or not ctx.baseline or ctx.dimensions
+        or not any(r.notes == "order_value_decomposition" for r in ctx.requirements)
+    ):
+        return None
+    labels = [_format_period_range_label(p) for p in (ctx.baseline, ctx.period)]
+    if not all(labels) or labels[0] == labels[1]:
+        return None
+    metrics = ("net_revenue", "order_count", "average_order_value")
+    inputs: list[list[VerifiedFact]] = []
+    sources: set[str] = set()
+    for label in labels:
+        period_facts = []
+        for metric in metrics:
+            matching = [
+                f for f in facts if f.metric_or_measure == metric and f.period_label == label
+                and f.verdict == "verified" and f.proof_method == "direct_artifact"
+                and not f.entity_key and f.context_hash == ctx.context_hash and f.source_fingerprint
+            ]
+            if len(matching) != 1:
+                return None
+            period_facts.append(matching[0])
+            sources.add(matching[0].source_fingerprint or "")
+        if len({f.artifact_key for f in period_facts}) != 1:
+            return None
+        inputs.append(period_facts)
+    if len(sources) != 1:
+        return None
+    try:
+        with localcontext() as precision:
+            precision.prec = 40
+            values = [[Decimal(f.canonical_value or "") for f in group] for group in inputs]
+            if any(not v.is_finite() for group in values for v in group):
+                return None
+            for revenue, count, average in values:
+                if count <= 0 or count != count.to_integral_value():
+                    return None
+                tolerance = max(Decimal("0.00000001"), abs(revenue) * Decimal("1e-12"))
+                if abs(revenue - count * average) > tolerance:
+                    return None
+            r0, n0, _ = values[0]
+            r1, n1, _ = values[1]
+            a0, a1 = r0 / n0, r1 / n1
+            effects = ((n1 - n0) * (a0 + a1) / 2, (a1 - a0) * (n0 + n1) / 2)
+            if abs(sum(effects) - (r1 - r0)) > max(Decimal("1e-20"), abs(r1 - r0) * Decimal("1e-30")):
+                return None
+    except (InvalidOperation, ArithmeticError):
+        return None
+
+    source = inputs[1][0]
+    all_ids = [f.fact_id for group in inputs for f in group]
+    provenance = {
+        "task_id": source.task_id, "attempt_id": source.attempt_id,
+        "artifact_key": source.artifact_key, "sql_hash": source.sql_hash,
+        "context_hash": ctx.context_hash, "source_fingerprint": source.source_fingerprint,
+    }
+    for component, value in zip(("order_count", "average_order_value"), effects, strict=True):
+        canonical, display, number_type, scale, display_scale, unit = _metric_fact_presentation(
+            value, "net_revenue", semantic,
+        )
+        facts.append(VerifiedFact(
+            fact_id=next_fact_id(), metric_or_measure="group_contribution",
+            metric_version=TPCH_CATALOG_VERSION, canonical_value=canonical, display_value=display,
+            numeric_type=number_type, scale=scale, display_scale=display_scale, unit=unit,
+            entity_key={"component": component}, proof_method="verified_order_value_decomposition",
+            derivation_inputs=all_ids, **provenance,
+        ))
+    for role, value, label in (
+        ("baseline_total", r0, labels[0]), ("focal_total", r1, labels[1]),
+        ("total_delta", r1 - r0, None),
+    ):
+        canonical, display, number_type, scale, display_scale, unit = _metric_fact_presentation(
+            value, "net_revenue", semantic,
+        )
+        facts.append(VerifiedFact(
+            fact_id=next_fact_id(), metric_or_measure=role, metric_version=TPCH_CATALOG_VERSION,
+            canonical_value=canonical, display_value=display, numeric_type=number_type,
+            scale=scale, display_scale=display_scale, unit=unit, period_label=label,
+            proof_method="verified_period_comparison", derivation_inputs=all_ids, **provenance,
+        ))
+    pct = (r1 - r0) * 100 / r0 if r0 else None
+    facts.append(VerifiedFact(
+        fact_id=next_fact_id(), metric_or_measure="pct_change", metric_version=TPCH_CATALOG_VERSION,
+        canonical_value=format_canonical_decimal(pct) if pct is not None else None,
+        display_value=_fmt_rate_display(pct) if pct is not None else "không xác định (kỳ gốc = 0)",
+        numeric_type="ratio_percent" if pct is not None else "undefined", unit="percent",
+        is_undefined=pct is None, undefined_reason="zero_baseline" if pct is None else None,
+        proof_method="verified_period_comparison", derivation_inputs=all_ids, **provenance,
+    ))
+    return True
+
+
+def reconcile_late_line_contributions(
+    ctx: AnalysisContext | None,
+    facts: list[VerifiedFact],
+    lineage: Sequence[ArtifactCoverageLineage],
+    next_fact_id: Any,
+) -> bool | None:
+    """Compare complete shipping-mode partitions using line counts and weighted rates."""
+    if (
+        not ctx or not ctx.period or not ctx.baseline
+        or ctx.dimensions != ["lineitem.l_shipmode"] or ctx.sample_floor is not None
+        or not any(r.notes == "late_line_contribution" for r in ctx.requirements)
+    ):
+        return None
+    labels = [_format_period_range_label(p) for p in (ctx.baseline, ctx.period)]
+    if not all(labels) or labels[0] == labels[1]:
+        return None
+    valid_lineage = {
+        item.artifact_key: item for item in lineage
+        if item.lineage_valid and not item.is_sql_limited and not item.is_truncated_at_cap
+    }
+    partitions: list[dict[str, tuple[int, int, VerifiedFact]]] = []
+    sources: set[str] = set()
+    for label in labels:
+        rows = [
+            f for f in facts if f.metric_or_measure == "late_delivery_rate"
+            and f.period_label == label and f.verdict == "verified"
+            and f.proof_method == "numerator_denominator_ratio"
+            and f.context_hash == ctx.context_hash and f.source_fingerprint
+        ]
+        if not rows or len({f.artifact_key for f in rows}) != 1:
+            return None
+        record = valid_lineage.get(rows[0].artifact_key)
+        if record is None or record.returned_row_count != len(rows):
+            return None
+        partition: dict[str, tuple[int, int, VerifiedFact]] = {}
+        try:
+            for fact in rows:
+                name = fact.entity_key.get("name")
+                if set(fact.entity_key) != {"name"} or not isinstance(name, str) or name in partition:
+                    return None
+                num, den = int(fact.numerator or ""), int(fact.denominator or "")
+                if not 0 <= num <= den or den <= 0:
+                    return None
+                partition[name] = (num, den, fact)
+                sources.add(fact.source_fingerprint or "")
+        except ValueError:
+            return None
+        partitions.append(partition)
+    if len(sources) != 1:
+        return None
+    totals = [(sum(v[0] for v in part.values()), sum(v[1] for v in part.values())) for part in partitions]
+    changes = {
+        name: partitions[1].get(name, (0, 0, None))[0] - partitions[0].get(name, (0, 0, None))[0]
+        for name in partitions[0].keys() | partitions[1].keys()
+    }
+    net = totals[1][0] - totals[0][0]
+    if sum(changes.values()) != net:
+        return None
+    source = next(iter(partitions[1].values()))[2]
+    all_ids = [value[2].fact_id for part in partitions for value in part.values()]
+    provenance = {
+        "task_id": source.task_id, "attempt_id": source.attempt_id,
+        "artifact_key": source.artifact_key, "sql_hash": source.sql_hash,
+        "context_hash": ctx.context_hash, "source_fingerprint": source.source_fingerprint,
+    }
+    same_direction = sorted((abs(v) for v in changes.values() if v * net > 0), reverse=True)
+    for name, change in sorted(changes.items()):
+        ids = [part[name][2].fact_id for part in partitions if name in part]
+        rank = same_direction.index(abs(change)) + 1 if change * net > 0 else None
+        facts.append(VerifiedFact(
+            fact_id=next_fact_id(), metric_or_measure="group_contribution",
+            canonical_value=str(change), display_value=f"{change:,}", numeric_type="integer",
+            unit="count", entity_key={"name": name}, rank=rank,
+            is_tied_rank=rank is not None and same_direction.count(abs(change)) > 1,
+            proof_method="verified_late_line_contribution", derivation_inputs=ids, **provenance,
+        ))
+    rates = [Decimal(n) * 100 / d for n, d in totals]
+    for role, value, label in (
+        ("baseline_total", rates[0], labels[0]), ("focal_total", rates[1], labels[1]),
+        ("total_delta", rates[1] - rates[0], None),
+    ):
+        facts.append(VerifiedFact(
+            fact_id=next_fact_id(), metric_or_measure=role,
+            canonical_value=format_canonical_decimal(value),
+            display_value=f"{value:.2f} điểm phần trăm" if role == "total_delta" else _fmt_rate_display(value),
+            numeric_type="ratio_percent", unit="percent", period_label=label,
+            proof_method="verified_period_comparison", derivation_inputs=all_ids, **provenance,
+        ))
+    pct = (rates[1] - rates[0]) * 100 / rates[0] if rates[0] else None
+    facts.append(VerifiedFact(
+        fact_id=next_fact_id(), metric_or_measure="pct_change",
+        canonical_value=format_canonical_decimal(pct) if pct is not None else None,
+        display_value=_fmt_rate_display(pct) if pct is not None else "không xác định (kỳ gốc = 0)",
+        numeric_type="ratio_percent" if pct is not None else "undefined", unit="percent",
+        is_undefined=pct is None, undefined_reason="zero_baseline" if pct is None else None,
+        proof_method="verified_period_comparison", derivation_inputs=all_ids, **provenance,
+    ))
+    facts.append(VerifiedFact(
+        fact_id=next_fact_id(), metric_or_measure="late_line_delta", canonical_value=str(net),
+        display_value=f"{net:,}", numeric_type="integer", unit="count",
+        proof_method="verified_period_comparison", derivation_inputs=all_ids, **provenance,
+    ))
+    return True
 
 
 def _artifact_index(

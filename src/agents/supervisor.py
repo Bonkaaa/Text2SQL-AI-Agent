@@ -24,6 +24,7 @@ Kiến trúc lai (Hybrid Architecture) kết hợp:
 
 import asyncio
 import logging
+import re
 import sqlite3
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
@@ -796,11 +797,35 @@ def _process_preflight_and_resolve_scope(
         )
 
     if scope_outcome.status in {"clarification_required", "unavailable"}:
+        clarification_text = preflight.clarification_question or ""
+        asks_period = bool(re.search(
+            r"\b(?:năm|tháng|quý|kỳ|giai đoạn|thời gian)\s+nào\b|\bwhich\s+(?:year|month|period|quarter)\b",
+            clarification_text, re.IGNORECASE,
+        ))
+        asks_metric = bool(re.search(
+            r"\b(?:kpi|chỉ số|thước đo)\s+nào\b|\bwhich\s+(?:metric|kpi)\b",
+            clarification_text, re.IGNORECASE,
+        ))
+        missing_fields = set(scope_outcome.missing_fields)
+        use_preflight_question = (
+            scope_outcome.status == "clarification_required"
+            and preflight.is_safe
+            and preflight.decision == PreflightDecisionType.CLARIFICATION_REQUIRED
+            and bool(scope_outcome.missing_fields)
+            and missing_fields.issubset(draft.missing_user_inputs)
+            and not (asks_period and "period" not in missing_fields)
+            and not (asks_metric and "metrics" not in missing_fields)
+            and bool(preflight.clarification_question)
+        )
         clarify_q = (
-            scope_outcome.clarification_question
+            (preflight.clarification_question if use_preflight_question else None)
+            or scope_outcome.clarification_question
             or "Vui lòng làm rõ thêm chỉ số hoặc khoảng thời gian bạn muốn phân tích."
         )
-        opts = scope_outcome.suggested_options or []
+        opts = (preflight.suggested_options if use_preflight_question else scope_outcome.suggested_options) or []
+        pending_payload = scope_outcome.pending_clarification_payload
+        if use_preflight_question and pending_payload:
+            pending_payload = {**pending_payload, "clarification_question": clarify_q}
         active_tracer.log_summary(
             status="CLARIFICATION_REQUIRED",
             question=question,
@@ -827,7 +852,7 @@ def _process_preflight_and_resolve_scope(
                 "missing_fields": scope_outcome.missing_fields,
                 "source_notice": scope_outcome.source_notice,
                 "metadata": {"scope_decision": scope_decision},
-                "pending_clarification": scope_outcome.pending_clarification_payload,
+                "pending_clarification": pending_payload,
                 "messages": [AIMessage(content=clarify_q)],
                 "data": None,
                 "columns": None,

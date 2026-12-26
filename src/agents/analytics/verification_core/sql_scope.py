@@ -15,6 +15,7 @@ from sqlglot import exp
 from src.models.analysis import AnalysisContext
 from src.utils.schema_context import (
     TPCH_DATE_ROLES,
+    TPCH_JOIN_RELATIONSHIPS,
     TPCH_TABLE_COLUMNS,
     TPCH_TABLE_SCHEMAS,
     get_dimensions,
@@ -2654,3 +2655,415 @@ def _collect_join_safety_violations(
                             "Sửa điều kiện nối dùng đúng cặp khóa ngoại/khóa chính TPC-H.",
                         )
     return violations
+
+
+_TPCH_PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
+    "region": ("r_regionkey",), "nation": ("n_nationkey",),
+    "customer": ("c_custkey",), "supplier": ("s_suppkey",),
+    "part": ("p_partkey",), "orders": ("o_orderkey",),
+    "partsupp": ("ps_partkey", "ps_suppkey"),
+    "lineitem": ("l_orderkey", "l_linenumber"),
+}
+
+
+def _simple_physical_source(
+    source: exp.Expression, ctes: Mapping[str, _CteMeta], root: exp.Expression
+) -> tuple[str, dict[str, str]] | None:
+    """Map a row-preserving projection to its source columns for grain checks."""
+    if isinstance(source, exp.Table):
+        meta = ctes.get(source.name.lower())
+        if meta and meta.is_values and source.name.lower() in _TPCH_PRIMARY_KEYS:
+            table = source.name.lower()
+            cte = next((c for c in root.find_all(exp.CTE) if c.alias_or_name.lower() == table), None)
+            values = cte.this.find(exp.Values) if cte else None
+            columns = meta.values_cols
+            if not values or not set(_TPCH_PRIMARY_KEYS[table]) <= set(columns):
+                return None
+            positions = [columns.index(key) for key in _TPCH_PRIMARY_KEYS[table]]
+            seen: set[tuple[int, ...]] = set()
+            for row in values.expressions:
+                cells = list(row.expressions)
+                if len(cells) != len(columns) or any(
+                    not isinstance(cells[i], exp.Literal) or not cells[i].is_int for i in positions
+                ):
+                    return None
+                key = tuple(int(cells[i].this) for i in positions)
+                if key in seen:
+                    return None
+                seen.add(key)
+            if not seen or not set(columns) <= set(TPCH_TABLE_COLUMNS[table]):
+                return None
+            return table, {col: col for col in columns}
+        if meta is None or meta.select_node is None or meta.is_values:
+            return None
+        query, projections = meta.select_node, meta.col_map
+    elif isinstance(source, exp.Subquery) and isinstance(source.this, exp.Select):
+        if source.args.get("alias") and source.args["alias"].columns:
+            return None
+        query = source.this
+        projections = {
+            p.alias_or_name.lower(): p.this if isinstance(p, exp.Alias) else p
+            for p in query.expressions if p.alias_or_name
+        }
+    else:
+        return None
+    if any(query.args.get(key) for key in (
+        "group", "distinct", "joins", "laterals", "qualify", "sample", "limit", "offset"
+    )):
+        return None
+    frm = query.args.get("from_")
+    if (frm is None or not isinstance(frm.this, exp.Table) or frm.this.db or frm.this.catalog
+            or frm.this.name.lower() not in TPCH_TABLE_COLUMNS or frm.this.name.lower() in ctes):
+        return None
+    table = frm.this.name.lower()
+    alias = frm.this.alias_or_name.lower()
+    if len(query.expressions) == 1 and isinstance(query.expressions[0], exp.Star):
+        if len(projections) != 1 or "*" not in projections:
+            return None
+        return table, {col: col for col in TPCH_TABLE_COLUMNS[table]}
+    if len(projections) != len(query.expressions):
+        return None
+    mapping: dict[str, str] = {}
+    for name, value in projections.items():
+        if (not isinstance(value, exp.Column) or (value.table and value.table.lower() != alias)
+                or value.name.lower() not in TPCH_TABLE_COLUMNS[table]):
+            return None
+        mapping[name] = value.name.lower()
+    return (table, mapping) if mapping else None
+
+
+def _flatten_simple_join_sources(
+    select: exp.Select, ctes: Mapping[str, _CteMeta]
+) -> exp.Select | None:
+    sources = [select.args.get("from_"), *(select.args.get("joins") or [])]
+    mappings: dict[str, tuple[str, dict[str, str]]] = {}
+    changed = False
+    for source in sources:
+        if source is None or source.this is None:
+            return None
+        node = source.this
+        alias = node.alias_or_name.lower()
+        if not alias or alias in mappings:
+            return None
+        if (isinstance(node, exp.Table) and not node.db and not node.catalog
+                and node.name.lower() in TPCH_TABLE_COLUMNS and node.name.lower() not in ctes):
+            table = node.name.lower()
+            mappings[alias] = table, {col: col for col in TPCH_TABLE_COLUMNS[table]}
+        else:
+            resolved = _simple_physical_source(node, ctes, select.root())
+            if resolved is None:
+                return None
+            mappings[alias] = resolved
+            changed = True
+    if not changed:
+        return None
+    flattened = select.copy()
+    flattened.set("with_", None)
+    for column in flattened.find_all(exp.Column):
+        if column.find_ancestor(exp.Select) is not flattened:
+            continue
+        name = column.name.lower()
+        alias = column.table.lower()
+        if not alias:
+            candidates = [key for key, (_, cols) in mappings.items() if name in cols]
+            alias = candidates[0] if len(candidates) == 1 else ""
+        if alias in mappings and name in mappings[alias][1]:
+            column.set("this", exp.to_identifier(mappings[alias][1][name]))
+            column.set("table", exp.to_identifier(alias))
+    for source in [flattened.args.get("from_"), *(flattened.args.get("joins") or [])]:
+        if source is not None:
+            alias = source.this.alias_or_name.lower()
+            source.set("this", exp.to_table(mappings[alias][0]).as_(alias))
+    return flattened
+
+
+def _derived_relation(
+    source: exp.Expression, ctes: Mapping[str, _CteMeta]
+) -> tuple[exp.Select, dict[str, exp.Expression]] | None:
+    if isinstance(source, exp.Table):
+        meta = ctes.get(source.name.lower())
+        if meta is None or meta.select_node is None or meta.has_grouping_sets:
+            return None
+        query = meta.select_node
+        projections = meta.col_map
+    elif isinstance(source, exp.Subquery) and isinstance(source.this, exp.Select):
+        if source.args.get("alias") and source.args["alias"].columns:
+            return None
+        query = source.this
+        projections = {
+            p.alias_or_name.lower(): p.this if isinstance(p, exp.Alias) else p
+            for p in query.expressions if p.alias_or_name and not isinstance(p, exp.Star)
+        }
+    else:
+        return None
+    if not projections or len(projections) != len(query.expressions):
+        return None
+    return query, projections
+
+
+def _unique_derived_join_keys(
+    source: exp.Expression, ctes: Mapping[str, _CteMeta]
+) -> set[str] | None:
+    """Return a proven unique output key for a grouped or distinct relation."""
+    relation = _derived_relation(source, ctes)
+    if relation is None:
+        return None
+    query, projections = relation
+    group = query.args.get("group")
+    if group is not None:
+        if any(group.args.get(key) for key in ("rollup", "cube", "grouping_sets", "all")):
+            return None
+        keys = list(group.expressions)
+        if not keys or any(not isinstance(key, exp.Column) for key in keys):
+            return None
+        # Only ordinary scalar aggregates and grouping columns preserve this key.
+        if any(value not in keys and not isinstance(value, exp.AggFunc) for value in projections.values()):
+            return None
+        outputs = {key: name for name, value in projections.items() for key in keys if value == key}
+        if len(outputs) != len(keys):
+            return None
+        return {outputs[key] for key in keys}
+    distinct = query.args.get("distinct")
+    if distinct is not None and not distinct.args.get("on"):
+        return set(projections)
+    return None
+
+
+def _derived_join_covers_source(
+    join: exp.Join, ctes: Mapping[str, _CteMeta], prior_tables: Mapping[str, str]
+) -> bool:
+    """Prove an inner join cannot remove rows from a physical source."""
+    relation = _derived_relation(join.this, ctes)
+    if relation is None:
+        return False
+    query, projections = relation
+    if any(query.args.get(key) for key in (
+        "where", "having", "limit", "offset", "qualify", "joins", "laterals", "sample"
+    )):
+        return False
+    source = query.args.get("from_")
+    if (
+        source is None or not isinstance(source.this, exp.Table)
+        or source.this.db or source.this.catalog
+        or source.this.name.lower() not in TPCH_TABLE_COLUMNS
+        or source.this.name.lower() in ctes
+    ):
+        return False
+    table = source.this.name.lower()
+    inner_alias = source.this.alias_or_name.lower()
+    joined_alias = join.this.alias_or_name.lower()
+    on = join.args.get("on")
+    if on is None:
+        return False
+    pairs: set[tuple[str, str]] = set()
+    prior_aliases: set[str] = set()
+    for predicate in _split_top_level_and(on):
+        predicate = _unwrap_expr(predicate)
+        if not isinstance(predicate, exp.EQ):
+            return False
+        left, right = predicate.left, predicate.right
+        if not isinstance(left, exp.Column) or not isinstance(right, exp.Column):
+            return False
+        if right.table.lower() == joined_alias:
+            left, right = right, left
+        origin = projections.get(left.name.lower())
+        if (
+            left.table.lower() != joined_alias or not isinstance(origin, exp.Column)
+            or (origin.table and origin.table.lower() != inner_alias)
+            or origin.name.lower() not in TPCH_TABLE_COLUMNS[table]
+            or right.table.lower() not in prior_tables
+        ):
+            return False
+        prior_aliases.add(right.table.lower())
+        pairs.add((right.name.lower(), origin.name.lower()))
+    if len(prior_aliases) != 1:
+        return False
+    prior_table = prior_tables[next(iter(prior_aliases))]
+    if prior_table == table and all(left == right for left, right in pairs):
+        return True
+    return any(
+        rel.from_table == prior_table and rel.to_table == table
+        and rel.cardinality in {"many_to_one", "one_to_one"}
+        and pairs == set(rel.join_keys)
+        for rel in TPCH_JOIN_RELATIONSHIPS
+    )
+
+
+def _has_measure_fanout(select: exp.Select, measure_table: str) -> bool:
+    """Check direct table joins preserve the measure's declared row grain.
+
+    A valid FK equality alone does not establish cardinality. In particular,
+    joining back from orders to another lineitem alias multiplies each line.
+    Derived relations must establish uniqueness on the actual join columns.
+    """
+    sources = [select.args.get("from_"), *(select.args.get("joins") or [])]
+    if len(sources) < 2:
+        return False
+    ctes = _collect_cte_info(select.root())
+
+    def physical(source: exp.Expression | None) -> bool:
+        return bool(
+            source is not None and isinstance(source.this, exp.Table)
+            and not source.this.db and not source.this.catalog
+            and source.this.name.lower() in TPCH_TABLE_COLUMNS
+            and source.this.name.lower() not in ctes
+        )
+
+    if not all(physical(source) for source in sources):
+        cte_names = [(cte.alias_or_name or "").lower() for cte in select.root().find_all(exp.CTE)]
+        if len(cte_names) != len(set(cte_names)):
+            return True
+        flattened = _flatten_simple_join_sources(select, ctes)
+        if flattened is not None:
+            return _has_measure_fanout(flattened, measure_table)
+        # Prove each joined derived relation is unique on the equality keys.
+        # Derived measures joined to other sources need a separate grain proof.
+        if not physical(sources[0]):
+            return True
+        prior = {sources[0].this.alias_or_name.lower()}
+        prior_tables = {sources[0].this.alias_or_name.lower(): sources[0].this.name.lower()}
+        derived_aliases: set[str] = set()
+        derived_columns: set[str] = set()
+        physical_joins: list[exp.Join] = []
+        for join in select.args.get("joins") or []:
+            alias = join.this.alias_or_name.lower()
+            if (not alias or alias in prior or (join.side or "").upper() in {"RIGHT", "FULL"}
+                    or (join.kind or "").upper() not in {"", "INNER", "OUTER"}):
+                return True
+            if physical(join):
+                if any(col.table.lower() in derived_aliases for col in join.find_all(exp.Column)):
+                    return True
+                physical_joins.append(join)
+                prior_tables[alias] = join.this.name.lower()
+            else:
+                keys = _unique_derived_join_keys(join.this, ctes)
+                on = join.args.get("on")
+                joined_keys: set[str] = set()
+                if keys is None or on is None:
+                    return True
+                if (join.side or "").upper() != "LEFT" and not _derived_join_covers_source(
+                    join, ctes, prior_tables
+                ):
+                    return True
+                for predicate in _split_top_level_and(on):
+                    predicate = _unwrap_expr(predicate)
+                    if not isinstance(predicate, exp.EQ):
+                        continue
+                    left, right = predicate.left, predicate.right
+                    if not isinstance(left, exp.Column) or not isinstance(right, exp.Column):
+                        continue
+                    if left.table.lower() == alias and right.table.lower() in prior:
+                        joined_keys.add(left.name.lower())
+                    if right.table.lower() == alias and left.table.lower() in prior:
+                        joined_keys.add(right.name.lower())
+                if not keys <= joined_keys:
+                    return True
+                derived_aliases.add(alias)
+                relation = _derived_relation(join.this, ctes)
+                if relation:
+                    derived_columns.update(relation[1])
+            prior.add(alias)
+        if any(
+            not col.table or col.table.lower() in derived_aliases
+            for projection in select.expressions for col in projection.find_all(exp.Column)
+            if col.find_ancestor(exp.Select) is select
+        ):
+            return True
+        for clause in ("where", "having", "qualify"):
+            node = select.args.get(clause)
+            if node and any(
+                col.table.lower() in derived_aliases
+                or (not col.table and col.name.lower() in derived_columns)
+                for col in node.find_all(exp.Column) if col.find_ancestor(exp.Select) is select
+            ):
+                return True
+        physical_select = select.copy()
+        physical_select.set("joins", [join.copy() for join in physical_joins])
+        return _has_measure_fanout(physical_select, measure_table)
+    tables = {
+        source.this.alias_or_name.lower(): source.this.name.lower()
+        for source in sources if source is not None
+    }
+    if len(tables) != len(sources):
+        return True
+
+    def resolve(column: exp.Expression | None) -> tuple[str, str] | None:
+        column = _unwrap_lossless_expr(column)
+        if not isinstance(column, exp.Column):
+            return None
+        name = column.name.lower()
+        if column.table:
+            alias = column.table.lower()
+            return (alias, name) if alias in tables and name in TPCH_TABLE_COLUMNS[tables[alias]] else None
+        candidates = [alias for alias, table in tables.items() if name in TPCH_TABLE_COLUMNS[table]]
+        return (candidates[0], name) if len(candidates) == 1 else None
+
+    # Include projected rows in a CTE. An outer SUM can otherwise hide
+    # multiplication that happened before the aggregate.
+    base_aliases: set[str] = set()
+    for projection in select.expressions:
+        for column in projection.find_all(exp.Column):
+            if column.find_ancestor(exp.Select) is not select:
+                continue
+            resolved = resolve(column)
+            if resolved and tables[resolved[0]] == measure_table:
+                base_aliases.add(resolved[0])
+        if isinstance(projection, exp.Star):
+            base_aliases.update(alias for alias, table in tables.items() if table == measure_table)
+        for aggregate in projection.find_all(exp.AggFunc):
+            if aggregate.find_ancestor(exp.Select) is not select:
+                continue
+            for column in aggregate.find_all(exp.Column):
+                resolved = resolve(column)
+                if resolved and tables[resolved[0]] == measure_table:
+                    base_aliases.add(resolved[0])
+            if isinstance(aggregate, exp.Count) and isinstance(aggregate.this, exp.Star):
+                base_aliases.update(alias for alias, table in tables.items() if table == measure_table)
+    if not base_aliases:
+        return False
+
+    equalities: set[frozenset[tuple[str, str]]] = set()
+    prior_aliases = {sources[0].this.alias_or_name.lower()}
+    for join in select.args.get("joins") or []:
+        # A left join preserves the measure when it is already on the
+        # preserved side. Right/full joins can introduce rows without it.
+        side = (join.side or "").upper()
+        if side in {"RIGHT", "FULL"} or (side == "LEFT" and not base_aliases <= prior_aliases):
+            return True
+        on = join.args.get("on")
+        if on is not None:
+            for predicate in _split_top_level_and(on):
+                predicate = _unwrap_expr(predicate)
+                if isinstance(predicate, exp.EQ):
+                    left, right = resolve(predicate.left), resolve(predicate.right)
+                    if left and right and left[0] != right[0]:
+                        equalities.add(frozenset((left, right)))
+        if isinstance(join.this, exp.Table):
+            prior_aliases.add(join.this.alias_or_name.lower())
+
+    edges: dict[str, set[str]] = {alias: set() for alias in tables}
+    for left_alias, left_table in tables.items():
+        for right_alias, right_table in tables.items():
+            if left_alias == right_alias:
+                continue
+            for relation in TPCH_JOIN_RELATIONSHIPS:
+                if relation.from_table != left_table or relation.to_table != right_table:
+                    continue
+                if all(
+                    frozenset(((left_alias, left_key), (right_alias, right_key))) in equalities
+                    for left_key, right_key in relation.join_keys
+                ):
+                    if relation.cardinality in {"many_to_one", "one_to_one"}:
+                        edges[left_alias].add(right_alias)
+                    if relation.cardinality in {"one_to_many", "one_to_one"}:
+                        edges[right_alias].add(left_alias)
+    for base in base_aliases:
+        reached = {base}
+        pending = [base]
+        while pending:
+            for target in edges[pending.pop()] - reached:
+                reached.add(target)
+                pending.append(target)
+        if reached != set(tables):
+            return True
+    return False

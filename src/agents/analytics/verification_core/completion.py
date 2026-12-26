@@ -500,6 +500,20 @@ def evaluate_completion(
                 "INVENTORY_FANOUT_JOIN",
                 "UNRESOLVED_NARRATIVE_MISMATCH",
             }
+            required_proof = {
+                "order_value_decomposition": "verified_order_value_decomposition",
+                "late_line_contribution": "verified_late_line_contribution",
+            }.get(req_obj.notes if req_obj else None)
+            if (
+                required_proof and not contradicted_codes & bd_contra_codes
+                and not any(f.proof_method == required_proof for f in verified_facts)
+            ):
+                verdicts_out.append(RequirementVerdictRecord(
+                    requirement_id=req_id, kind=kind, summary=summary, verdict="missing",
+                    reason="Thiếu bằng chứng đối soát đầy đủ cho các thành phần của hai kỳ.",
+                    evidence_refs=all_evidence_refs,
+                ))
+                continue
             if contradicted_codes & bd_contra_codes:
                 verdicts_out.append(
                     RequirementVerdictRecord(

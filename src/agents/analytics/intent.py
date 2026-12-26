@@ -100,7 +100,7 @@ from src.models.analysis import (
 
 MISSING_SOURCE_CONCEPTS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "sales_target": (
-        "chỉ tiêu / kế hoạch doanh số (sales target/quota)",
+        "chỉ tiêu doanh thu theo kỳ và khu vực khách hàng để so với doanh thu thực tế",
         (
             "sales target",
             "sales quota",
@@ -115,7 +115,7 @@ MISSING_SOURCE_CONCEPTS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]]
         ("sales_target", "target", "quota", "revenue_target", "kpi_target", "chi_tieu"),
     ),
     "promotion_campaign": (
-        "dữ liệu chiến dịch khuyến mãi (promotion/campaign/voucher)",
+        "dữ liệu chiến dịch và nhóm đối chứng để xác định tác động tăng thêm của khuyến mãi",
         (
             "promotion campaign",
             "chiến dịch khuyến mãi",
@@ -180,6 +180,16 @@ MISSING_SOURCE_CONCEPTS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]]
             "historical_inventory_snapshot",
         ),
     ),
+    "on_time_in_full": (
+        "số lượng yêu cầu và số lượng thực nhận theo đơn hoặc dòng để xác định giao đủ",
+        ("otif", "vừa đúng hẹn vừa đủ số lượng", "on time in full", "on-time-in-full"),
+        ("otif", "on_time_in_full"),
+    ),
+    "stockout_lost_sales": (
+        "lịch sử hết hàng theo SKU và dữ liệu nhu cầu không được đáp ứng để ước tính doanh số mất",
+        ("doanh số mất", "doanh thu mất", "lost sales", "lost demand", "stockout"),
+        ("lost_sales", "lost_demand", "stockout"),
+    ),
 }
 
 
@@ -216,6 +226,84 @@ def _metric_ref_matches_missing_source(raw_ref: str) -> str | None:
         if norm in ref_tokens or any(tok in norm for tok in text_tokens):
             return concept_id
     return None
+
+
+def _bind_explicit_metric_grain(question: str, draft: AnalysisIntentDraft) -> AnalysisIntentDraft:
+    """Resolve a small set of explicit entity counts and per-entity prices.
+
+    A draft can describe a rate for a requested count or aggregate a price
+    before ranking individual entities. Only rewrite when both the request
+    and the draft establish the relevant grain.
+    """
+    if not draft.metrics or len(draft.metrics) != 1:
+        return draft
+    metric = draft.metrics[0]
+    q = question.casefold()
+    ref = (metric.metric_ref or "").casefold().strip()
+    expr = (metric.expression or "").strip()
+    try:
+        parsed = sqlglot.parse_one(expr, read="duckdb") if expr else None
+    except sqlglot.errors.ParseError:
+        return draft
+    replacement: str | None = None
+    count_orders = re.search(r"\b(?:số(?:\s+lượng)?\s+đơn(?:\s+hàng)?|(?:number|count)\s+of\s+(?:late\s+)?orders)\b", q)
+    late = re.search(r"\b(?:trễ|muộn|late|delayed)\b", q)
+    rate = re.search(r"\b(?:tỷ\s+lệ|rate|percentage|percent)\b", q)
+    if ref == "late_delivery_rate" and count_orders and late and not rate:
+        replacement = "late_order_count"
+    elif (
+        ref in {"gross_revenue", "net_revenue", "order_total_amount"}
+        and not re.search(r"\b(?:doanh\s+thu\s+thuần|net\s+revenue)\b", q)
+        and re.search(
+            r"\b(?:totalprice|total\s+price|tổng\s+giá\s+trị\s+(?:của\s+)?(?:các\s+)?đơn(?:\s+hàng)?|"
+            r"đơn\s+hàng\s+(?:có\s+)?tổng\s+giá\s+trị|chi\s+tiêu\s+đơn\s+hàng|total\s+order\s+(?:price|value))\b", q,
+        )
+    ):
+        replacement = "order_total_amount"
+    elif (
+        isinstance(parsed, exp.Count) and isinstance(parsed.this, exp.Star)
+        and re.search(r"\b(?:số(?:\s+lượng)?\s+dòng|(?:number|count)\s+of\s+(?:line\s+items|lines))\b", q)
+    ):
+        replacement = "line_count"
+    elif (
+        draft.top_n is not None
+        and re.search(rf"\btop\s+{draft.top_n}\s+(?:linh\s+kiện|parts)\b", q)
+        and re.search(r"\b(?:giá\s+bán\s+lẻ|retail\s+price)\b", q)
+        and (
+            isinstance(parsed, exp.Column) and parsed.name.lower() == "p_retailprice"
+            or isinstance(parsed, exp.Max) and isinstance(parsed.this, exp.Column)
+            and parsed.this.name.lower() == "p_retailprice"
+        )
+    ):
+        replacement = "part_retail_price"
+    if replacement is None:
+        return draft
+    objectives = [
+        objective.model_copy(update={"metric_refs": [
+            replacement if ref and objective_ref.strip().casefold() == ref else objective_ref
+            for objective_ref in objective.metric_refs
+        ]})
+        for objective in draft.objectives
+    ]
+    sort = draft.sort
+    if sort is not None and ref and sort.by.strip().casefold() == ref:
+        sort = sort.model_copy(update={"by": replacement})
+    return draft.model_copy(update={
+        "metrics": [metric.model_copy(update={"metric_ref": replacement, "expression": None})],
+        "objectives": objectives,
+        "sort": sort,
+    })
+
+
+def _requests_order_value_decomposition(question: str) -> bool:
+    """Recognize a request to separate order volume and value per order."""
+    count = re.search(r"\b(?:số|ít|nhiều)\s+đơn\b|\b(?:order count|number of orders|order volume)\b", question, re.IGNORECASE)
+    value = re.search(
+        r"\bgiá\s+trị\s+(?:bình\s+quân|trung\s+bình)\s+(?:mỗi|một)\s+đơn\b|"
+        r"\b(?:average order value|AOV)\b", question, re.IGNORECASE,
+    )
+    causal = re.search(r"\b(?:do|vì|bởi|phân\s+rã|driven|due\s+to|attribut\w*)\b", question, re.IGNORECASE)
+    return bool(count and value and causal)
 
 
 def resolve_analysis_intent(
@@ -270,6 +358,7 @@ def resolve_analysis_intent(
             status="invalid_draft",
             validation_errors=["original_question must not be blank"],
         )
+    draft = _bind_explicit_metric_grain(question, draft)
 
     if draft.interaction_kind == "out_of_domain":
         return ContextResolution(
@@ -614,8 +703,7 @@ def resolve_analysis_intent(
                     assumptions.extend(metric_assumptions)
                 except _ResolutionError as exc:
                     if (
-                        exc.status == "unavailable"
-                        and not exc.is_access_denied
+                        not exc.is_access_denied
                         and item.metric_ref
                     ):
                         matched_missing = _metric_ref_matches_missing_source(
@@ -626,6 +714,29 @@ def resolve_analysis_intent(
                                 missing_source_concepts.append(matched_missing)
                             continue
                     deferred_errors.append(exc)
+            # TPC-H can answer timeliness, but has no received quantity.
+            if (
+                not metrics and "on_time_in_full" in missing_source_concepts
+                and "on_time_line_rate" in catalog.metrics
+            ):
+                metrics.append(_catalog_metric_ref(
+                    catalog.metrics["on_time_line_rate"], catalog,
+                    allowed_tables=allowed_tables, denied_columns=denied_columns,
+                ))
+            if (
+                not metrics and "sales_target" in missing_source_concepts
+                and re.search(r"\b(?:doanh\s+thu\s+thuần|net\s+revenue)\b", question, re.IGNORECASE)
+                and re.search(
+                    r"\b(?:thực\s+tế|actual|đạt|hụt|so\s+với|tỷ\s+lệ|"
+                    r"phần\s+trăm|achiev\w*|against|versus|shortfall|percentage)\b|%",
+                    question, re.IGNORECASE,
+                )
+                and "net_revenue" in catalog.metrics
+            ):
+                metrics.append(_catalog_metric_ref(
+                    catalog.metrics["net_revenue"], catalog,
+                    allowed_tables=allowed_tables, denied_columns=denied_columns,
+                ))
             if deferred_errors:
                 raise deferred_errors[0]
             if not metrics and missing_source_concepts:
@@ -669,6 +780,35 @@ def resolve_analysis_intent(
                     unavailable_reason="missing_source",
                     missing_sources=missing_source_concepts,
                 )
+
+        decomposition_requested = (
+            _requests_order_value_decomposition(question)
+            and "net_revenue" in {m.metric_id for m in metrics}
+            and "baseline" not in clear_set
+            and (
+                draft.baseline is not None and draft.baseline.kind != "none"
+                or draft.baseline is None and can_inherit
+                and inherited_context is not None and inherited_context.baseline is not None
+            )
+        )
+        late_contribution_requested = (
+            {m.metric_id for m in metrics} == {"late_delivery_rate"}
+            and draft.sample_floor is None
+            and "baseline" not in clear_set
+            and bool(re.search(r"\b(?:đóng\s+góp|contribution|contributes?)\b", question, re.IGNORECASE))
+            and bool(re.search(r"\b(?:dòng\s+(?:hàng\s+)?(?:trễ|muộn)|late\s+lines?)\b", question, re.IGNORECASE))
+            and (draft.baseline is not None and draft.baseline.kind != "none"
+                 or draft.baseline is None and can_inherit and inherited_context is not None
+                 and inherited_context.baseline is not None)
+        )
+        if decomposition_requested:
+            for metric_id in ("order_count", "average_order_value"):
+                if metric_id not in {m.metric_id for m in metrics}:
+                    metrics.append(_catalog_metric_ref(
+                        catalog.metrics[metric_id], catalog,
+                        allowed_tables=allowed_tables, denied_columns=denied_columns,
+                    ))
+            provenance["metrics"] = "derived"
 
         scope_anchor_tables = (
             _collect_metric_anchor_tables(
@@ -1224,6 +1364,18 @@ def resolve_analysis_intent(
         else:
             dimensions = []
 
+        # A follow-up asking for the overall change uses the inherited filters
+        # and periods. An earlier breakdown is only retained when requested again.
+        if decomposition_requested and provenance.get("dimensions") == "inherited":
+            dimensions = []
+            provenance["dimensions"] = "derived"
+        if (
+            decomposition_requested and not dimensions
+            and provenance.get("time_grain") == "inherited"
+        ):
+            time_grain = None
+            provenance["time_grain"] = "derived"
+
         # 6. Filters (column-scoped set/clear semantics; multi-predicate conjunction per column)
         if "filters" in clear_set:
             filters: list[ResolvedFilter] = []
@@ -1291,12 +1443,14 @@ def resolve_analysis_intent(
             provenance["dimensions"] = "derived"
 
         # 7. Sort, top_n, sample_floor
+        overall_decomposition = decomposition_requested and not dimensions and not time_grain
         incompatible_inherited_fields: list[str] = []
         incompatible_inherited_msgs: list[str] = []
 
         sort_spec, sort_source, sort_conflict = _resolve_sort(
-            draft.sort,
-            clear_sort="sort" in clear_set,
+            None if late_contribution_requested else draft.sort,
+            clear_sort=("sort" in clear_set or late_contribution_requested
+                        or (overall_decomposition and draft.sort is None)),
             metrics=metrics,
             dimensions=dimensions,
             catalog=catalog,
@@ -1304,7 +1458,7 @@ def resolve_analysis_intent(
             denied_columns=denied_columns,
             anchor_tables=scope_anchor_tables,
             filters=filters,
-            can_inherit=can_inherit,
+            can_inherit=can_inherit and not late_contribution_requested,
             inherited_context=inherited_context,
             inherited_metric_ids=inherited_metric_ids,
             dimensions_replaced=draft.dimensions is not None,
@@ -1316,7 +1470,8 @@ def resolve_analysis_intent(
             incompatible_inherited_fields.append("sort")
             incompatible_inherited_msgs.append(sort_conflict)
 
-        if "top_n" in clear_set:
+        if ("top_n" in clear_set or late_contribution_requested
+                or (overall_decomposition and draft.top_n is None)):
             top_n: int | None = None
         elif draft.top_n is not None:
             if draft.top_n < 1:
@@ -1334,7 +1489,8 @@ def resolve_analysis_intent(
         else:
             top_n = None
 
-        if "sample_floor" in clear_set:
+        if ("sample_floor" in clear_set
+                or ((late_contribution_requested or overall_decomposition) and draft.sample_floor is None)):
             sample_floor: ResolvedSampleFloor | None = None
         elif draft.sample_floor is not None:
             if draft.sample_floor.min_count < 1:
@@ -1559,6 +1715,25 @@ def resolve_analysis_intent(
             allowed_tables=allowed_tables,
             denied_columns=denied_columns,
         )
+        if decomposition_requested and baseline is not None:
+            requirements.append(AnalysisRequirement(
+                requirement_id="req_order_value_decomposition",
+                objective_kind="contribution",
+                description="Phân rã đối xứng thay đổi doanh thu thuần theo số đơn và giá trị trung bình mỗi đơn.",
+                metric_refs=["net_revenue", "order_count", "average_order_value"],
+                scope_refs=["period", "baseline"],
+                notes="order_value_decomposition",
+            ))
+        if (
+            late_contribution_requested and baseline is not None
+            and dimensions == ["lineitem.l_shipmode"] and sample_floor is None
+        ):
+            requirements.append(AnalysisRequirement(
+                requirement_id="req_late_line_contribution", objective_kind="contribution",
+                description="So sánh tỷ lệ trễ toàn nguồn và đóng góp của từng phương thức vào thay đổi số dòng trễ.",
+                metric_refs=["late_delivery_rate"], scope_refs=["period", "baseline", "dimensions"],
+                notes="late_line_contribution",
+            ))
         for idx_ms, ms_concept in enumerate(missing_source_concepts, start=1):
             ms_desc = MISSING_SOURCE_CONCEPTS.get(ms_concept, (ms_concept,))[0]
             requirements.append(

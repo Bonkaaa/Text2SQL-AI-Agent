@@ -178,7 +178,7 @@ def test_render_schema_context_filtered():
 
 
 def test_canonical_registry_validation_and_metadata_completeness():
-    """Kiểm tra canonical registry có đủ 11 metric nền, dimensions, date roles, không gán USD/VAT."""
+    """Kiểm tra metric, dimensions, date roles và đơn vị trong canonical registry."""
     validate_schema_registry()
 
     roles = get_date_roles()
@@ -199,6 +199,11 @@ def test_canonical_registry_validation_and_metadata_completeness():
         "average_order_value",
         "returned_line_rate",
         "revenue_with_tax",
+        "order_total_amount",
+        "line_count",
+        "late_order_count",
+        "part_retail_price",
+        "on_time_line_rate",
     }
     assert set(metrics) == expected_metric_ids
     assert metrics["gross_revenue"].formula == "SUM(l_extendedprice)"

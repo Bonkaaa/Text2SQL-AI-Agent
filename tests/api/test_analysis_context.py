@@ -698,6 +698,71 @@ async def _ask(
     return await client.post("/api/v1/query/ask", json=payload, headers=headers)
 
 
+@pytest.mark.asyncio
+async def test_grouped_revenue_followup_retains_scope_after_api_reload(
+    g2_env: SimpleNamespace,
+    api_headers: Callable[[str], Awaitable[dict[str, str]]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The persisted regional breakdown must not restrict an overall decomposition."""
+    original_sql_builder = _build_sql_from_context
+
+    def fixture_sql(ctx: AnalysisContext) -> str:
+        if ctx.dimensions != ["customer_region"]:
+            return original_sql_builder(ctx)
+        return """
+            SELECT r.r_name, o.o_orderdate,
+              SUM(l.l_extendedprice * (1 - l.l_discount)) AS net_revenue
+            FROM lineitem l JOIN orders o ON l.l_orderkey = o.o_orderkey
+            JOIN customer c ON o.o_custkey = c.c_custkey
+            JOIN nation n ON c.c_nationkey = n.n_nationkey
+            JOIN region r ON n.n_regionkey = r.r_regionkey
+            WHERE o.o_orderdate >= DATE '1995-04-01' AND o.o_orderdate < DATE '1995-05-01'
+              AND c.c_mktsegment = 'BUILDING'
+            GROUP BY r.r_name, o.o_orderdate
+        """
+
+    monkeypatch.setitem(globals(), "_build_sql_from_context", fixture_sql)
+
+    def preflight(q: str, _kwargs: dict[str, Any]) -> PreflightDecision:
+        if "khu vực khách hàng" in q:
+            return _make_preflight_decision(AnalysisIntentDraft(
+                metrics=[MetricDraft(metric_ref="net_revenue")], dimensions=["customer_region"],
+                filters=[FilterDraft(column="customer_segment", value="BUILDING")],
+                period=PeriodDraft(start="1995-04-01", end_exclusive="1995-05-01", grain="month"),
+                baseline=BaselineDraft(kind="previous_period"), date_role="order_date",
+            ))
+        return _make_preflight_decision(AnalysisIntentDraft(scope_action="inherit"))
+
+    _install_context_executing_agent(monkeypatch, g2_env, preflight)
+    headers = await api_headers("Analyst")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
+        session = await _create_conv(client, headers)
+        first = await _ask(
+            client, headers, session,
+            "So doanh thu tháng 4/1995 với tháng 3/1995 theo khu vực khách hàng và bình quân ngày",
+        )
+        assert first.status_code == 200
+        prior = first.json()
+        assert prior["status"] == "COMPLETED", prior
+        assert prior["analysis_context"]["dimensions"] == ["customer_region"]
+        clear_session_analytics(session)
+        assert (await client.get(f"/api/v1/conversations/{session}", headers=headers)).status_code == 200
+        second = await _ask(client, headers, session, "Mức thay đổi do số đơn hay giá trị bình quân mỗi đơn?")
+        assert second.status_code == 200
+        result = second.json()
+        assert result["status"] == "COMPLETED", result
+        context = result["analysis_context"]
+        assert result["metadata"]["resolved_reference_turn_id"] == prior["turn_id"]
+        assert context["dimensions"] == [] and context["time_grain"] is None
+        assert context["filters"] == prior["analysis_context"]["filters"]
+        assert context["period"] == prior["analysis_context"]["period"]
+        assert context["baseline"] == prior["analysis_context"]["baseline"]
+        assert {m["metric_id"] for m in context["metrics"]} == {
+            "net_revenue", "order_count", "average_order_value",
+        }
+
+
 # ---------------------------------------------------------------------------
 # 1. End-to-end API chain + reload + DuckDB numeric semantics
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import re
 from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from itertools import pairwise
 from typing import Any, Literal
 
 from src.agents.analytics.intent import MISSING_SOURCE_CONCEPTS
@@ -22,8 +23,76 @@ from .metric_proofs import (
     _TWO_DEC,
     _is_metric_alias,
 )
+from .period_mapping import _format_period_label
 from .sql_expression import _is_approx_equal_double
 from .sql_scope import _add_month
+
+
+def _reconcile_series_trend(
+    text: str, verification: AnalysisVerification, ctx: AnalysisContext | None,
+) -> tuple[str, bool]:
+    """Check claims of consecutive movement against every requested bucket."""
+    if not ctx or not ctx.time_grain or not ctx.period or not ctx.period.start or not ctx.period.end_exclusive:
+        return text, False
+    claim = re.compile(r"\b(?P<neg>không\s+)?(?P<direction>tăng|giảm)\s+(?:đều|liên\s+tục)\b", re.IGNORECASE)
+    step = {"month": 1, "quarter": 3, "year": 12}[ctx.time_grain]
+    labels: list[str] = []
+    cursor = ctx.period.start
+    if cursor.day == 1 and (cursor.month - 1) % step == 0:
+        while cursor < ctx.period.end_exclusive and len(labels) < 1200:
+            labels.append(_format_period_label(cursor, ctx.time_grain))
+            cursor = _add_month(cursor, step)
+    changed = False
+
+    def check_sentence(match: re.Match[str]) -> str:
+        nonlocal changed
+        sentence = match.group()
+        found = claim.search(sentence)
+        if not found or sentence.rstrip().endswith("?"):
+            return sentence
+        metric_ids = {m.metric_id for m in ctx.metrics}
+        mentions = {
+            mid for _, _, mid in _detect_metric_mentions_in_text(sentence, verification, ctx)
+            if mid in metric_ids
+        }
+        metric = next(iter(mentions)) if len(mentions) == 1 else (
+            next(iter(metric_ids)) if len(metric_ids) == 1 else None
+        )
+        values: list[Decimal] = []
+        sources: set[str] = set()
+        if metric and len(labels) >= 2:
+            for label in labels:
+                candidates = [
+                    f for f in verification.facts
+                    if f.metric_or_measure == metric and f.period_label == label
+                    and f.verdict == "verified" and f.canonical_value is not None
+                    and not f.entity_key and f.context_hash == ctx.context_hash and f.source_fingerprint
+                ]
+                if len(candidates) != 1:
+                    break
+                try:
+                    value = Decimal(candidates[0].canonical_value or "")
+                    if not value.is_finite():
+                        break
+                    values.append(value)
+                    sources.add(candidates[0].source_fingerprint or "")
+                except InvalidOperation:
+                    break
+        if len(values) != len(labels) or len(values) < 2 or len(sources) != 1:
+            changed = True
+            return "Chưa đủ bằng chứng cho mọi kỳ để kết luận xu hướng liên tiếp."
+        direction = found.group("direction").lower()
+        holds = all(
+            a < b if direction == "tăng" else a > b
+            for a, b in pairwise(values)
+        )
+        if bool(found.group("neg")) == (not holds):
+            return sentence
+        changed = True
+        return f"Chuỗi đã xác minh {'không ' if not holds else ''}{direction} đều."
+
+    result = re.sub(r"[^.!?\n]+[.!?]?", check_sentence, text)
+    return result, changed
 
 
 def _display_count(fact: VerifiedFact) -> str:
@@ -1646,6 +1715,11 @@ def validate_and_reconcile_narrative(
     pkg = package.model_copy(deep=True)
     repairs: list[str] = list(ver.narrative_repairs)
     fact_by_id = {f.fact_id: f for f in ver.facts}
+    pkg.direct_answer, trend_changed = _reconcile_series_trend(pkg.direct_answer or "", ver, ctx)
+    insights = [_reconcile_series_trend(line, ver, ctx) for line in pkg.detailed_insight]
+    pkg.detailed_insight = [line for line, _ in insights]
+    if trend_changed or any(changed for _, changed in insights):
+        repairs.append("reconciled_consecutive_period_trend")
 
     # 1. Validate cited fact_refs
     invalid_refs = [ref for ref in (selected_fact_refs or []) if ref not in fact_by_id]

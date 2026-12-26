@@ -98,6 +98,47 @@ def _default_open_investigation_dims(ctx: AnalysisContext) -> list[tuple[str, st
     return chosen
 
 
+def _period_comparison_tasks(
+    ctx: AnalysisContext | None,
+    requirement_ids: list[str],
+    max_tasks: int,
+    start_index: int,
+    plan_id: str | None = None,
+) -> list[AnalysisTask] | None:
+    """Plan separately scoped inputs for verified comparisons."""
+    if (
+        not ctx or not ctx.period or not ctx.period.start or not ctx.period.end_exclusive
+        or not ctx.baseline or max_tasks < 2
+    ):
+        return None
+    notes = {r.notes for r in ctx.requirements}
+    if "order_value_decomposition" in notes and not ctx.dimensions:
+        measures = "doanh thu thuần, số đơn phân biệt và giá trị trung bình mỗi đơn"
+        grouping = ""
+    elif "late_line_contribution" in notes and ctx.dimensions == ["lineitem.l_shipmode"]:
+        measures = "số dòng đã nhận, số dòng nhận trễ và tỷ lệ trễ"
+        grouping = " Phân nhóm đầy đủ theo phương thức vận chuyển."
+    else:
+        return None
+    periods = (
+        (ctx.baseline.start, ctx.baseline.end_exclusive),
+        (ctx.period.start, ctx.period.end_exclusive),
+    )
+    return [
+        AnalysisTask(
+            task_id=f"task_{start_index + index}", plan_id=plan_id,
+            description=(
+                f"Tính {measures} "
+                f"chỉ trong kỳ [{start.isoformat()}, {end.isoformat()}) theo vai trò ngày "
+                f"{ctx.date_role}. Giữ nguyên các bộ lọc phạm vi.{grouping}"
+            ),
+            expected_output=f"Kết quả đầy đủ gồm {measures}.",
+            requirement_refs=list(requirement_ids), status="PLANNED",
+        )
+        for index, (start, end) in enumerate(periods)
+    ]
+
+
 def _build_fallback_tasks(
     question: str,
     *,
@@ -106,6 +147,11 @@ def _build_fallback_tasks(
     max_tasks: int,
     start_index: int = 1,
 ) -> list[AnalysisTask]:
+    comparison_tasks = _period_comparison_tasks(
+        ctx, answerable_reqs, max_tasks, start_index,
+    )
+    if comparison_tasks is not None:
+        return comparison_tasks
     if (
         ctx is not None
         and ctx.baseline is not None
@@ -266,9 +312,18 @@ def _compile_plan_from_draft(
     max_tasks: int,
     answerable_reqs: list[str],
     ctx: AnalysisContext | None,
+    requirements: list[AnalysisRequirement] | None = None,
     replan_count: int = 0,
     start_task_idx: int = 1,
 ) -> AnalysisPlan:
+    comparison_tasks = _period_comparison_tasks(
+        ctx, answerable_reqs, max_tasks, start_task_idx, plan_id,
+    )
+    if comparison_tasks is not None:
+        return AnalysisPlan(
+            plan_id=plan_id, goal=draft.goal, tasks=comparison_tasks,
+            max_tasks=max_tasks, planner_status="ok", replan_count=replan_count,
+        )
     raw_tasks = list(draft.tasks or [])[:max_tasks]
     assigned_ids = [f"task_{start_task_idx + i}" for i in range(len(raw_tasks))]
     valid_req_set = set(answerable_reqs)
@@ -300,12 +355,28 @@ def _compile_plan_from_draft(
             )
         )
 
-    # Guarantee every answerable requirement has at least one assigned SQL task.
+    # A reference on an unrelated task does not make that task cover the
+    # requirement. Give omitted objectives their own work within the task cap.
     uncovered = [rid for rid in answerable_reqs if rid not in covered_reqs]
-    if uncovered and compiled_tasks:
-        for req_id in uncovered:
-            if req_id not in compiled_tasks[0].requirement_refs:
-                compiled_tasks[0].requirement_refs.append(req_id)
+    by_id = {r.requirement_id: r for r in (requirements or [])}
+    available = max_tasks - len(compiled_tasks)
+    if uncovered and available > 0:
+        # The last available task may cover several related missing objectives.
+        slots = min(available, len(uncovered))
+        groups = [[rid] for rid in uncovered[:slots - 1]]
+        groups.append(uncovered[slots - 1:])
+        for refs in groups:
+            descriptions = [
+                by_id[rid].description if rid in by_id else rid for rid in refs
+            ]
+            compiled_tasks.append(AnalysisTask(
+                task_id=f"task_{start_task_idx + len(compiled_tasks)}",
+                plan_id=plan_id,
+                description="Bổ sung bằng chứng cho các yêu cầu. " + "\n".join(descriptions),
+                expected_output="Kết quả đáp ứng các yêu cầu còn thiếu.",
+                requirement_refs=refs,
+                status="PLANNED",
+            ))
 
     # Open comparative investigation without explicit dimensions: ensure totals/premise + breakdown coverage
     if (
@@ -480,6 +551,7 @@ async def generate_analysis_plan(
             max_tasks=configured_max_tasks,
             answerable_reqs=answerable_reqs,
             ctx=ctx,
+            requirements=coerced_reqs,
         )
 
     except BudgetExhaustedError:
